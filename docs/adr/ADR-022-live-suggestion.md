@@ -216,7 +216,7 @@ and the owner-only `maxDailyTasks` setting (D5) stay.
 
 ## Related
 
-- Plan: [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md)
+- Plan: [CS-PLAN-091](../plans/done/cs-plan-091-simplified-core-releases-b-and-c.md)
 - Concepts: [simplified core](../concepts/simplified-core.md#scheduler), [energy and balancing](../concepts/energy-and-balancing.md)
 - Digest: [ADR-016](ADR-016-opt-in-digest-notifications.md)
 - API: [`docs/api/README.md`](../api/README.md) (Scheduling)

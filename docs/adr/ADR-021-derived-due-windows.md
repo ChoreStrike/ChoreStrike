@@ -428,7 +428,7 @@ for history.
 
 ## Related
 
-- Plan: [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md)
+- Plan: [CS-PLAN-091](../plans/done/cs-plan-091-simplified-core-releases-b-and-c.md)
 - Concept: [simplified core](../concepts/simplified-core.md), [task model](../concepts/task-model-and-sync.md)
 - Scheduler: [ADR-022](ADR-022-live-suggestion.md)
 - Absences: [ADR-020](ADR-020-absences-without-requests.md); visibility: [ADR-010](ADR-010-invite-only-membership-visibility-matrix.md); time zone: [ADR-009](ADR-009-per-house-timezone.md)

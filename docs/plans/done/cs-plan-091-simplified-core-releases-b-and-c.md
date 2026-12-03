@@ -1,6 +1,6 @@
 # CS-PLAN-091: 0.8.0-alpha.5 — Simplified Core, Releases B and C (Derived Windows, Trust, Live Suggestion)
 
-> **Status:** Active (Standard A `PASS-WITH-FIXES` 2026-11-16; WP-0 written 2026-11-16 and WP-B1 implemented 2026-11-18 on `feat/simplified-core-bc`; interim Full review of WP-0 and WP-B1 `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-41 to D-091-45 decided; WP-B2 and WP-B3 implemented 2026-11-18 with RF-091-02 to RF-091-05; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-46 to D-091-58 accepted and D-091-59 to D-091-63 decided; WP-B4 and WP-B5 implemented 2026-11-18 with RF-091-07 and RF-091-08; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-64 to D-091-77 accepted and D-091-78 to D-091-84 decided; D-091-85 to D-091-88 decided by the operator 2026-11-18; WP-B6 implemented 2026-11-19 with RF-091-09 and RF-091-10; the operator's GUI review of 2026-11-21 worked in (D-091-103 to D-091-107); its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-89 to D-091-107 accepted and D-091-108 to D-091-112 decided; WP-B7 implemented 2026-11-21 with RF-091-06; its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-113 to D-091-119 accepted and D-091-120 to D-091-122 decided; RF-091-11 decided by the operator and implemented 2026-11-21 (D-091-123 to D-091-125), its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit; WP-C implemented 2026-11-21 with RF-091-12 and RF-091-13 (D-091-126 to D-091-135); the operator's GUI review of *Today* and the calendar accepted 2026-11-22 (D-091-136); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-126 to D-091-135 accepted, D-091-137 to D-091-143 decided and RF-091-14 routed; RF-091-14 implemented 2026-11-22 (D-091-144 to D-091-152); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-144 to D-091-152 accepted and D-091-153 to D-091-157 decided; the operator added a round before the candidate 2026-11-22 (D-091-158: BUG-UX-017, BUG-SEC-003, TECH-DEV-002 and RF-091-15), implemented 2026-11-22 (D-091-159 to D-091-163); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-159 to D-091-163 accepted and D-091-164 to D-091-167 decided; WP-G: the candidate prepared and committed 2026-11-23 with RF-091-16, the runtime moved to AIO 15.1.1 on the operator's decision (D-091-168 to D-091-171); the operator accepted the GUI of the whole release 2026-11-23 (D-091-172); the final Full review `PASS-WITH-FIXES` 2026-11-23 with the review commit, D-091-173 to D-091-177 decided; WP-G: qualified 2026-11-23 on the frozen candidate `2fe6cc11` (package smoke `mwtptq3l`) and exported the same day on the operator's approval (D-091-178); deployed by the operator 2026-11-24 after the platform step to AIO 15.1.1, the sanitized report verified and imported 2026-12-03 with BUG-UX-014 closed on the automated evidence (D-091-179); next: the closing review)
+> **Status:** Done - closing Standard B `PASS-WITH-FIXES` 2026-12-03; `0.8.0-alpha.5` (Releases A, B and C, candidate `2fe6cc11`) deployed 2026-11-24, [record](#review-outcome) imported 2026-12-03. History: Standard A `PASS-WITH-FIXES` 2026-11-16; WP-0 written 2026-11-16 and WP-B1 implemented 2026-11-18 on `feat/simplified-core-bc`; interim Full review of WP-0 and WP-B1 `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-41 to D-091-45 decided; WP-B2 and WP-B3 implemented 2026-11-18 with RF-091-02 to RF-091-05; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-46 to D-091-58 accepted and D-091-59 to D-091-63 decided; WP-B4 and WP-B5 implemented 2026-11-18 with RF-091-07 and RF-091-08; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-64 to D-091-77 accepted and D-091-78 to D-091-84 decided; D-091-85 to D-091-88 decided by the operator 2026-11-18; WP-B6 implemented 2026-11-19 with RF-091-09 and RF-091-10; the operator's GUI review of 2026-11-21 worked in (D-091-103 to D-091-107); its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-89 to D-091-107 accepted and D-091-108 to D-091-112 decided; WP-B7 implemented 2026-11-21 with RF-091-06; its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-113 to D-091-119 accepted and D-091-120 to D-091-122 decided; RF-091-11 decided by the operator and implemented 2026-11-21 (D-091-123 to D-091-125), its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit; WP-C implemented 2026-11-21 with RF-091-12 and RF-091-13 (D-091-126 to D-091-135); the operator's GUI review of *Today* and the calendar accepted 2026-11-22 (D-091-136); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-126 to D-091-135 accepted, D-091-137 to D-091-143 decided and RF-091-14 routed; RF-091-14 implemented 2026-11-22 (D-091-144 to D-091-152); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-144 to D-091-152 accepted and D-091-153 to D-091-157 decided; the operator added a round before the candidate 2026-11-22 (D-091-158: BUG-UX-017, BUG-SEC-003, TECH-DEV-002 and RF-091-15), implemented 2026-11-22 (D-091-159 to D-091-163); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-159 to D-091-163 accepted and D-091-164 to D-091-167 decided; WP-G: the candidate prepared and committed 2026-11-23 with RF-091-16, the runtime moved to AIO 15.1.1 on the operator's decision (D-091-168 to D-091-171); the operator accepted the GUI of the whole release 2026-11-23 (D-091-172); the final Full review `PASS-WITH-FIXES` 2026-11-23 with the review commit, D-091-173 to D-091-177 decided; WP-G: qualified 2026-11-23 on the frozen candidate `2fe6cc11` (package smoke `mwtptq3l`) and exported the same day on the operator's approval (D-091-178); deployed by the operator 2026-11-24 after the platform step to AIO 15.1.1, the sanitized report verified and imported 2026-12-03 with BUG-UX-014 closed on the automated evidence (D-091-179)
 > **Effort:** XL — about 40–55 engineering days, plus the operator's GUI review and the release steps, each with its own approval
 > **Priority:** P1
 > **Depends on:** the confirmed [simplified-core target picture](../../concepts/simplified-core.md) (operator, 2026-11-10) and its mockups (reviewed with the family, kept outside the repository); Release A on `master` ([CS-PLAN-090](../done/cs-plan-090-simplified-core-release-a.md), closed 2026-11-16, not deployed, D-090-81); `0.8.0-alpha.4` on the retained baseline in production
@@ -1666,6 +1666,11 @@ modified: docs/concepts/*.md named in WP-0, docs/api/README.md, docs/api/notific
           docs/adr/README.md, ADR-011, ADR-012, ADR-013, ADR-014, ADR-016 (status notes only)
 modified: appinfo/info.xml (unchanged version), CHANGELOG.md, README.md, docs/screenshots/*,
           docs/release/roadmap.md, docs/README.md, docs/backlog/*
+modified: tests/migrations/applied-migrations.json, tests/unit/scripts/appliedMigrations.spec.js,
+          scripts/applied-migrations.js (comment), docs/engineering/deployment.md,
+          docs/plans/README.md, docs/concepts/simplified-core.md (WP-G deployment record)
+new:      docs/backlog/archive/2026-12.md, docs/backlog/archive/CODE_REVIEW_2026-12-03.md
+          (WP-G deployment record, closing review)
 ```
 
 ## 6. Implementation Order
@@ -1705,36 +1710,36 @@ and re-measures the size inventory of the files it touched.
 
 ## 8. Acceptance Criteria
 
-- [ ] ADR-021 accepted before WP-B1 code and ADR-022 before WP-C code; the superseded and amended ADRs carry status notes; concepts and API reference match the code
-- [ ] Every task shows one derived window per its mode and flex; the next window is never edited directly; a new task's first date stays editable until its first completion
-- [ ] Open work is not frozen: a changed rhythm, flex or energy applies at once to the current window; completed work keeps what it recorded
-- [ ] Early completion works at any time except on the same local day as the previous one; a fixed day keeps its day
-- [ ] Overdue shows one red entry per task; no catch-up entries; a fixed-day red entry ends when the next window opens
-- [ ] Every member postpones up to three times per cycle by half the flex days; tasks without flex days cannot be postponed
-- [ ] Completions are classified at completion and frozen (D-091-02); absences are neutral (D-091-03); stored streaks and claimed weeks survive the update (D-091-04)
-- [ ] A completion fulfils exactly one cycle under concurrency and replay
-- [ ] Every member records for others, on a private task only for who may see it (D-091-20); tap and hold work with keyboard parity; sub-tasks are marked inside the completion, and partly ticked progress stays saved per cycle
-- [ ] Members change or delete their own latest entry; the owner corrects any entry; recent activity shows postponements, date changes, deletions and absences
-- [ ] Sleeping tasks have no window and take no capacity; bonus tasks pay once per person, task and day and stay outside the recognitions
-- [ ] Coin factors and bonus days apply to coins only, are frozen with the completion and reverse exactly on undo and attribution
-- [ ] One form creates and edits tasks, moves them between rooms and splits shared definitions on edit; one inline row replaces the details view and the extra editors
-- [ ] The agreement, catch-up, restart, due-date, last-done, preview, apply and cleanliness routes are gone; old rows still read; the first date replaces *last done on* (D-091-19)
-- [ ] *Today* and the calendar show the live suggestion with preferred days; today's list stays stable through the daily snapshot (D-091-18); capacity never refuses; a child's limit holds on *Today*; the preview-and-apply planner is gone
-- [ ] Every user-visible string goes through `t()`; `l10n:check-keys` is green with real German copy
-- [ ] Every new schema step is an ordered step with populated-upgrade tests on all providers; fresh and upgraded installs match; the 26 applied migrations and `Version1034` stay unchanged
-- [ ] No view touched by this plan is longer than before, unless the GUI review accepts it; the size inventory names every file above the guideline
-- [ ] Operator GUI reviews recorded; their findings resolved or routed
-- [ ] `0.8.0-alpha.5` (A, B and C) qualified: full browser gates and PHPUnit suites on both runtime rows, SQLite and MySQL provider suites, reproducible package build and smoke
+- [x] ADR-021 accepted before WP-B1 code and ADR-022 before WP-C code; the superseded and amended ADRs carry status notes; concepts and API reference match the code
+- [x] Every task shows one derived window per its mode and flex; the next window is never edited directly; a new task's first date stays editable until its first completion
+- [x] Open work is not frozen: a changed rhythm, flex or energy applies at once to the current window; completed work keeps what it recorded
+- [x] Early completion works at any time except on the same local day as the previous one; a fixed day keeps its day
+- [x] Overdue shows one red entry per task; no catch-up entries; a fixed-day red entry ends when the next window opens
+- [x] Every member postpones up to three times per cycle by half the flex days; tasks without flex days cannot be postponed
+- [x] Completions are classified at completion and frozen (D-091-02); absences are neutral (D-091-03); stored streaks and claimed weeks survive the update (D-091-04)
+- [x] A completion fulfils exactly one cycle under concurrency and replay
+- [x] Every member records for others, on a private task only for who may see it (D-091-20); tap and hold work with keyboard parity; sub-tasks are marked inside the completion, and partly ticked progress stays saved per cycle
+- [x] Members change or delete their own latest entry; the owner corrects any entry; recent activity shows postponements, date changes, deletions and absences
+- [x] Sleeping tasks have no window and take no capacity; bonus tasks pay once per person, task and day and stay outside the recognitions
+- [x] Coin factors and bonus days apply to coins only, are frozen with the completion and reverse exactly on undo and attribution
+- [x] One form creates and edits tasks, moves them between rooms and splits shared definitions on edit; one inline row replaces the details view and the extra editors
+- [x] The agreement, catch-up, restart, due-date, last-done, preview, apply and cleanliness routes are gone; old rows still read; the first date replaces *last done on* (D-091-19)
+- [x] *Today* and the calendar show the live suggestion with preferred days; today's list stays stable through the daily snapshot (D-091-18); capacity never refuses; a child's limit holds on *Today*; the preview-and-apply planner is gone
+- [x] Every user-visible string goes through `t()`; `l10n:check-keys` is green with real German copy
+- [x] Every new schema step is an ordered step with populated-upgrade tests on all providers; fresh and upgraded installs match; the 26 applied migrations and `Version1034` stay unchanged
+- [x] No view touched by this plan is longer than before, unless the GUI review accepts it; the size inventory names every file above the guideline
+- [x] Operator GUI reviews recorded; their findings resolved or routed
+- [x] `0.8.0-alpha.5` (A, B and C) qualified: full browser gates and PHPUnit suites on both runtime rows, SQLite and MySQL provider suites, reproducible package build and smoke
 - [x] Deployed through the private exchange; the operator's sanitized report verified and imported into the deployment guide; every applied step appended to `tests/migrations/applied-migrations.json` (taken over from CS-PLAN-090)
 - [x] `CHANGELOG.md` with its dated heading, README, roadmap and documentation map name the deployed version; screenshots recaptured (taken over from CS-PLAN-090)
-- [ ] Build gate green (`npm test` + lint + backend tests)
-- [ ] Required tests ran without new or unapproved skips
-- [ ] All implementation decisions and review questions resolved and recorded
-- [ ] All plan-owned review findings (§9) resolved or user-rescoped to `backlog.md`
-- [ ] Owning backlog items updated or archived according to their actual completion state
-- [ ] Durable concepts/decisions integrated into the permanent docs (`docs/concepts/`, `docs/adr/`, `docs/engineering/`, `docs/api/`, `docs/standards/`) — plans are temporary
-- [ ] Final Full review is `PASS` or `PASS-WITH-FIXES` (the plan changes the model, authorization and migrations)
-- [ ] `docs/backlog/ACTIVE_TASKS.md` updated
+- [x] Build gate green (`npm test` + lint + backend tests)
+- [x] Required tests ran without new or unapproved skips
+- [x] All implementation decisions and review questions resolved and recorded
+- [x] All plan-owned review findings (§9) resolved or user-rescoped to `backlog.md`
+- [x] Owning backlog items updated or archived according to their actual completion state
+- [x] Durable concepts/decisions integrated into the permanent docs (`docs/concepts/`, `docs/adr/`, `docs/engineering/`, `docs/api/`, `docs/standards/`) — plans are temporary
+- [x] Final Full review is `PASS` or `PASS-WITH-FIXES` (the plan changes the model, authorization and migrations)
+- [x] `docs/backlog/ACTIVE_TASKS.md` updated
 
 ## 9. Review Findings (plan-owned)
 
@@ -2048,6 +2053,17 @@ performance work it deferred (D-091-79).
   the four images are built and verified, the canonical stack runs the new primary image,
   and the check reports `current` (upstream Nextcloud 35.0.3, AIO 15.1.1 with Nextcloud 35.0.3, PHP 8.4.28, APCu 5.1.28, phpredis 6.3.0, Redis 8.10.3, PostgreSQL 18.6). The requalification on every row is the WP-G
   qualification.
+
+Routed by the closing review (2026-12-03):
+
+- [x] **RF-091-17 The file manifest lacks the files of the deployment record** (WP-G,
+  documentation): the import of 2026-12-03 changed the applied-migration inventory, its spec
+  and loader comment, the deployment guide, the plans index and the concept, and created the
+  December archive; the manifest named none of them. **Fixed 2026-12-03:** one manifest row
+  for the deployment record and the closing review.
+- [x] **SQLite schema notice in proof P4** (WP-B5 step `Version1037` and older columns):
+  rescoped to the backlog as TECH-TEST-016 with the operator's approval (2026-12-03); the
+  cause is not established, production (PostgreSQL) is clean.
 
 ## Review Outcome
 
@@ -2434,3 +2450,35 @@ closing review.
   report; the real-device checklist and HUMAN-01/02, owned by CS-PLAN-080.
 - **Public status:** the changelog section carries its dated heading; README, roadmap,
   documentation map, plans index and the simplified-core concept name the deployed version.
+
+**Closing Standard B, 2026-12-03: `PASS-WITH-FIXES`.** Closing review; the plan moves to `done/`.
+
+- **Scope:** the whole plan on `feat/simplified-core-bc`, base HEAD
+  `737ee9469206a641b3f1457060fcc072ec7fe449`, clean index and worktree, in its pinned worktree.
+  The implementation had its final Full review on 2026-11-23 (four reviewers,
+  `PASS-WITH-FIXES`), the Full review the criteria ask for. Delta since that review's commit
+  `2fe6cc11`: three record commits (`a66fedef`, `09cbae85`, `737ee946`, 15 files), none under
+  `lib/`, `src/`, `appinfo/`, `templates/` or `l10n/`. Record:
+  [CODE_REVIEW_2026-12-03](../../backlog/archive/CODE_REVIEW_2026-12-03.md#standard-b-closing---cs-plan-091-simplified-core-releases-b-and-c).
+- **Verified:** all 407 paths the file manifest names, against `HEAD` (new and modified files
+  present, removed files gone, the rename held); every test named in section 4 present
+  (`RoomTaskServiceDailyTest` as `TodayRowsTest`); RF-091-01 to RF-091-17 resolved; every
+  decision through D-091-179 recorded and no question open; the 93 routes without the retired
+  agreement, catch-up, restart, due-date, last-done, preview, apply and cleanliness routes;
+  ADR-021 and ADR-022 accepted, ADR-009 to ADR-016 and ADR-020 with their notes; the 31 applied
+  steps pinned and matching `lib/Migration/`; the deployment record verified before its import.
+- **Findings:** RF-091-17 fixed; the SQLite schema notice of proof P4 routed as TECH-TEST-016
+  (operator, 2026-12-03). No architecture, authorization, input, logging or i18n finding in
+  the delta.
+- **Backlog:** fourteen owning items archived (FEAT-UX-040, -041, -050, -051, -052, -059, -068,
+  -069, -070, BUG-UX-015, BUG-UX-017, BUG-SEC-003, TECH-DEV-002 and the umbrella CONCEPT-002);
+  FEAT-UX-043 keeps its catalog part; RELEASE-002 keeps its later stages with CS-PLAN-080;
+  FEAT-UX-071 no longer depends on the archived FEAT-UX-068.
+- **Gates:** Jest 186 suites / 2674 tests, `npm run lint`, `l10n:check-keys` (1306 keys),
+  `backlog:check`, `docs:encoding`, `agents:check`, `git diff --check`. The review changed
+  documentation and tracking only, so PHPUnit on the four rows (matrix `q91a`), the proofs, the
+  browser gates `run-UdgEp5` and `run-AcpTQa` and package smoke `mwtptq3l` of the candidate
+  stay the evidence and were not rerun.
+- **Transition:** `active/` to `done/`. The worktree stays while it holds the qualified run and
+  the proof evidence and serves the canonical stack. One scoped review commit; no merge, push or
+  tag.

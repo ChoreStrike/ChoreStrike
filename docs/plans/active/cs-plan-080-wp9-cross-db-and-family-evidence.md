@@ -423,7 +423,7 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
   candidate; a real-device run now meets its screens. Record:
   [deployment.md](../../engineering/deployment.md#update-to-080-alpha5-2026-11-24);
   candidate and verification:
-  [CS-PLAN-091](cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome).
+  [CS-PLAN-091](../done/cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome).
   The report lists the real-device checklist and HUMAN-01/02 as still open.
 
 ### Deployment 0.8.0-alpha.4 (2026-11-05)

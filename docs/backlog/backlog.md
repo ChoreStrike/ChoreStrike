@@ -38,174 +38,6 @@ below.)*
 > Standalone correctness, API, persistence, i18n, and security remainders. Each
 > entry states which work package it blocks (CS-PLAN-058 §2.2).
 
-### [P2] FEAT-UX-040 — One task form for new and edit: recurrence, layout and controls
-**Status**: In Progress (CS-PLAN-091 WP-B6, implemented 2026-11-19, the operator's GUI review 2026-11-21, interim Full review `PASS-WITH-FIXES` 2026-11-21); before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-24/26; needs operator feedback on design variants before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
-**Owning**: CS-PLAN-091 WP-B6 · **Depends on**: CS-PLAN-080 · **Blocks**: FEAT-UX-050 · **Folded-in**: same mask for New Task and Edit Task with assignees and room (operator, 2026-10-26, CS-PLAN-088 feedback register #11); sub-tasks, assigned members, room picker and mode naming (operator, 2026-11-03, CS-PLAN-089 feedback register); first date, read-only next window, sleeping and bonus switches (operator, 2026-11-09, CONCEPT-002)
-**Source**: Operator feedback on the New Task dialog (2026-10-24), CS-PLAN-088 feedback register #4
-
-In create mode the form opens with "Start from Template" and a "Repeat" preset
-selector (`RecurrencePresetSelector`), while the real recurrence inputs
-(Frequency, Every, Scheduling Mode, Flex Days) sit further down under "Schedule &
-Recurrence"; the preview repeats "Repeat". Two places for one setting confuse,
-and the size and grouping of the controls (six sections in one long scroll) need
-a second look.
-
-- [x] Present two or three variants to the operator (for example presets as
-      quick-fill inside the Schedule section; room and assignees first; advanced
-      fields collapsed) and record the choice as a decision before coding (the
-      simplified-core mockups; D-091-85 to D-091-88, 2026-11-18).
-- [x] Implement the chosen layout once for both entry points (*New Task* and *New*
-      in a room heading, both in `TaskCreateDialog` since CS-PLAN-090 WP-C), keeping
-      the `data-testid` hooks the Playwright specs use (`TaskForm`, 2026-11-19; the
-      specs follow the form's hooks).
-- [x] Tests: Jest form specs and the affected browser scenarios updated.
-
-**Folded in 2026-10-26 (operator):** New Task and Edit Task should share one
-mask, with assignees and room in both. Today there are three: `TaskEditForm` in
-create mode (room and assignees), `TaskEditForm` in edit mode in the Tasks tab
-(definition only) and `RoomTaskEditModal` in the room view (due date and
-assignees).
-
-- [x] One mask for create and edit in both entry points; edit mode includes the
-      assignees (existing per-room-task assignee command) and the room (one
-      `PUT /room-tasks/{id}` carries both).
-- [x] Changing the room of an existing task needs a backend move command
-      (house-scoped, under the room-task lock). Decide what moves along (open
-      occurrence, assignees); every completion and journal entry stays with the
-      room it happened in. PHPUnit for the move and its history (the move inside
-      the form's save: completions, closed cycles and assignees belong to the room
-      task and move with it, the room journal keeps every entry in its room;
-      `RoomTaskEditTest`).
-- [x] The edit mask states when the definition is shared by several rooms
-      (see FEAT-UX-043).
-
-**Folded in 2026-11-04 (CS-PLAN-089 register G-1, G-2, G-3, T-4):** *Add* also
-offers *From template* (FEAT-UX-043). When editing, owners can also edit past
-occurrences (FEAT-UX-052); when creating, the creator sets only *Last done on*.
-The room is picked with a button, first the floor, then the room. Sub-tasks and
-assigned members change only here, no longer in the task details. The family
-trial closes first (D-089-06).
-
-- [x] Sub-tasks and assigned members are edited in the form only.
-- [x] One saved form is one atomic write, so a refusal never leaves it partly
-      applied (the partial save of BUG-UX-011).
-- [x] The mode names read clearly (*After completion*, *Fixed day*, *Once*). Flex days already work in both modes (T-4
-      needs no new behavior), but a mode called "Flexible" suggests otherwise.
-
-**Folded in 2026-11-09 (operator, CONCEPT-002):** the form shows the next window
-read-only, derived from *Last done* (or the first date of a new task, which stays
-editable) and the rhythm. A fixed day offers a weekday or a day of the month. It
-gains the switches for sleeping and bonus tasks. Adults and the owner edit;
-children do not. The mockups under family review are the variants step of this
-item. Detail: [simplified core](../concepts/simplified-core.md#due-windows).
-
-Sequencing: land it after BUG-UX-001, FEAT-UX-038 and FEAT-UX-039 so the new
-layout is not built twice; show its mockup together with the template picker
-of FEAT-UX-043.
-
----
-
-### [P2] FEAT-UX-041 — Allow completing work before its window opens
-**Status**: In Progress (CS-PLAN-091 WP-B2, implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18); before: Backlog (alpha.2 trial feedback 2026-10-26; needs a product decision and a timeline-contract update) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: completion
-**Owning**: CS-PLAN-091 WP-B2 · **Depends on**: — · **Blocks**: — · **Folded-in**: operator decision of 2026-11-09 (CONCEPT-002)
-**Source**: Operator feedback (2026-10-26), CS-PLAN-088 feedback register #6
-
-Work is completable only inside its occurrence window. Before the window opens
-the row has no completion target (`OccurrenceSelectionService::selectFromAgreed()`),
-and the Tasks tab then answers Done with the generic "The task changed since it
-was displayed". The operator wants early completion by default: completing
-before the due date, even before the flex days, fulfills the next occurrence,
-and an interval task's next due date moves earlier accordingly. A restriction
-should at most be an owner option, or apply to children only.
-
-The approved timeline rules already cover part of it: early completion moves a
-completion-relative interval but not a fixed cadence, and early work shows as
-done at once while its streak step waits for the planned day
-([task timeline C1](../concepts/task-model-and-sync.md#approved-timeline-contract-c1-2026-09-17),
-[rewards](../concepts/gamification-and-rewards.md)). What is missing is a
-completion target before the window.
-
-- [x] Decide: early completion on by default; restriction by an owner house
-      setting, by role (children not early), or both; only the next occurrence;
-      for a fixed cadence the occurrence counts as done early and the cadence
-      stays. **Decided (operator, 2026-11-09, CONCEPT-002):** always possible for
-      everyone, without an owner option or a child restriction, except on the
-      same local day as the previous completion of that task
-      ([simplified core](../concepts/simplified-core.md#due-windows)).
-- [x] Decide the classification and rewards of early work (on time or its own
-      class; energy and coins unchanged; streak step on the planned day per C1;
-      day-capacity accounting). **Decided (CS-PLAN-091 D-091-02):** classified at
-      completion and frozen; early work is on time.
-- [x] Update [ADR-013](../adr/ADR-013-occurrence-agreements-and-corrections.md),
-      the concepts and `docs/api/` before code. Done as ADR-021, which supersedes
-      it (WP-0).
-- [x] Tests: PHPUnit for early completion on interval and fixed cadence, the
-      same-day refusal and the cycle target (`CycleTimelineTest`,
-      `CompletionServiceTest`); a browser scenario (`family-rhythm`). No owner or
-      child rule is left to test.
-
-BUG-UX-005 covers the in-window case and ships on its own.
-
----
-
-### [P1] FEAT-UX-068 — Derived due windows replace stored appointments
-**Status**: In Progress (CS-PLAN-091 WP-B1, interim Full review `PASS-WITH-FIXES` 2026-11-18) · **Effort**: XL · **Layer**: backend+frontend · **Journey stage**: daily execution
-**Owning**: CS-PLAN-091 WP-B1 · **Depends on**: — · **Blocks**: FEAT-UX-041, FEAT-UX-050, FEAT-UX-052, FEAT-UX-059 · **Folded-in**: overdue as one red entry per task, the catch-up entries go (CONCEPT-002, 2026-11-09)
-**Source**: Operator decisions of 2026-11-09 and 2026-11-10 (CONCEPT-002)
-
-What is due follows from the last completion (or a new task's first date), the rhythm and the
-flex days; future appointments are no longer stored or negotiated. Modes: after completion,
-fixed weekday, fixed day of month. One red entry per task until it is done once. Closed cycles
-stay history; the recognitions classify work at completion (D-091-02), treat absences as
-neutral (D-091-03) and keep what was earned before the update (D-091-04). Detail:
-[simplified core](../concepts/simplified-core.md#due-windows).
-
-- [x] ADR-021 superseding ADR-013 (except its pause part) before code.
-- [x] Window core, closed-cycle history, the cutover and the new schema steps with
-      populated-upgrade tests on all providers (interim Full review 2026-11-18; the cutover
-      starts on the update day, D-091-41).
-- [x] Tests per CS-PLAN-091 §4 (WP-B1), proof P4 on both runtime rows included.
-
----
-
-### [P2] FEAT-UX-069 — Sleeping and bonus tasks
-**Status**: In Progress (CS-PLAN-091 WP-B4, implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: task setup
-**Owning**: CS-PLAN-091 WP-B4 · **Depends on**: FEAT-UX-068 · **Blocks**: — · **Folded-in**: —
-**Source**: Operator decision of 2026-11-09 (CONCEPT-002)
-
-A task can sleep, optionally until a wake date (lawn mowing in winter): no window, never
-overdue, no capacity. Bonus tasks are voluntary and always available: never due or suggested,
-at most one completion per person, task and day, energy and coins paid, outside the weekly
-goal, the rhythm and the ranking.
-
-- [x] Sleep and wake per room task; bonus as a definition property; *Today* lists bonus tasks
-      (implemented 2026-11-18, D-091-65 to D-091-69; interim Full review `PASS-WITH-FIXES`, D-091-81 to D-091-84. The
-      sleep control and the bonus switch moved into the one form with WP-B6, 2026-11-19).
-- [x] Tests per CS-PLAN-091 §4 (WP-B4): `SleepAndBonusTest`, `WindowServiceTest`, the
-      controller and store specs, and the browser scenario of a bonus day on *Today*.
-
----
-
-### [P2] FEAT-UX-070 — Coin factor per member and bonus days
-**Status**: In Progress (CS-PLAN-091 WP-B5, implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: rewards
-**Owning**: CS-PLAN-091 WP-B5 · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: Operator decisions of 2026-11-09 and 2026-11-10 (CONCEPT-002)
-
-The owner sets a coin factor per member (× 1, × 2 or × 3) and starts bonus days (one to three
-days, × 1.5). Both apply to coins only, multiply with each other and are frozen with the
-completion, so undo and attribution reverse exactly what was paid. Energy and every
-recognition stay unchanged. Amends ADR-014.
-
-- [x] ADR-014 amendment in ADR-021 before code (decision 11, WP-0).
-- [x] Owner settings, frozen factors, *Today* shows a running bonus period (implemented
-      2026-11-18 with the schema step `Version1037`, D-091-64 and D-091-70 to D-091-73; interim
-      Full review `PASS-WITH-FIXES`, the erasure of a departed account fixed, D-091-78).
-- [x] Tests per CS-PLAN-091 §4 (WP-B5): `CoinMultiplierTest`, `CoinMultiplierStepTest`,
-      `EffortAllocationServiceTest`, the controller and settings specs, the provider matrix
-      and proof P4 on both runtime rows.
-
----
-
 ### [P3] CR-SVC-65 — Split `RoomTaskReadService` below the file-size guideline
 **Status**: Backlog · **Effort**: M · **Layer**: backend · **Journey stage**: —
 **Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -225,25 +57,6 @@ and the payload/time-zone helpers.
       change of any response shape.
 - [ ] Unit and integration suites green unchanged, the query-budget tests
       included; a full browser gate on both rows.
-
----
-
-### [P3] BUG-UX-015 — An energy or flex edit drops queued agreement digest lines
-**Status**: In Progress (CS-PLAN-091 WP-B7: the agreement queue retired 2026-11-21, interim Full review `PASS-WITH-FIXES` 2026-11-21; ships with `0.8.0-alpha.5`); before: Open · **Effort**: S · **Layer**: backend · **Journey stage**: notifications
-**Owning**: CS-PLAN-091 WP-B7 · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: Review of BUG-UX-014, 2026-11-05
-
-`AgreementService` queues an `agreement` digest line with the occurrence version as its revision,
-and `DigestService::orgSourceIsRelevant()` requires that version at send time. An edit that only
-records definition evidence bumps the version too, so a queued line about a changed date or
-participant is dropped without a replacement. Flex widening has done this since D-088-17, and
-BUG-UX-014 adds energy edits and the job pass. The digest is a daily summary and the change
-itself stays visible in the app.
-
-- [x] A queued agreement line survives an evidence-only version bump, with a regression test.
-      Closed with the agreement queue instead (D-091-12, WP-B7 2026-11-21): nothing queues or
-      counts such a line any more, and a retained row is skipped and never consumed
-      (`DigestServiceTest`, `DigestDeliveryTest`).
 
 ---
 
@@ -323,46 +136,6 @@ Older than CS-PLAN-090; the household has a small history today.
 
 - [ ] The revisions are grouped and their boundary keys computed once per read, then shared by every date.
 - [ ] Projection results unchanged; a query/CPU budget test with a long history.
-
----
-
-### [P3] BUG-SEC-003 — Erasing an already-departed account leaves its links in stored appointments
-**Status**: In Progress (CS-PLAN-091, D-091-158: fixed on `feat/simplified-core-bc` 2026-11-22, D-091-159; ships with `0.8.0-alpha.5`); before: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: —
-**Owning**: CS-PLAN-091 (round before the candidate) · **Depends on**: — · **Blocks**: — · **Folded-in**: the departed account's personal absences, which the sweep kept too (2026-11-22)
-**Source**: Review of CS-PLAN-091 WP-0 and WP-B1 (interim Full review, 2026-11-18)
-
-`AccountErasureService::eraseAccount()` removes an erased member's wallet links from stored
-appointments (`occMemberMapper->deleteByWalletId()`, the anonymized rule-default and agreement
-snapshots) only in its membership loop. The final sweep for an account that had already left
-every house deletes the wallet but leaves those rows naming the deleted wallet id. Older than
-CS-PLAN-091; the review fixed the same gap for the new cycle tables and the sub-task ticks.
-
-- [x] The orphan-wallet sweep removes or anonymizes the wallet in `occ_members`, the
-  rule-default and the agreement snapshots, as the membership loop does: both paths share
-  one wallet step, which also removes the personal absences (D-091-159).
-- [x] `AccountErasureTest` covers a departed account with stored appointments, and
-  `AccountErasureServiceTest` pins that both paths remove the same wallet links. The
-  interim review extended the erasure in this plan: plain user-id consent subjects, the
-  creator of definitions, takeover names and the assigner (CS-PLAN-091 D-091-164 to D-091-166).
-
----
-
-### [P3] BUG-UX-017 — The organization digest is called weekly but arrives with the daily summary
-**Status**: In Progress (CS-PLAN-091, D-091-158: fixed on `feat/simplified-core-bc` 2026-11-22, D-091-161; ships with `0.8.0-alpha.5`, the screenshot recaptured with the WP-G candidate 2026-11-23); before: Backlog · **Effort**: S · **Layer**: frontend · **Journey stage**: notifications
-**Owning**: CS-PLAN-091 (round before the candidate) · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: CS-PLAN-091 WP-B7 implementation, 2026-11-21
-
-The notification settings name the second switch *Weekly organization digest*, and the user
-guide repeats the name. `DigestService` has no weekly pass: household updates (work recorded
-for someone's tasks, absences, reward requests) are queued for the member's next daily slot
-and counted in the one summary of that day. WP-B7 reworded the hint below the switch, which
-had promised *a weekly overview of catch-ups and absences*; the label, the user guide and
-the screenshot text keep the old name. Older than CS-PLAN-091.
-
-- [x] The switch, its German copy, the user guide and the screenshot alt text name what is
-  delivered, or a weekly delivery is decided and built: *Daily household updates* /
-  *Tägliche Haushaltsupdates*, counted in the one daily summary (D-091-161).
-- [x] The guide's screenshot shows the new label (recaptured with the WP-G candidate, 2026-11-23).
 
 ---
 
@@ -669,8 +442,8 @@ deactivate/reactivate by filter (cf. the CS-PLAN-042 bulk-endpoint pattern).
 ---
 
 ### [P2] FEAT-UX-043 — Templates: copy instead of shared definitions, and a simple catalog picker
-**Status**: In Progress (CS-PLAN-091 WP-B6, form part only, implemented 2026-11-19, interim Full review `PASS-WITH-FIXES` 2026-11-21); before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
-**Owning**: CS-PLAN-091 WP-B6, form part only · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: *From template* in the one form (operator, 2026-11-03, CS-PLAN-089 feedback register)
+**Status**: Backlog — the form part delivered with CS-PLAN-091 WP-B6 (deployed in `0.8.0-alpha.5` 2026-11-24); open: the level switch and the catalog content; before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
+**Owning**: unassigned (form part: CS-PLAN-091 WP-B6, done) · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: *From template* in the one form (operator, 2026-11-03, CS-PLAN-089 feedback register)
 **Source**: Operator feedback (2026-10-26), CS-PLAN-088 feedback register #12
 
 The setup wizard creates **one** task definition per catalog template and mounts
@@ -709,115 +482,6 @@ templates today).
       all strings through `t()` with `l10n/`.
 - [ ] Tests: catalog invariants, per-room definitions on setup, split-on-edit
       keeping history, picker specs.
-
----
-
-### [P2] FEAT-UX-050 — Postpone, direct handover and no separate details view
-**Status**: In Progress (CS-PLAN-091 WP-B3, postpone implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18; the details view went with WP-B6 2026-11-19, the cleanliness route with WP-B7 2026-11-21); before: Backlog (Round 2, D-089-01) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: daily execution
-**Owning**: CS-PLAN-091 WP-B3 · **Depends on**: CS-PLAN-080, FEAT-UX-040, FEAT-UX-051 · **Blocks**: — · **Folded-in**: operator decisions of 2026-11-09 (CONCEPT-002)
-**Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-6, G-4, G-5, G-6
-
-For tasks with flex days, *Postpone* moves the due date one day later per press, up
-to the flex-day limit, and replaces *Move this occurrence to*. *Hand this occurrence
-to* becomes a direct button. The separate details view may then go.
-
-- **Writer:** the date writer re-centres the whole window
-  (`OccurrenceRowFactory::applyWindow()`), so every press would also extend the
-  deadline and the limit would never apply. Postpone needs its own path that moves
-  only the planned day inside the saved window.
-- **Target:** the shown occurrence by key, version and token, never the oldest open
-  one (see BUG-UX-011). A missed occurrence cannot be postponed, but it no longer
-  blocks a later occurrence, which the dialog of Round 1 still cannot move.
-- **Rights (D-089-03):** assignees and adults postpone without the consent tick; the
-  child day limit still applies. Handover stays owner-only with the consent tick.
-- **Details view:** it can go once *Restart the linked interval work on* has a home,
-  for example a conditional row button; the feedback did not list that action, and
-  without it paused interval tasks have no restart.
-
-**Folded in 2026-11-09 (operator, CONCEPT-002):** the postpone rule changes. Every
-member may postpone, children included, which widens D-089-03: up to three times per
-cycle, each press by half the flex days, rounded up. Due windows become derived state
-and the catch-up entries go, so *Move this occurrence to* and the missed-occurrence
-target disappear with them. Whether *Restart* and the single-cycle handover are still
-needed is for the owning plan to settle. Detail:
-[simplified core](../concepts/simplified-core.md#due-windows).
-
-- [x] ADR-021 (superseding ADR-013), the task-model concept and the API reference describe
-      postponement before code.
-- [x] Postpone implemented; no single-cycle handover and no restart home (CS-PLAN-091
-      D-091-10); PHPUnit for the window, the limit, the target and the rights; browser
-      scenario (`PostponeAndHistoryTest`, `mobile-core`). Since WP-B6 the button sits in
-      the one opened row on *Today* and in the task list (D-091-55).
-- [x] The details view goes; checklist ticking moves to FEAT-UX-051 and editing to
-      FEAT-UX-040 (WP-B6 2026-11-19: `TaskRowDetails` holds the facts, the sub-tasks,
-      postpone, record for someone else, edit, sleep and the history).
-- [x] The routes without a client go: `occurrence#catchUp` with the old writers (WP-B1)
-      and `PUT /rooms/{id}/cleanliness` (WP-B7 2026-11-21, D-089-09). Journal replay and
-      read paths stay (`RoomReplayConcurrencyTest`, `RouteMatrixTest`).
-
----
-
-### [P2] FEAT-UX-051 — Completion dialog: record for someone else, sub-tasks on completion
-**Status**: In Progress (CS-PLAN-091 WP-B2, implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18); before: Backlog (Round 2, D-089-01) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: completion
-**Owning**: CS-PLAN-091 WP-B2 · **Depends on**: CS-PLAN-080 · **Blocks**: FEAT-UX-050 · **Folded-in**: —
-**Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register C-1, C-2
-
-Hold-to-complete stays. A short tap opens a picker for who did the task, like for
-shared tasks; with sub-tasks the same dialog picks the finished ones. Holding marks
-all sub-tasks as done.
-
-- **Operator decision:** every household member, children included, may record a
-  completion for any other member. This reverses Q-074-02, which the server enforces
-  (`The completer must take part in the work`). Coins, rhythm and arcade unlocks
-  follow the work shares, so they need no special path.
-- **Who recorded (source-project answer, 2026-11-03):** the history shows it when the
-  recorder differs from the people credited. `completed_tasks.user_id` already keeps
-  the audit actor, so no schema step is needed.
-- **Partly ticked (D-089-02):** the task stays open and the ticks stay saved.
-
-- [x] ADR-014, the concepts and the API reference state the new rule before code
-      (ADR-021 decision 10, WP-0).
-- [x] Marking all sub-tasks runs inside the completion command, so it stays atomic
-      and undo stays correct.
-- [x] The tap replaces today's hint in `HoldButton`, with keyboard parity (hold
-      completes, a tap opens the picker, D-091-47).
-- [x] PHPUnit for recording for others, private-task visibility and undo; Jest and a
-      browser scenario for tap and hold (`RecordingForOthersTest`, `CompletionPicker`
-      and `HoldButton` specs, `mobile-core`, `family-core-ux`).
-
----
-
-### [P2] FEAT-UX-052 — Task history with owner corrections
-**Status**: In Progress (CS-PLAN-091 WP-B3, implemented 2026-11-18, interim Full review `PASS-WITH-FIXES` 2026-11-18; the history moved into the one row with WP-B6 2026-11-19); before: Backlog (Round 2, D-089-01) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
-**Owning**: CS-PLAN-091 WP-B3 · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: —
-**Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-5
-
-Each task shows its next due date and all past occurrences with who completed them.
-No new storage is needed: `occurrences`, `completed_tasks`, `work_shares` and
-`completion_revs` hold everything. Owners can delete an entry, which is the existing
-undo; assign it to someone else, which is the existing attribution correction; and
-move it to another date, which is new.
-
-- **Move date:** a frozen work fact changes (ADR-014), which touches the work date and
-  zone, the rhythm classification, the weekly goal and the room journal. It needs its
-  own audited correction kind.
-- **Most recent entry:** editing it recalculates the next due date. Undo already does;
-  a moved date re-anchors an interval's successor, and a fixed cadence stays.
-
-**Folded in 2026-11-09 (operator, CONCEPT-002):** the rights widen. Every member may
-change the date of, or delete, their own latest entry of a task; the owner may correct
-every entry. Correcting the last date is also the way to move a task, because the next
-window is no longer edited directly. Detail:
-[simplified core](../concepts/simplified-core.md#people-and-rights).
-
-- [x] ADR-014 and the concepts describe the date correction before code (ADR-021
-      decision 9, WP-0).
-- [x] History view per task, reachable from the one form (FEAT-UX-040). Implemented in
-      the opened row of the task list (`GET /room-tasks/{id}/history`, D-091-54,
-      D-091-55); since WP-B6 it sits in the one opened row, next to *Edit*.
-- [x] Tests for all three corrections across coins, rhythm, weekly goal and room
-      (`PostponeAndHistoryTest`, `CompletionCorrectionTest`,
-      `CompletionUndoStateEqualityTest`).
 
 ---
 
@@ -861,7 +525,7 @@ because a past day cannot be derived again once rules and assignees have changed
 
 ### [P2] FEAT-UX-071 — Cleanliness derived from the due windows
 **Status**: Backlog (operator proposal in the GUI review of CS-PLAN-091 WP-B6, 2026-11-21; concept and ADR before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
-**Owning**: unassigned · **Depends on**: FEAT-UX-068 · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value and a reset still writes 100
+**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value and a reset still writes 100
 **Source**: Operator proposal (2026-11-21)
 
 A room's cleanliness is a stored value today: each completion raises it by an effect in the
@@ -890,45 +554,6 @@ Open points for the concept (first assessment, 2026-11-21):
 - [ ] One derivation next to `WindowService` for task, room, floor and house; PHPUnit for
       the curve and the weights.
 - [ ] The room rows, floor headings and the house show the derived value; help text.
-
----
-
-### [P3] FEAT-UX-059 — Planned date and scheduler rules
-**Status**: In Progress (CS-PLAN-091 WP-C, implemented 2026-11-21, GUI review and interim Full review passed 2026-11-22; RF-091-14 implemented and its interim Full review passed 2026-11-22); before: Backlog (later, D-089-01; the operator wants the scheduler discussed separately) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: scheduling
-**Owning**: CS-PLAN-091 WP-C · **Depends on**: FEAT-UX-050 · **Blocks**: — · **Folded-in**: refused assignments and date moves after creation (operator decision, 2026-11-04); live suggestion, preferred days and team placement (operator, 2026-11-09, CONCEPT-002)
-**Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-7
-
-The report proposes a separate *scheduled* date per task, set by the scheduler and allowed
-outside the flex days when no valid plan exists otherwise. Source-project answer
-(2026-11-03): no second date on the task. The occurrence already separates obligation
-(window) and plan (`planned_date`). The planner sets the planned day inside the window,
-reusing the path of FEAT-UX-050; when nothing fits, it proposes an agreed amendment through
-the existing date writer, which keeps its evidence row. Today `SchedulePlanService` allows
-only dates inside the window.
-
-Overbooking belongs here too (D-089-13). A day may be overbooked when a task is created, but
-a later assignment or date move is refused at a person's budget or a child's limit, and with
-energy up to 20 a task can exceed a whole weekday. The operator wants both reworked together.
-
-**Folded in 2026-11-09 (operator, CONCEPT-002):** the scheduler discussion took place.
-The planner becomes a live suggestion on *Today* and in the calendar, computed on read
-and never applied. It honours a new per-member setting for preferred days, recalculates
-after every change and places team tasks by the responsible person alone. Capacity then
-shapes the suggestion instead of refusing (confirmed by the operator, 2026-11-10). Detail:
-[simplified core](../concepts/simplified-core.md#scheduler).
-
-- [x] Scheduler discussion with the operator; the decision recorded before a plan
-      (2026-11-09, [simplified core](../concepts/simplified-core.md#scheduler)).
-- [x] The refusals after creation become a visible overload: they went with ADR-021 and
-      ADR-022 (CS-PLAN-091 WP-B1), and the live suggestion shows a task that fits no day of
-      its window and a day with more than it holds (WP-C, 2026-11-21).
-- [x] The live suggestion on *Today* and in the calendar, preferred days, team tasks and a
-      child's limit as a second budget (ADR-022, D-091-126 to D-091-135; 2026-11-21).
-- [x] The operator's GUI review of *Today* and the calendar (accepted as it is, D-091-136)
-      and the interim Full review (`PASS-WITH-FIXES`, 2026-11-22).
-- [x] RF-091-14: structure and performance of the live suggestion, before the WP-G candidate
-      (implemented 2026-11-22, D-091-144 to D-091-152; interim Full review `PASS-WITH-FIXES`
-      2026-11-22, D-091-153 to D-091-157).
 
 ---
 
@@ -1186,65 +811,6 @@ not close parent findings or replace WP9 evidence.
 
 ---
 
-### [P1] CONCEPT-002 — Simplified core target picture
-**Status**: In Progress — confirmed by the operator 2026-11-10; the plan for Release A is active (CS-PLAN-090, Standard A 2026-11-10), those for B and C are open · **Effort**: XL implementation (the target picture was M) · **Layer**: docs+backend+frontend · **Journey stage**: product definition
-**Owning**: unassigned · **Depends on**: — · **Blocks**: FEAT-UX-040, FEAT-UX-041, FEAT-UX-050, FEAT-UX-052, FEAT-UX-059 · **Folded-in**: —
-**Source**: Operator feedback at the close of the family trial (2026-11-09)
-
-The operator's feedback after the trial goes beyond the planned Round 2 (D-089-01). It
-replaces agreed appointments with derived due windows, requests with trust, and the applied
-plan with a live suggestion. [`simplified-core.md`](../concepts/simplified-core.md) is the
-target picture and the decision record. It changes recorded contracts (ADR-012, ADR-013,
-ADR-014, calm core UX), so each of its three releases needs its own plan, a Standard A review
-and a superseding ADR before code. Until then the shipped contracts stay binding.
-
-The decisions are folded into the items that already own a topic (FEAT-UX-040, FEAT-UX-041,
-FEAT-UX-050, FEAT-UX-052, FEAT-UX-059). The other Round 2 items (FEAT-UX-043, FEAT-UX-051,
-FEAT-UX-053, FEAT-UX-054) keep their content, and the release plans slot them. Round 3 is not
-affected. Release A delivered FEAT-UX-062 to FEAT-UX-067 with FEAT-UX-053, FEAT-UX-054,
-FEAT-UX-056 and FEAT-UX-057 (CS-PLAN-090, closed 2026-11-16, archived). Releases B and C are planned
-together in CS-PLAN-091 (active since 2026-11-16); its new items are FEAT-UX-068 (derived windows and
-the single red entry), FEAT-UX-069 (sleeping and bonus tasks) and FEAT-UX-070 (coin factor and
-bonus days).
-
-All three releases stay alpha versions; the beta follows after them (operator, 2026-11-10).
-A, B and C reach the family instance as one version: Release A, qualified as
-`0.8.0-alpha.5`, is not deployed on its own, and B and C share one plan (operator,
-2026-11-15, [delivery](../concepts/simplified-core.md#delivery)).
-
-- [x] Operator decisions of 2026-11-09 recorded in the concept.
-- [x] Mockups reviewed with the family; the operator confirms the target picture (2026-11-10).
-- [ ] The concept's open points are settled in the owning plans.
-- [ ] Plans drafted with Standard A: Release A (CS-PLAN-090, Standard A 2026-11-10, closed
-      2026-11-16) and one plan for B and C; all three share one deployment.
-
----
-
-### [P3] TECH-DEV-002 — A rebuilt bundle is not fetched on the development stack
-**Status**: In Progress (CS-PLAN-091, D-091-158: fixed on `feat/simplified-core-bc` 2026-11-22, D-091-160; before the GUI review of the whole release); before: Backlog · **Effort**: S · **Layer**: infra · **Journey stage**: —
-**Owning**: CS-PLAN-091 (round before the candidate) · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: Operator report during CS-PLAN-091 WP-B7, 2026-11-21
-
-After a rebuild on the canonical development stack, an open browser kept the old
-`chorestrike-main.js` and loaded the new lazy chunks next to it: *Tasks* stayed empty until a
-forced reload. Nextcloud serves scripts with a `?v=` cache buster as
-`max-age=15778463, immutable`; the buster follows the app version, which stays
-`0.8.0-alpha.5` through the whole plan (D-091-06), so the URL of the entry bundle never
-changes between builds. A release bumps the version, so installs are not affected. On
-2026-11-21 the theming cache buster of the stack was raised once by hand
-(`occ config:app:set theming cachebuster`), which changes the suffix of every script URL.
-
-- [x] A build for the development stack changes the URL of the entry bundle, or the stack
-  serves the app's scripts with revalidation; the browser gates keep their behaviour. The
-  test entrypoint holds the theming cache buster at the entry bundle's build time
-  (D-091-160); verified live on the canonical stack (a rebuild moved the page's address
-  to `?v=…-<build time>`); the full browser gate passed on its first run (`run-MfpeVt`,
-  2026-11-22).
-- [x] [`testing.md`](../engineering/testing.md#rebuilt-bundles-and-gui-reviews-tech-dev-002)
-  names the step for a GUI review.
-
----
-
 ### [P3] TECH-LINT-009 — Boolean props that default to `true`
 **Status**: Backlog · **Effort**: S · **Layer**: frontend · **Journey stage**: —
 **Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -1398,6 +964,31 @@ fixture house; the cycle job tests therefore call the per-house pass (D-091-37).
 
 ---
 
+### [P3] TECH-TEST-016 — Nextcloud's schema check flags ChoreStrike columns on SQLite after the app upgrade
+**Status**: Backlog · **Effort**: S · **Layer**: infra · **Journey stage**: testing
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Closing review of CS-PLAN-091, 2026-12-03 (proof logs read while recording the `0.8.0-alpha.5` deployment)
+
+On Nextcloud 35, `occ upgrade` ends with a schema comparison. In every SQLite run of proof P4
+(`0.8.0-alpha.4` → `0.8.0-alpha.5`, the qualifying run `c0910a43` included) it reports six
+ChoreStrike columns that differ only in their comment (`tasks.allow_teamwork` and
+`max_participants`; `room_tasks.claimed_by_user`, `was_claimed`, `original_assignee` and
+`claimed_at`, all from steps before the baseline), and since `Version1037` also
+`completed_tasks.coin_factors` (`json`) as differing in type, next to two core indexes. P4 on
+PostgreSQL, MariaDB and the AIO row and the SQLite runs of P1 print no notice, and production
+(PostgreSQL) lists no ChoreStrike table in `occ db:schema:check -v`. The upgrade exits 0 and the
+proof passes, because neither the proofs nor `SupportedDatabaseSchemaTest` read the core schema
+check. Whether Doctrine's SQLite introspection only drops column comments and the `json` type,
+or a step leaves a real difference, is not established.
+
+- [ ] Find the cause on SQLite: `occ db:schema:check -v` on a fresh install and on the upgraded
+  one.
+- [ ] The proofs assert that the schema check names no ChoreStrike table on every provider, with
+  a named exception for a provider limitation; a real difference gets a new ordered step
+  (applied steps stay unchanged).
+
+---
+
 ### [P3] TECH-TEST-011 — Browser specs that wait for `networkidle` on a hash route
 **Status**: Backlog · **Effort**: S · **Layer**: tests · **Journey stage**: testing
 **Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -1484,8 +1075,8 @@ build and test chains:
 > App Store submission is explicitly deferred until stable quality is proven.
 
 ### [P2] RELEASE-002 — Beta deployment + real-world alpha usage
-**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24 and its record imported 2026-12-03; the slice ends with the plan's closing review; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
-**Owning**: CS-PLAN-091 WP-G (the `0.8.0-alpha.5` release slice of A, B and C); CS-PLAN-080 (family evidence, alpha tags); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
+**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
+**Owning**: CS-PLAN-080 (family evidence, alpha tags); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
 **Source**: staged release effort (roadmap); blocking-gate list fixed by CS-PLAN-058 §2.2/§3
 
 Deploy to a personal Nextcloud instance; verify no impact on other apps;
@@ -1577,13 +1168,13 @@ with its final Standard B review, which closes neither this item nor CS-PLAN-080
 family evidence.
 
 **Deployment `0.8.0-alpha.5` (2026-11-24):** Releases A, B and C, qualified in
-[CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome)
+[CS-PLAN-091](../plans/done/cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome)
 and deployed by the operator after the platform step to AIO 15.1.1 / Nextcloud 35.0.3
 ([record](../engineering/deployment.md#update-to-080-alpha5-2026-11-24)): verified package
 identity, the first five migration steps on the retained baseline executed with the expected
 data change and nothing else, 31 applied steps pinned, other apps unaffected, production smoke
-reported as a whole after nine days of household use. The plan's slice ends with its closing
-review, which closes neither this item nor CS-PLAN-080's family evidence.
+reported as a whole after nine days of household use. The plan closed on 2026-12-03 with its
+closing Standard B review, which closes neither this item nor CS-PLAN-080's family evidence.
 
 ---
 
