@@ -1030,7 +1030,7 @@ TECH-TRANSPORT-001 as unattributed.
 
 ### [P3] TECH-DEPS-001 — Major updates Dependabot cannot land
 **Status**: Backlog · **Effort**: L · **Layer**: infra · **Journey stage**: —
-**Owning**: unassigned (the in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158)
+**Owning**: unassigned (the in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158); Dependabot PR #14 (2026-12-01: supersedes #13 and adds six in-range updates); `http-proxy-middleware` 4.2.0 advisory with Dependabot PR #15 (2026-12-03)
 **Source**: Dependabot triage of 2026-11-05
 
 PR #11 groups 29 npm updates and stops at `npm ci` with ERESOLVE, so its compatible part landed
@@ -1059,8 +1059,14 @@ build and test chains:
 - `deepmerge` 4.3.1 (low) through `jest-config`, no fixed release published.
 - `elliptic` 6.6.1 (low) through `node-polyfill-webpack-plugin` 4.0.0.
 
+`http-proxy-middleware` 4.2.0 (moderate, reported 2026-12-01) sits behind none of these rows: it
+comes through `webpack-dev-server` 6.1.0 under `@nextcloud/webpack-vue-config`, runs only in the
+development server, and its fixed release is in range (`^4.1.1`). Dependabot PR #15 offers 4.2.2.
+
 - [ ] Each row above lands in its own slice, or is declined with a reason.
-- [ ] PR #8, PR #13 and the rest of PR #11 are closed by those slices or declined.
+- [ ] PR #8, PR #14 (which superseded #13 on 2026-12-01) and the rest of PR #11 are closed by
+      those slices or declined.
+- [ ] `http-proxy-middleware` reaches 4.2.1 or later in range (PR #15 or the next in-range slice).
 - [x] `lucide-vue-next` and `ajv` have no importer in tracked code: remove them after a peer
       check instead of updating them (2026-11-13, CS-PLAN-090 WP-H; `ajv` 8 stays installed
       through `schema-utils`).
