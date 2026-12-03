@@ -1,5 +1,5 @@
 {
-  "rule": "Applied migrations are immutable (docs/standards/ai/rules/project-rules.md section 1, Data-Retention Boundary). Each later adoption appends its newly applied steps; never edit or remove an entry.",
+  "rule": "Applied migrations are immutable (docs/standards/ai/rules/project-rules.md section 1, Data-Retention Boundary). Each later deployment that applies new steps appends them; never edit or remove an entry.",
   "adoptions": [
     {
       "version": "0.8.0-alpha.1",
@@ -32,6 +32,18 @@
         { "id": "1031Date20260918000000", "sha256": "6bb4dcd2ecd674357722f3989540c8dfce744bc1c37466e1cc411c3551233abf" },
         { "id": "1032Date20260918000000", "sha256": "bc78127f956636a63a67406b6b563df20f2cbbc32a9d44e92931365ab315cdd5" },
         { "id": "1033Date20260918000000", "sha256": "7d04a97b5dafd5f67b5a975350c4b69475a481221607ac1364581ac495dc47b4" }
+      ]
+    },
+    {
+      "version": "0.8.0-alpha.5",
+      "adopted": "2026-11-24",
+      "record": "docs/engineering/deployment.md#update-to-080-alpha5-2026-11-24",
+      "migrations": [
+        { "id": "1034Date20261111000000", "sha256": "36f66a5ca3a8c4ba9bd2d2c9d281dcd42325f41d7b10f280f2f79268a9ea2bf3" },
+        { "id": "1035Date20261117000000", "sha256": "59a708a132b2895ee768e1d2c5117b757fa3ec3289c9ca4ec1a2ceda5ef7e13c" },
+        { "id": "1036Date20261117000000", "sha256": "b862d4ceb86b6b57673dd06f0c1ba8f91fa4775c48bd496af9cece4f925e8bd8" },
+        { "id": "1037Date20261118000000", "sha256": "62be4eb7786e41ea273f732b4ccd058c88c57634019c9d135dbbb43b6774d93b" },
+        { "id": "1038Date20261121000000", "sha256": "bfd904f8565778c5f433eef5d4b4cf7339e7257ccb6f1d07f242e100c592ed90" }
       ]
     }
   ]

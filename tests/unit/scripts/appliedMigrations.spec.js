@@ -20,11 +20,26 @@ const NAME = `Version${ID}.php`
 const CONTENT = '<?php\n\nclass Version1000Date20260224000000 {}\n'
 let dir = null
 
-/** Ordered `[id, sha256]` rows of the adoption record table in deployment.md. */
-function recordedRows() {
+/**
+ * Ordered `[id, sha256]` migration rows of one record section in deployment.md.
+ *
+ * @param {string} heading Exact heading text of the record section.
+ * @return {Array<[string, string]>} The rows up to the next heading.
+ */
+function recordedRows(heading) {
 	const text = fs.readFileSync(path.join(ROOT, 'docs/engineering/deployment.md'), 'utf8').replace(/\r\n/g, '\n')
-	const section = text.split('### Adoption Record (2026-10-17)')[1].split('\n### ')[0]
+	const section = text.split(`${heading}\n`)[1].split(/\n#{2,4} /)[0]
 	return [...section.matchAll(/^\| \d+ \| `(\w+)` \| `([a-f0-9]{64})` \|$/gm)].map(match => [match[1], match[2]])
+}
+
+/**
+ * The inventory entry of one version.
+ *
+ * @param {string} version App version of the entry.
+ * @return {object|undefined} The entry.
+ */
+function inventoryEntry(version) {
+	return JSON.parse(fs.readFileSync(INVENTORY_PATH, 'utf8')).adoptions.find(entry => entry.version === version)
 }
 
 function write(name, content) {
@@ -42,9 +57,18 @@ describe('applied migration immutability guard', () => {
 
 	it('pins the 0.8.0-alpha.1 adoption record exactly', () => {
 		const first = JSON.parse(fs.readFileSync(INVENTORY_PATH, 'utf8')).adoptions[0]
+		const rows = recordedRows('### Adoption Record (2026-10-17)')
 		expect(first).toMatchObject({ version: '0.8.0-alpha.1', adopted: '2026-10-17' })
-		expect(recordedRows()).toHaveLength(26)
-		expect(first.migrations.map(migration => [migration.id, migration.sha256])).toEqual(recordedRows())
+		expect(rows).toHaveLength(26)
+		expect(first.migrations.map(migration => [migration.id, migration.sha256])).toEqual(rows)
+	})
+
+	it('pins the five steps the 0.8.0-alpha.5 update applied exactly as recorded', () => {
+		const entry = inventoryEntry('0.8.0-alpha.5')
+		const rows = recordedRows('#### Update to 0.8.0-alpha.5 (2026-11-24)')
+		expect(entry).toMatchObject({ adopted: '2026-11-24', record: 'docs/engineering/deployment.md#update-to-080-alpha5-2026-11-24' })
+		expect(rows.map(([id]) => id)).toEqual(['1034Date20261111000000', '1035Date20261117000000', '1036Date20261117000000', '1037Date20261118000000', '1038Date20261121000000'])
+		expect(entry.migrations.map(migration => [migration.id, migration.sha256])).toEqual(rows)
 	})
 
 	it('finds every applied migration unchanged in lib/Migration', () => {

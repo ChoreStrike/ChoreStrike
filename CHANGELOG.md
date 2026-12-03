@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### App Version 0.8.0-alpha.5 — Simplified Core, Releases A, B and C (candidate, not deployed)
+## [0.8.0-alpha.5] - 2026-11-24
 
+### Simplified Core, Releases A, B and C
+
+Deployed on 2026-11-24 as an app update on the retained baseline, the first
+that runs migration steps; the data change matched the expectation exactly.
 Three releases that answer the family trial, shipped as one version: Release A
 shows each thing once, lets everyone enter an absence without a request and
 makes finishing a task easier to notice; Release B derives what is due from
@@ -21,8 +25,7 @@ on (Release A); `1035` and `1037` add columns and the tables of closed rounds,
 their sub-task progress and bonus days; `1036` fills only those new columns
 for the cutover; `1038` adds the table of the daily suggestion. Nothing is
 deleted, and the 26 applied migrations stay unchanged. The three sections after
-this one ship with it. The version gets its dated heading once the deployment
-is verified.
+this one ship with it.
 
 - **Qualification:** gates run on the latest upstream Nextcloud (35.0.3) and on
   the Nextcloud of the current AIO release v15.1.1 (35.0.3 with PHP 8.4.28,

@@ -1,6 +1,6 @@
 # CS-PLAN-091: 0.8.0-alpha.5 — Simplified Core, Releases B and C (Derived Windows, Trust, Live Suggestion)
 
-> **Status:** Active (Standard A `PASS-WITH-FIXES` 2026-11-16; WP-0 written 2026-11-16 and WP-B1 implemented 2026-11-18 on `feat/simplified-core-bc`; interim Full review of WP-0 and WP-B1 `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-41 to D-091-45 decided; WP-B2 and WP-B3 implemented 2026-11-18 with RF-091-02 to RF-091-05; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-46 to D-091-58 accepted and D-091-59 to D-091-63 decided; WP-B4 and WP-B5 implemented 2026-11-18 with RF-091-07 and RF-091-08; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-64 to D-091-77 accepted and D-091-78 to D-091-84 decided; D-091-85 to D-091-88 decided by the operator 2026-11-18; WP-B6 implemented 2026-11-19 with RF-091-09 and RF-091-10; the operator's GUI review of 2026-11-21 worked in (D-091-103 to D-091-107); its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-89 to D-091-107 accepted and D-091-108 to D-091-112 decided; WP-B7 implemented 2026-11-21 with RF-091-06; its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-113 to D-091-119 accepted and D-091-120 to D-091-122 decided; RF-091-11 decided by the operator and implemented 2026-11-21 (D-091-123 to D-091-125), its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit; WP-C implemented 2026-11-21 with RF-091-12 and RF-091-13 (D-091-126 to D-091-135); the operator's GUI review of *Today* and the calendar accepted 2026-11-22 (D-091-136); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-126 to D-091-135 accepted, D-091-137 to D-091-143 decided and RF-091-14 routed; RF-091-14 implemented 2026-11-22 (D-091-144 to D-091-152); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-144 to D-091-152 accepted and D-091-153 to D-091-157 decided; the operator added a round before the candidate 2026-11-22 (D-091-158: BUG-UX-017, BUG-SEC-003, TECH-DEV-002 and RF-091-15), implemented 2026-11-22 (D-091-159 to D-091-163); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-159 to D-091-163 accepted and D-091-164 to D-091-167 decided; WP-G: the candidate prepared and committed 2026-11-23 with RF-091-16, the runtime moved to AIO 15.1.1 on the operator's decision (D-091-168 to D-091-171); the operator accepted the GUI of the whole release 2026-11-23 (D-091-172); the final Full review `PASS-WITH-FIXES` 2026-11-23 with the review commit, D-091-173 to D-091-177 decided; WP-G: qualified 2026-11-23 on the frozen candidate `2fe6cc11` (package smoke `mwtptq3l`) and exported the same day on the operator's approval (D-091-178); next: the operator's deployment and its verified record)
+> **Status:** Active (Standard A `PASS-WITH-FIXES` 2026-11-16; WP-0 written 2026-11-16 and WP-B1 implemented 2026-11-18 on `feat/simplified-core-bc`; interim Full review of WP-0 and WP-B1 `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-41 to D-091-45 decided; WP-B2 and WP-B3 implemented 2026-11-18 with RF-091-02 to RF-091-05; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-46 to D-091-58 accepted and D-091-59 to D-091-63 decided; WP-B4 and WP-B5 implemented 2026-11-18 with RF-091-07 and RF-091-08; their interim Full review `PASS-WITH-FIXES` 2026-11-18 with the review commit, D-091-64 to D-091-77 accepted and D-091-78 to D-091-84 decided; D-091-85 to D-091-88 decided by the operator 2026-11-18; WP-B6 implemented 2026-11-19 with RF-091-09 and RF-091-10; the operator's GUI review of 2026-11-21 worked in (D-091-103 to D-091-107); its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-89 to D-091-107 accepted and D-091-108 to D-091-112 decided; WP-B7 implemented 2026-11-21 with RF-091-06; its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit, D-091-113 to D-091-119 accepted and D-091-120 to D-091-122 decided; RF-091-11 decided by the operator and implemented 2026-11-21 (D-091-123 to D-091-125), its interim Full review `PASS-WITH-FIXES` 2026-11-21 with the review commit; WP-C implemented 2026-11-21 with RF-091-12 and RF-091-13 (D-091-126 to D-091-135); the operator's GUI review of *Today* and the calendar accepted 2026-11-22 (D-091-136); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-126 to D-091-135 accepted, D-091-137 to D-091-143 decided and RF-091-14 routed; RF-091-14 implemented 2026-11-22 (D-091-144 to D-091-152); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-144 to D-091-152 accepted and D-091-153 to D-091-157 decided; the operator added a round before the candidate 2026-11-22 (D-091-158: BUG-UX-017, BUG-SEC-003, TECH-DEV-002 and RF-091-15), implemented 2026-11-22 (D-091-159 to D-091-163); its interim Full review `PASS-WITH-FIXES` 2026-11-22 with the review commit, D-091-159 to D-091-163 accepted and D-091-164 to D-091-167 decided; WP-G: the candidate prepared and committed 2026-11-23 with RF-091-16, the runtime moved to AIO 15.1.1 on the operator's decision (D-091-168 to D-091-171); the operator accepted the GUI of the whole release 2026-11-23 (D-091-172); the final Full review `PASS-WITH-FIXES` 2026-11-23 with the review commit, D-091-173 to D-091-177 decided; WP-G: qualified 2026-11-23 on the frozen candidate `2fe6cc11` (package smoke `mwtptq3l`) and exported the same day on the operator's approval (D-091-178); deployed by the operator 2026-11-24 after the platform step to AIO 15.1.1, the sanitized report verified and imported 2026-12-03 with BUG-UX-014 closed on the automated evidence (D-091-179); next: the closing review)
 > **Effort:** XL — about 40–55 engineering days, plus the operator's GUI review and the release steps, each with its own approval
 > **Priority:** P1
 > **Depends on:** the confirmed [simplified-core target picture](../../concepts/simplified-core.md) (operator, 2026-11-10) and its mockups (reviewed with the family, kept outside the repository); Release A on `master` ([CS-PLAN-090](../done/cs-plan-090-simplified-core-release-a.md), closed 2026-11-16, not deployed, D-090-81); `0.8.0-alpha.4` on the retained baseline in production
@@ -1170,6 +1170,16 @@ in four more places; the operator chose the recommended option of each question.
   bounded audit chains of TECH-DEPS-001, whose flagged packages are not in the shipped
   bundle.
 
+### Deployment record (operator, 2026-12-03)
+
+- **D-091-179 BUG-UX-014 closes on the automated evidence:** the production smoke after the
+  deployment of 2026-11-24 was reported as a whole after nine days of household use, without
+  the row whose energy was changed before the update on its own (D-091-162). The operator
+  closed BUG-UX-014 on the evidence of the derived windows instead: open work reads the
+  definition's energy on every read (ADR-021), `EnergyEditTest` passed on all four database
+  rows and the browser test *a changed energy reaches the open task at once* in both gates of
+  the candidate. No further production check is owed; the item is archived.
+
 ### Positions for the Standard A review
 
 These settle the remaining open points of the concept. They bind once Standard A passes.
@@ -1396,8 +1406,13 @@ shows the definition's energy (D-091-162).
   P2 to P4, both complete browser gates, and the reproducible package with its smoke on both
   rows.
 - **Exported 2026-11-23** (D-091-178): smoke run `run-mwtptq3l` as
-  `handoff-2fe6cc1130b0-4250826c-f53e-4094-b544-612f19c567ea`. Next: the operator's
-  deployment and its verified record, each on its own approval.
+  `handoff-2fe6cc1130b0-4250826c-f53e-4094-b544-612f19c567ea`.
+- **Deployed 2026-11-24, record imported 2026-12-03** (D-091-179): the operator brought the
+  platform to AIO 15.1.1 first and updated `0.8.0-alpha.4` → `0.8.0-alpha.5`; the five steps
+  ran with exactly the expected data change. The verified record is in the
+  [deployment guide](../../engineering/deployment.md#update-to-080-alpha5-2026-11-24), the five
+  steps are pinned in `tests/migrations/applied-migrations.json`, and the changelog carries
+  its dated heading. Next: the closing review.
 
 ## 4. Tests
 
@@ -1710,8 +1725,8 @@ and re-measures the size inventory of the files it touched.
 - [ ] No view touched by this plan is longer than before, unless the GUI review accepts it; the size inventory names every file above the guideline
 - [ ] Operator GUI reviews recorded; their findings resolved or routed
 - [ ] `0.8.0-alpha.5` (A, B and C) qualified: full browser gates and PHPUnit suites on both runtime rows, SQLite and MySQL provider suites, reproducible package build and smoke
-- [ ] Deployed through the private exchange; the operator's sanitized report verified and imported into the deployment guide; every applied step appended to `tests/migrations/applied-migrations.json` (taken over from CS-PLAN-090)
-- [ ] `CHANGELOG.md` with its dated heading, README, roadmap and documentation map name the deployed version; screenshots recaptured (taken over from CS-PLAN-090)
+- [x] Deployed through the private exchange; the operator's sanitized report verified and imported into the deployment guide; every applied step appended to `tests/migrations/applied-migrations.json` (taken over from CS-PLAN-090)
+- [x] `CHANGELOG.md` with its dated heading, README, roadmap and documentation map name the deployed version; screenshots recaptured (taken over from CS-PLAN-090)
 - [ ] Build gate green (`npm test` + lint + backend tests)
 - [ ] Required tests ran without new or unapproved skips
 - [ ] All implementation decisions and review questions resolved and recorded
@@ -2375,3 +2390,47 @@ active for the export, the deployment, the record import and the closing review.
   `handoff-2fe6cc1130b0-4250826c-f53e-4094-b544-612f19c567ea`; archive and both manifests
   byte-identical with the qualified run, the exchange's rules read before the export. At
   the export the source commit was not yet on `master` or the public remote.
+
+**Deployment record, 2026-11-24 (WP-G), imported 2026-12-03.** The plan stays active for the
+closing review.
+
+- **Deployment:** the operator first brought the platform to AIO 15.1.1 / Nextcloud 35.0.3
+  as its own step, with ChoreStrike still enabled at `0.8.0-alpha.4`, then deployed on
+  2026-11-24: `0.8.0-alpha.4` → `0.8.0-alpha.5`, ChoreStrike the only updated app, the five
+  steps `1034` to `1038` executed, 31 applied steps, 34 app tables, every pre-update column
+  unchanged except the expected `member_prefs` change, both queries of the deployment guide
+  as expected. No new baseline adoption: the installed build identity of the 2026-10-17
+  baseline is now `2fe6cc1`, and the five steps are immutable. Full record in
+  [deployment.md](../../engineering/deployment.md#update-to-080-alpha5-2026-11-24).
+- **Verification before import (2026-12-03):** the sanitized operator report was read in
+  full and holds no host, account, path or infrastructure detail. Its claims were checked
+  independently:
+  - Source commit `2fe6cc1` is an ancestor of `master` and of `origin/master`; archive size
+    and SHA-256 recomputed from the local run `mwtptq3l`; manifest and identity hashes equal
+    in the report, the exchange copy and the local run (the archive itself is no longer in
+    the exchange, which the receiver's rules allow after processing).
+  - The five installed SHA-256 equal the package manifest and the LF content of
+    `lib/Migration/Version<id>.php` in Git at `2fe6cc1`; the manifest holds 31 migration
+    files, and `lib/` and `appinfo/` are unchanged between `2fe6cc1` and `HEAD`.
+  - Package counts match the archive: 606 files and 315 directories including the app root.
+  - `git diff 1a4988f 2fe6cc1 -- appinfo/info.xml`: the version, Nextcloud 35 only, one
+    feature line of the description and the comments; the background job list is unchanged.
+  - The 17 new columns match `Version1035` and `Version1037` (`room_tasks` 7,
+    `completed_tasks` 5, `house_users` 3, `houses` 1, `tasks` 1); the info lines the report
+    quotes are the ones `Version1034` and `Version1036` write.
+  - The bundled `dompurify` is 3.4.17 in the lockfile at `2fe6cc1` (RF-089-20).
+  - Remote `checks` and CodeQL passed on `master` `09cbae85`, which contains `2fe6cc1`.
+- **Not verifiable from here, recorded as operator-reported:** the installation, the
+  snapshots and table digests, the query results, the smoke and the server log. The anchor
+  and monthly-day counts of the cutover were reported, not recomputed. The smoke was reported
+  as a whole after nine days of household use, not item by item (BUG-UX-014: D-091-179).
+- **Noted, no action:** Nextcloud 35.0.3's schema notice after `occ upgrade` named three
+  unexpected indexes on core tables only; `occ db:schema:check -v` names no ChoreStrike
+  table. Step 3 of the deployment guide now explains the notice. The info line of step 1034
+  counts the rows it set, also where the animation was already on; the step is applied and
+  immutable, so the wording stays. The two `Bootstrap denied` warnings before the window are
+  the intended security log of a non-member opening the app (`AuthorizationService`).
+- **Still open per the report:** an itemized production smoke, if wanted beyond the overall
+  report; the real-device checklist and HUMAN-01/02, owned by CS-PLAN-080.
+- **Public status:** the changelog section carries its dated heading; README, roadmap,
+  documentation map, plans index and the simplified-core concept name the deployed version.

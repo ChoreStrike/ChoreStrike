@@ -7,9 +7,9 @@
  * Since the first retained baseline (`0.8.0-alpha.1`, adopted 2026-10-17)
  * every applied migration file is immutable (project-rules §1 Data-Retention
  * Boundary). `tests/migrations/applied-migrations.json` pins each applied step
- * with the SHA-256 from its adoption record; each later adoption appends its
- * newly applied steps. A pinned file that is edited, renamed or removed is a
- * violation; new, not yet applied `Version*.php` files stay allowed.
+ * with the SHA-256 from its deployment record; each later deployment that
+ * applies new steps appends them. A pinned file that is edited, renamed or
+ * removed is a violation; new, not yet applied `Version*.php` files stay allowed.
  *
  * Hashes cover the content Git stores, not the checkout: `* text=auto eol=lf`
  * turns CRLF into LF on commit, so a CRLF working copy hashes like its blob.

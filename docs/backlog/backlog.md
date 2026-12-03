@@ -228,45 +228,6 @@ and the payload/time-zone helpers.
 
 ---
 
-### [P2] BUG-UX-014 — A changed energy does not reach open tasks
-**Status**: Merged, not released (Full review `PASS-WITH-FIXES` 2026-11-05, on local `master`; no release of its own, it ships with the next planned release, operator 2026-11-05) · **Effort**: S · **Layer**: backend, frontend · **Journey stage**: task setup, daily execution
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: Operator report of 2026-11-05 on the deployed `0.8.0-alpha.4`
-
-A saved energy changed the definition and the next schedule revision only. Open occurrences kept
-their value, so the task dialog showed the new one while the row and the payout used the old
-one: until completion on an interval task, for up to eight more dates on a daily fixed rule, and
-forever on a one-time task. `0.8.0-alpha.4` made this visible, because rows used to show the
-definition's value (FEAT-UX-047). The operator decided that the edit applies at once to all open
-work, and that open work already diverged is aligned once after the update. The job pass does
-that instead of a migration: it is the first step that would have run since the retained
-baseline and it needs no schema change. Fairness counted the live definition, the whole value
-for the completer and undone work. The Full review of 2026-11-05 found that a one-time task
-edited before completion stayed active and came back with the next job pass, which pre-dates this
-item and is fixed with it.
-
-- [x] An edit applies to all open occurrences of the definition, with version bump and `energy` evidence.
-- [x] Undo, restart and the timeline job keep open work at the current energy.
-- [x] Definition evidence no longer pins a derived successor on undo (`window` had the same defect); the evidence stays.
-- [x] A one-time task edited before completion stays done; a finished room task gets no new work from an edit.
-- [x] The restart gate charges the energy the row will carry.
-- [x] A completion conflict rereads the rows, so the next attempt works without a page reload.
-- [x] Task list and My Day reread their rows after a saved edit.
-- [x] Fairness adds up the frozen shares of valid work.
-- [x] ADR-013, concepts, API and user guide updated.
-- [x] Reviewed and merged ([review](archive/CODE_REVIEW_2026-11-05.md#full---bug-ux-014-energy-edits-and-open-work)).
-- [x] ~~The read-only count before and after that deployment.~~ Superseded (CS-PLAN-091
-      RF-091-15, D-091-162): the deployment that carries the fix is `0.8.0-alpha.5`, whose
-      derived windows read the definition's energy for open work; no job pass aligns stored
-      occurrences any more, so the count would never reach 0. The production smoke checks a
-      task whose energy was changed before the update instead
-      ([deployment.md](../engineering/deployment.md#updates-on-the-retained-baseline)).
-- [ ] Released with `0.8.0-alpha.5` and verified on the deployed version: the production smoke
-      shows a task whose energy was changed before the update with the definition's energy
-      (CS-PLAN-091 WP-G handoff, D-091-162).
-
----
-
 ### [P3] BUG-UX-015 — An energy or flex edit drops queued agreement digest lines
 **Status**: In Progress (CS-PLAN-091 WP-B7: the agreement queue retired 2026-11-21, interim Full review `PASS-WITH-FIXES` 2026-11-21; ships with `0.8.0-alpha.5`); before: Open · **Effort**: S · **Layer**: backend · **Journey stage**: notifications
 **Owning**: CS-PLAN-091 WP-B7 · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -1523,7 +1484,7 @@ build and test chains:
 > App Store submission is explicitly deferred until stable quality is proven.
 
 ### [P2] RELEASE-002 — Beta deployment + real-world alpha usage
-**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23 and waits for the operator's deployment; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
+**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24 and its record imported 2026-12-03; the slice ends with the plan's closing review; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
 **Owning**: CS-PLAN-091 WP-G (the `0.8.0-alpha.5` release slice of A, B and C); CS-PLAN-080 (family evidence, alpha tags); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
 **Source**: staged release effort (roadmap); blocking-gate list fixed by CS-PLAN-058 §2.2/§3
 
@@ -1614,6 +1575,15 @@ package identity, unchanged 26-migration inventory, all app tables preserved, ot
 apps unaffected, production smoke reported as passed. The plan closed on 2026-11-09
 with its final Standard B review, which closes neither this item nor CS-PLAN-080's
 family evidence.
+
+**Deployment `0.8.0-alpha.5` (2026-11-24):** Releases A, B and C, qualified in
+[CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome)
+and deployed by the operator after the platform step to AIO 15.1.1 / Nextcloud 35.0.3
+([record](../engineering/deployment.md#update-to-080-alpha5-2026-11-24)): verified package
+identity, the first five migration steps on the retained baseline executed with the expected
+data change and nothing else, 31 applied steps pinned, other apps unaffected, production smoke
+reported as a whole after nine days of household use. The plan's slice ends with its closing
+review, which closes neither this item nor CS-PLAN-080's family evidence.
 
 ---
 

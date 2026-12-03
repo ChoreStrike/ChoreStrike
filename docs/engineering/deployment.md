@@ -195,7 +195,9 @@ migrations are immutable under the
 Disposable development installs and the canonical test environment (Nextcloud
 35.0.3 / PHP 8.4.28 / PostgreSQL 18.6, frozen in `docker/test-runtime.json`)
 stay disposable; they are neither retained data nor supported upgrade sources.
-The installed build on that baseline is `0.8.0-alpha.4` since 2026-11-05
+The installed build on that baseline is `0.8.0-alpha.5` since 2026-11-24; that
+update applied the first five migration steps after the baseline, and the
+applied list has 31 steps since
 ([updates](#updates-on-the-retained-baseline)).
 
 The production household has been non-disposable since the operator request of
@@ -258,8 +260,9 @@ Applied migrations in order, with the SHA-256 of `lib/Migration/Version<id>.php`
 
 ### Updates on the Retained Baseline
 
-An app update whose package carries the same applied migration files adopts no
-new baseline; it only changes the installed build identity of the baseline.
+An app update adopts no new baseline; it changes the installed build identity
+of the baseline. When its package carries new migration steps, those join the
+applied list and are immutable from then on.
 Each update is recorded here once the operator's sanitized report has been
 verified against the local qualification run, Git and the pinned inventory.
 File and directory counts belong to one package, so before/after checks pin the
@@ -267,7 +270,9 @@ installed and the new tree separately.
 
 **Expected data change of the update to `0.8.0-alpha.5`.** It carries
 Releases A, B and C (CS-PLAN-090, CS-PLAN-091), and with them the first five
-migration steps on the retained baseline; the applied list grows from 26 to 31:
+migration steps on the retained baseline; the applied list grows from 26 to 31.
+The deployment of 2026-11-24 matched this expectation exactly
+([record](#update-to-080-alpha5-2026-11-24)):
 
 | Step | Kind | Change |
 |------|------|--------|
@@ -315,10 +320,10 @@ Afterwards `total_rows` is unchanged, `animation_on` equals `total_rows` and
 The P4 proof of the
 [preservation runner](testing.md#isolated-supported-database-matrix) runs this
 update from the installed build on all three providers and checks the cutover
-values against the stored rows (`tests/recovery/upgrade-cycles.php`). Once the
-deployment is verified, the five steps join
+values against the stored rows (`tests/recovery/upgrade-cycles.php`). Since the
+verified deployment of 2026-11-24 the five steps are pinned in
 `tests/migrations/applied-migrations.json` with the SHA-256 from the operator's
-report and are immutable from then on.
+report and are immutable.
 
 **After the update.** The first `TimelineJob` pass realigns `room_tasks.next_due`
 and `ideal_due_date`, the projection the lists filter by, with the derived
@@ -334,8 +339,45 @@ which reads the definition's energy, rhythm and flex on every read (ADR-021).
 Stored open occurrences keep the energy they had as history; no job pass aligns
 them and no `timeline_energy_aligned` entry is logged, so the count of
 misaligned occurrences planned for this update no longer applies (CS-PLAN-091
-RF-091-15). The production smoke checks instead that a task whose energy was
-changed before the update shows the definition's energy on its row.
+RF-091-15). The production smoke was to check instead that a task whose energy
+was changed before the update shows the definition's energy on its row. The
+smoke of 2026-11-24 was reported as a whole, without this row on its own; the
+operator closed BUG-UX-014 on the automated evidence of the derived windows
+(2026-12-03).
+
+#### Update to 0.8.0-alpha.5 (2026-11-24)
+
+The first update on the retained baseline that executes migration steps. It
+adopts no new baseline: the five steps join the applied list below the 26 of
+the [adoption record](#adoption-record-2026-10-17).
+
+| Item | Record |
+|------|--------|
+| Decision | Operator decision D-091-178 ([CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md#export-operator-2026-11-23)): export of the qualified run after its package smoke. The operator deployed on 2026-11-24 |
+| Source | `2fe6cc1130b0dabcde12f64ab66e60a39d8cff5b` (the final review commit of CS-PLAN-091; on `master` since) |
+| Artifact | `chorestrike.tar.gz`, 1716292 bytes, SHA-256 `5fa5c609129aed73ba55c5b4d19ee338e56945181a229300834551ef7cd23459`; `package-manifest.json` `e645e013ce6c72020a6d8fdbea8f3ce969ae491ade6cbacdba76bb1afcbd67cb`; `identity.json` `b61a29e298ee9b419e9cf64d4c97941c6d65f2f1efde84a3e3894e119892f3c5`; package smoke `mwtptq3l` (`package-qualified`, NC 35.0.3 on the primary and the AIO row) |
+| Receiver checks | Operator-reported: all sizes and hashes matched; full in-memory archive validation before extraction (no links, traversal or duplicates, modes 0644/0755, owner 0; 606 file hashes and 1311 source blob comparisons, the latter against a local checkout because the commit was not public yet); asset contract without violations; the 26 applied migration files byte-identical to `0.8.0-alpha.4`, exactly five new ones with the handoff's SHA-256; all 606 files re-verified at the install location after the upgrade, 315 directories |
+| Installed version | `0.8.0-alpha.4` → `0.8.0-alpha.5` as reported by Nextcloud; app enabled, no pending database upgrade |
+| Runtime | Platform step first, as its own step through the supported AIO flow: AIO 14.4.3 / Nextcloud 34.0.5 → AIO 15.1.1 / Nextcloud 35.0.3, with core and several App Store apps updated, no app disabled and ChoreStrike still enabled at `0.8.0-alpha.4`. Its exact time, the backup before it and a browser check of that intermediate state were not recorded. Then Nextcloud 35.0.3 (reported as `35.0.3.2`, unchanged by the app update), PHP 8.4.28, PostgreSQL 18.6, Redis 8.10.3 — the inventory's AIO row, unchanged when checked again on 2026-12-03 |
+| Upgrade | No enabled app had a pending App Store update, at the pre-check and again inside the window. Installed identity confirmed first: `0.8.0-alpha.4`, test mode off, the 26 pinned migrations, 30 app tables. Files replaced under maintenance mode with writers paused, then `occ upgrade`: only ChoreStrike updated, no repair warnings; enabled/disabled app list otherwise unchanged. The after-check ran in the same window, before the writers resumed; background jobs ran again about five minutes after the upgrade. Nextcloud's schema notice after `Update successful` named three unexpected indexes on core tables only ([step 3](#3-run-migrations)) |
+| Migrations | 31 applied: the 26 above, unchanged and in order, then the five below, executed by this upgrade; each installed file carries the SHA-256 of the package manifest and of Git at `2fe6cc1` (31 of 31 identifiers matched to package files) |
+| Data preservation | Read-only snapshots before and after `occ upgrade`, both inside the window, over the column inventory taken before the update: the same row count in every existing table and identical content in every pre-update column, except `member_prefs`, where row by row only `animation_enabled` (now true) and `version` (+1) changed. Exactly the 17 new columns (`room_tasks` 7, `completed_tasks` 5, `house_users` 3, `houses` 1, `tasks` 1) with the migrations' types and nullability and their defaults; the four new tables empty (34 app tables); app config identical except `installed_version`; `occ db:schema:check -v` names no ChoreStrike table |
+| Cutover | `houses.cycles_from` is the house-local day of the window in every house; `streak_base` and `longest_streak_base` equal the stored streaks everywhere; anchors set for room tasks, no fixed monthly day. The info lines of steps 1034 and 1036 in the server log match the snapshot. The anchor and monthly-day counts were reported, not recomputed independently |
+| Queries | The two queries above: `total_rows` unchanged, `animation_on` equal to `total_rows` before and after (every member had the animation on already, so step 1034 changed only `version`), `version_sum` raised by exactly `total_rows`; the cutover query returned 0 and 0 |
+| Technical evidence | Candidate gates in [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P2 to P4, both complete browser gates, reproducible package and smoke; final Full review `PASS-WITH-FIXES`; remote `checks` and CodeQL passed on `master` `09cbae85` |
+| Smoke | Operator-reported, as a whole and not itemized: after nine days of household use the app runs without problems and no defect was noticed (2026-12-03). Which items of the handoff's smoke list were exercised on their own is not recorded; no failure, so no API error code ([post-deployment verification](#post-deployment-verification)) |
+| Server log | Read-only check from just before the window to 2026-12-03 (newest entry 2026-12-02): after the update no ChoreStrike entry at any level and no HTTP 500, so no warning or error from the timeline job either; whether its first pass realigned the list projection does not show in the log. The known `Skipping updater backup clean-up` warning appeared once, about five minutes after the upgrade. Before the window, still on `0.8.0-alpha.4`: two level-2 `Bootstrap denied: house already has members` on `GET /api/v1/users/current`, the intended security warning when an account without a membership opens the app (ADR-010), not seen since. Cron in `cron` mode and running |
+| Recovery | Current, completed whole-instance backup taken on this platform version shortly before the window; established recovery procedure confirmed, no new restore test. Recovery from here is a whole-instance restore, never an app downgrade: the five steps changed the schema, and a restore loses everything recorded since the update |
+
+Steps applied by this update, with the SHA-256 of `lib/Migration/Version<id>.php`:
+
+| # | Migration | SHA-256 |
+|---|-----------|---------|
+| 27 | `1034Date20261111000000` | `36f66a5ca3a8c4ba9bd2d2c9d281dcd42325f41d7b10f280f2f79268a9ea2bf3` |
+| 28 | `1035Date20261117000000` | `59a708a132b2895ee768e1d2c5117b757fa3ec3289c9ca4ec1a2ceda5ef7e13c` |
+| 29 | `1036Date20261117000000` | `b862d4ceb86b6b57673dd06f0c1ba8f91fa4775c48bd496af9cece4f925e8bd8` |
+| 30 | `1037Date20261118000000` | `62be4eb7786e41ea273f732b4ccd058c88c57634019c9d135dbbb43b6774d93b` |
+| 31 | `1038Date20261121000000` | `bfd904f8565778c5f433eef5d4b4cf7339e7257ccb6f1d07f242e100c592ed90` |
 
 #### Update to 0.8.0-alpha.4 (2026-11-05)
 
@@ -400,9 +442,9 @@ for disposable development states older than the baseline is implied.
 Applied migration files are pinned: the Docker-free
 `tests/unit/scripts/appliedMigrations.spec.js` (part of `npm test`) fails when a
 migration listed in `tests/migrations/applied-migrations.json` is edited,
-renamed or removed, while new steps stay allowed. Each later adoption appends
-its newly applied migrations with their SHA-256 (of the LF content Git stores)
-to that inventory.
+renamed or removed, while new steps stay allowed. Each later deployment that
+applies new steps appends them with their SHA-256 (of the LF content Git
+stores) to that inventory, as the update to `0.8.0-alpha.5` did with its five.
 
 A record for any later adopted baseline needs the same content:
 
@@ -582,6 +624,16 @@ apps as a separate, verified step. When maintenance mode was already on,
 `occ upgrade` keeps it on (`Maintenance mode is kept active`): replace the files
 and upgrade under maintenance with writers paused, verify, then reopen.
 
+On Nextcloud 35, `occ upgrade` ends with a schema comparison. When anything
+differs, it prints `The database schema does not match what is expected for the
+installed version` with the differing tables and points to
+`occ db:schema:check -v`. That notice is not an upgrade failure. Only a
+`chorestrike_` table in the list concerns the app; read it with the read-only
+`occ db:schema:check -v` before reopening. After the update to `0.8.0-alpha.5`
+on 2026-11-24 the notice named three unexpected indexes on core tables only
+(`filecache`, `federated_invites`, `sharing_share_recipients`), and the check
+named no ChoreStrike table.
+
 #### 4. Enable the app
 
 ```bash
@@ -602,12 +654,19 @@ sign-off record. **A release tag requires a completed record.**
 
 ## Post-Deployment Verification
 
-Operator-reported smoke of the deployed `0.8.0-alpha.4` (2026-11-05), after the
-`0.8.0-alpha.3` smoke of 2026-10-29, the `0.8.0-alpha.2` smoke of 2026-10-19,
-the `0.8.0-alpha.1` smoke of 2026-10-17 and the initial smoke of 2026-10-11: the
+Operator-reported smoke of the deployed `0.8.0-alpha.5` (2026-11-24, reported
+2026-12-03), after the `0.8.0-alpha.4` smoke of 2026-11-05, the `0.8.0-alpha.3`
+smoke of 2026-10-29, the `0.8.0-alpha.2` smoke of 2026-10-19, the
+`0.8.0-alpha.1` smoke of 2026-10-17 and the initial smoke of 2026-10-11: the
 checks below are manual reports, not independent server verification, reported
 as a whole rather than itemized; console/CSP checks and 403 probes were not
-recorded separately. 2026-11-05, phone and desktop, with the handoff's list as
+recorded separately. 2026-11-24 to 2026-12-03, nine days of everyday household
+use on the screens of Releases A, B and C: the app runs without problems and
+no defect was noticed. Which items of the handoff's list (*Today* as a child
+and as an adult in both themes, completing with the hold button and the picker,
+the task history and form, the calendar's suggested days, preferred days, the
+*Daily household updates* switch, the energy of BUG-UX-014) were exercised on
+their own is not recorded; no failure, so no API error code. 2026-11-05, phone and desktop, with the handoff's list as
 the checklist: My Day signed in as a child with its own tasks, the one task row,
 the *Longer task* option, *Next appointments* under *My tasks*, renaming a room
 in Settings and a long view that reaches its end in both themes — no failure
@@ -635,7 +694,7 @@ release gate.
 - [x] User management works (invite, remove)
 - [x] Nextcloud cron runs regularly (normally every five minutes); timeline and optional digest processing are operational, not dependent on page visits
 - [ ] Test mode remains disabled; no test accounts, seeds or fixture resets were introduced
-- [x] No errors in Nextcloud logs (`tail -f nextcloud/data/nextcloud.log`) — read-only check of the first seven hours after the 2026-11-05 update to `0.8.0-alpha.4`: no ChoreStrike warning or error and no HTTP 500. Both defects of the earlier check are fixed in this version, which a quiet log over seven hours does not prove. Earlier, read-only check of 2026-10-29 to 2026-11-03 on `0.8.0-alpha.3`: one level-3 `Controller action failed` on a refused due-date change (BUG-UX-011) and two level-2 `Owner role required` entries from *Scheduling* (TECH-LOG-001), both due in the next version; the recurring `ChoreStrikeNotifier::prepare()` deprecation warning of `0.8.0-alpha.1` no longer appears since `0.8.0-alpha.2`. Known and harmless: one level-2 `cron.php` entry a few minutes after any `occ upgrade` on AIO, `Skipping updater backup clean-up - could not find updater backup folder …` — the core repair step `AddCleanupUpdaterBackupsJob` queues `BackgroundCleanupUpdaterBackupsJob` on every upgrade and AIO has no web-updater backup folder (Nextcloud `stable34`); it also shows that background jobs ran after the maintenance window
+- [x] No errors in Nextcloud logs (`tail -f nextcloud/data/nextcloud.log`) — read-only check from the 2026-11-24 update to `0.8.0-alpha.5` until 2026-12-03: no ChoreStrike entry at any level after the update, no HTTP 500, cron running; before the window, on `0.8.0-alpha.4`, two level-2 `Bootstrap denied: house already has members`, the intended security warning when an account without a membership opens the app. Earlier, read-only check of the first seven hours after the 2026-11-05 update to `0.8.0-alpha.4`: no ChoreStrike warning or error and no HTTP 500. Both defects of the earlier check are fixed in this version, which a quiet log over seven hours does not prove. Earlier, read-only check of 2026-10-29 to 2026-11-03 on `0.8.0-alpha.3`: one level-3 `Controller action failed` on a refused due-date change (BUG-UX-011) and two level-2 `Owner role required` entries from *Scheduling* (TECH-LOG-001), both due in the next version; the recurring `ChoreStrikeNotifier::prepare()` deprecation warning of `0.8.0-alpha.1` no longer appears since `0.8.0-alpha.2`. Known and harmless: one level-2 `cron.php` entry a few minutes after any `occ upgrade` on AIO, `Skipping updater backup clean-up - could not find updater backup folder …` — the core repair step `AddCleanupUpdaterBackupsJob` queues `BackgroundCleanupUpdaterBackupsJob` on every upgrade and AIO has no web-updater backup folder (Nextcloud `stable34`); it also shows that background jobs ran after the maintenance window
 
 On AIO an unprivileged host account cannot read the server log, so this check
 needs the operator or an explicitly approved read inside the Nextcloud

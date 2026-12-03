@@ -2,8 +2,8 @@
 
 > **Status:** Target picture, confirmed by the operator on 2026-11-10 after the family reviewed
 > the mockups. It records the decisions of 2026-11-09 to 2026-11-16. Releases A, B and C are
-> implemented and ship together as `0.8.0-alpha.5`, a candidate that is not deployed yet
-> ([CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md),
+> implemented and shipped together as `0.8.0-alpha.5`, deployed to the family instance on
+> 2026-11-24 ([CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md),
 > [delivery](#delivery)). The contracts of B and C are
 > [ADR-021](../adr/ADR-021-derived-due-windows.md) and
 > [ADR-022](../adr/ADR-022-live-suggestion.md), accepted 2026-11-16; they replace the contracts
@@ -202,11 +202,12 @@ visible improvements.
 
 | Release | Content | Model change | Plan |
 |---------|---------|--------------|------|
-| A | Navigation, *Today*, tasks grouped by room, denser lists and Insights, absence without request, feedback defaults | none; one data-only migration step switches the animation on for everyone | [CS-PLAN-090](../plans/done/cs-plan-090-simplified-core-release-a.md), implemented and qualified, not deployed |
-| B | Windows as derived state, first date and history editing, early completion, postpone, sleeping and bonus tasks, coin multipliers, the one form and the inline expansion | yes | [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md), active |
-| C | Live suggestion on *Today* and in the calendar, preferred days | scheduler | [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md), active |
+| A | Navigation, *Today*, tasks grouped by room, denser lists and Insights, absence without request, feedback defaults | none; one data-only migration step switches the animation on for everyone | [CS-PLAN-090](../plans/done/cs-plan-090-simplified-core-release-a.md), done; deployed with B and C |
+| B | Windows as derived state, first date and history editing, early completion, postpone, sleeping and bonus tasks, coin multipliers, the one form and the inline expansion | yes | [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md), deployed, closing review open |
+| C | Live suggestion on *Today* and in the calendar, preferred days | scheduler | [CS-PLAN-091](../plans/active/cs-plan-091-simplified-core-releases-b-and-c.md), deployed, closing review open |
 
-A, B and C reach the family instance as one version (operator, 2026-11-15). B and C keep their
+A, B and C reached the family instance as one version, `0.8.0-alpha.5`, on 2026-11-24
+([record](../engineering/deployment.md#update-to-080-alpha5-2026-11-24)). B and C keep their
 names and are built in this order, under one plan (operator, 2026-11-15). A deployment takes the
 operator time, and no deployed version then has to run the preview-and-apply planner on derived
 windows.

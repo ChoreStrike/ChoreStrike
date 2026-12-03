@@ -109,10 +109,12 @@ first [retained baseline](docs/engineering/deployment.md#first-retained-baseline
 was adopted on 2026-10-17: from it, updates preserve household data — the
 updates to `0.8.0-alpha.2` on 2026-10-19, `0.8.0-alpha.3` on 2026-10-29 and
 `0.8.0-alpha.4` on 2026-11-05 ran without a migration and kept every table.
-`0.8.0-alpha.5` is a candidate that has not been deployed yet; it carries the
-first five migration steps on that baseline: one switches the animation on in
-every stored preference, the others add columns and four tables and fill only
-the new columns. Nothing is deleted. Disposable development installs remain
+The update to `0.8.0-alpha.5` on 2026-11-24 ran the first five migration
+steps on that baseline: one switches the animation on in every stored
+preference, the others add columns and four tables and fill only the new
+columns. Nothing was deleted, and apart from that switch every stored value
+kept its content.
+Disposable development installs remain
 fresh-install-only; there is no upgrade promise for them.
 
 These bounds follow the pinned test runtime (CS-PLAN-082, 2026-10-06;
@@ -177,11 +179,10 @@ invitations, tasks with due windows, the live suggestion, Today,
 completion/undo, gamification, insights, optional rewards and the arcade) is
 implemented. Cross-database
 verification and repeated browser gates have passed. The family trial ran on
-the maintainer's family instance from 2026-10-19 and closed on 2026-11-09;
-`0.8.0-alpha.4` has been installed there since 2026-11-05. This version carries
-the three [simplified-core](docs/concepts/simplified-core.md) releases that
-answer the trial's feedback, and it is a candidate that has not been deployed
-yet.
+the maintainer's family instance from 2026-10-19 and closed on 2026-11-09.
+This version carries the three [simplified-core](docs/concepts/simplified-core.md)
+releases that answer the trial's feedback and has been in household use there
+since 2026-11-24.
 The real-device checklist, voluntary family comprehension,
 the 14-day everyday-use evidence and the final WP9 review remain open.
 Automated passes are not a family-acceptance sign-off. The app is not yet

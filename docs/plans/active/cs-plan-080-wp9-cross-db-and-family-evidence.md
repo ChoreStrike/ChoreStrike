@@ -413,6 +413,19 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
 
 ## Implementation Evidence
 
+### Deployment 0.8.0-alpha.5 (2026-11-24)
+
+- **Deployed (operator, 2026-11-24):** `0.8.0-alpha.5` with the simplified core (`2fe6cc1`,
+  package run `mwtptq3l`) on the production AIO after its platform step to AIO 15.1.1 /
+  Nextcloud 35.0.3; the first five migration steps on the retained baseline executed with
+  exactly the expected data change, production smoke reported as a whole after nine days of
+  household use. The family trial had closed on 2026-11-09, so this version is no trial
+  candidate; a real-device run now meets its screens. Record:
+  [deployment.md](../../engineering/deployment.md#update-to-080-alpha5-2026-11-24);
+  candidate and verification:
+  [CS-PLAN-091](cs-plan-091-simplified-core-releases-b-and-c.md#review-outcome).
+  The report lists the real-device checklist and HUMAN-01/02 as still open.
+
 ### Deployment 0.8.0-alpha.4 (2026-11-05)
 
 - **Deployed (operator, 2026-11-05):** `0.8.0-alpha.4` (`1a4988f`, package run
