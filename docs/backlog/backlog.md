@@ -84,8 +84,8 @@ repeated, not only dropped.
 ---
 
 ### [P3] BUG-API-002 — Member routes refuse Nextcloud user IDs with a space or an apostrophe
-**Status**: Backlog · **Effort**: S · **Layer**: backend, frontend · **Journey stage**: household setup
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: backend, frontend · **Journey stage**: household setup
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-090 (final Full review, 2026-11-15; rescoped by the operator the same day)
 
 Two routes take a member's Nextcloud user ID in the path and restrict it to
@@ -102,8 +102,8 @@ caller's house.
 ---
 
 ### [P3] BUG-I18N-002 — Names in translated strings show HTML entities
-**Status**: Backlog · **Effort**: M · **Layer**: frontend · **Journey stage**: —
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: frontend · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-090 (final Full review, 2026-11-15)
 
 `translate()` of `@nextcloud/l10n` escapes placeholder values as HTML by default. Vue then
@@ -178,8 +178,8 @@ The scan matches names, so each entry needs its callers checked by type before i
 ---
 
 ### [P3] BUG-UX-018 — Two rare corrections of a fixed rhythm lose a cycle or its postponement
-**Status**: Backlog · **Effort**: M · **Layer**: backend · **Journey stage**: completion
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend · **Journey stage**: completion
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-175
 
 Two corrections of a task with fixed days are not repaired; ADR-021 names them as known
@@ -205,8 +205,8 @@ missed (D-091-174).
 ---
 
 ### [P3] BUG-SEC-004 — Command receipts keep a hash derived from an erased member's user ID
-**Status**: Backlog · **Effort**: M · **Layer**: backend · **Journey stage**: —
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); public as a sanitized entry by the operator's decision, D-091-176
 
 A command receipt stores a SHA-256 of its payload, so that a retry replays it. Several
@@ -248,8 +248,8 @@ The release stays within its request budgets, but some reads repeat:
 ---
 
 ### [P3] CR-SVC-69 — Erasure rewrites the frozen coin factors row by row under the house lock
-**Status**: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: —
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-E with BUG-SEC-004 in the same erasure transaction, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: backend · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-176
 
 `CompletedTaskMapper::forgetCoinFactorWallet()` reads every completion of the house in
@@ -442,8 +442,8 @@ deactivate/reactivate by filter (cf. the CS-PLAN-042 bulk-endpoint pattern).
 ---
 
 ### [P2] FEAT-UX-043 — Templates: copy instead of shared definitions, and a simple catalog picker
-**Status**: Backlog — the form part delivered with CS-PLAN-091 WP-B6 (deployed in `0.8.0-alpha.5` 2026-11-24); open: the level switch and the catalog content; before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
-**Owning**: unassigned (form part: CS-PLAN-091 WP-B6, done) · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: *From template* in the one form (operator, 2026-11-03, CS-PLAN-089 feedback register)
+**Status**: In Progress (catalog part: CS-PLAN-092 WP-C, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) — the form part delivered with CS-PLAN-091 WP-B6 (deployed in `0.8.0-alpha.5` 2026-11-24); open: the level switch and the catalog content; before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
+**Owning**: CS-PLAN-092 WP-C (catalog part; form part: CS-PLAN-091 WP-B6, done) · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: *From template* in the one form (operator, 2026-11-03, CS-PLAN-089 feedback register)
 **Source**: Operator feedback (2026-10-26), CS-PLAN-088 feedback register #12
 
 The setup wizard creates **one** task definition per catalog template and mounts
@@ -486,7 +486,7 @@ templates today).
 ---
 
 ### [P3] FEAT-UX-055 — Icons and colours for floors and rooms
-**Status**: Backlog (Round 3, D-089-01) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: setup
+**Status**: Backlog (Round 3, D-089-01; candidate for the schema part of `0.8.0-alpha.6`, CS-PLAN-092 WP-S by amendment, D-092-02) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: setup
 **Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register S-9
 
@@ -503,8 +503,8 @@ neither, and rooms have no colour.
 ---
 
 ### [P3] FEAT-UX-058 — Household statistics
-**Status**: Backlog (Round 3, D-089-01) · **Effort**: M · **Layer**: frontend · **Journey stage**: review and correction
-**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: a chart of cleanliness over time (operator, 2026-11-21, GUI review of CS-PLAN-091 WP-B6)
+**Status**: In Progress (first evaluations: CS-PLAN-092 WP-D, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; Round 3, D-089-01; the chart waits for the schema part, WP-S) · **Effort**: M · **Layer**: frontend · **Journey stage**: review and correction
+**Owning**: CS-PLAN-092 WP-D (first evaluations) · **Depends on**: — · **Blocks**: — · **Folded-in**: a chart of cleanliness over time (operator, 2026-11-21, GUI review of CS-PLAN-091 WP-B6)
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-5
 
 Which tasks get done regularly and which do not, also by category (D-089-04). The operator
@@ -524,8 +524,8 @@ because a past day cannot be derived again once rules and assignees have changed
 ---
 
 ### [P2] FEAT-UX-071 — Cleanliness derived from the due windows
-**Status**: Backlog (operator proposal in the GUI review of CS-PLAN-091 WP-B6, 2026-11-21; concept and ADR before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
-**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value and a reset still writes 100
+**Status**: In Progress (CS-PLAN-092 WP-B, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; operator proposal in the GUI review of CS-PLAN-091 WP-B6, 2026-11-21; curve decided by the operator 2026-12-08, edge cases answered as Q-092-03 to Q-092-07; concept and ADR before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
+**Owning**: CS-PLAN-092 WP-B · **Depends on**: — · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value and a reset still writes 100
 **Source**: Operator proposal (2026-11-21)
 
 A room's cleanliness is a stored value today: each completion raises it by an effect in the
@@ -536,6 +536,13 @@ that early work pays:
   at the first flex day of the next window, and to 0 % one day after its last flex day.
 - **Room:** the mean of its tasks, weighted by their priority (1 to 3).
 - **Floor:** the mean of its rooms. **House:** the mean of all rooms, not of the floors.
+
+**Operator decision 2026-12-08 (CS-PLAN-092 D-092-03):** the task curve above is replaced. A task
+is 100 % on the day it is done and 50 % on its next due day, then falls linearly to 0 % on the
+due day after that; flex days do not enter it. Done exactly on the due day, a task averages about
+75 %, earlier work more, work in the buffer less, and an overdue task scales towards 0. The open
+points below are settled in CS-PLAN-092 (P-092-02..06 and Q-092-03..07, operator 2026-12-08), and
+the room, floor and house aggregation above stands as written (P-092-04).
 
 Open points for the concept (first assessment, 2026-11-21):
 
@@ -554,6 +561,27 @@ Open points for the concept (first assessment, 2026-11-21):
 - [ ] One derivation next to `WindowService` for task, room, floor and house; PHPUnit for
       the curve and the weights.
 - [ ] The room rows, floor headings and the house show the derived value; help text.
+
+---
+
+### [P2] FEAT-UX-072 — *Today* names the due day; the flex days after it are a buffer
+**Status**: In Progress (CS-PLAN-092 WP-A, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: daily execution
+**Owning**: CS-PLAN-092 WP-A · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Operator feedback on `0.8.0-alpha.5` (2026-12-08)
+
+A window is a centre day plus and minus its flex days (ADR-021). *Today* names only the
+window's end ("until Fri"), the task list reads "Due today" from the centre to the end, and the
+calendar shows the range. The live suggestion places work on any day of the window and overload
+on its last day (ADR-022 decision 2). The household therefore aims for the last flex day, and a
+task drifts towards "every interval plus the flex days". Operator intent: finish by the due day,
+earlier is welcome; the flex days after it are a buffer in which the task is slowly becoming
+overdue.
+
+- [ ] *Today*, the task list, the calendar and the form name the due day and show the buffer as
+      its own state; red stays reserved for a window that has ended.
+- [ ] The suggestion fills the days up to the due day first, before preferred buffer days (CS-PLAN-092
+      Q-092-02, operator 2026-12-08).
+- [ ] Label, planner and browser tests; the buffer state passes the contrast check in both themes.
 
 ---
 
@@ -605,6 +633,30 @@ the family trial starts
 owned by [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
 Emulation proves layout and request flow, not a real finger, screen reader or
 vibration motor.
+
+---
+
+### [P1] TECH-RUNTIME-004 — The runtime check fails on AIO 15.2.0 and on unauthenticated metadata reads
+**Status**: In Progress (CS-PLAN-092 WP-R, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-R · **Depends on**: — · **Blocks**: RELEASE-002 · **Folded-in**: —
+**Source**: Release check of 2026-12-08 (`npm run test:runtime:check`, the `runtime-check` workflow)
+
+AIO v15.2.0 (2026-11-25) pins its base images by floating tags: `php:8.4-fpm-alpine3.24`,
+`redis:8.12-alpine` and `postgres:18-alpine`. `scripts/test-runtime.js` expects exact versions
+in those `FROM` lines and fails closed (`Invalid runtime inventory: AIO php metadata`), so the
+check cannot report drift at all. The weekly `runtime-check` workflow is red since 2026-10-26:
+drift until CS-PLAN-091 promoted AIO 15.1.1, `moved-php-image` on 2026-11-30, and
+`Official runtime metadata unavailable` on 2026-12-07, because its GitHub API reads are
+unauthenticated from a shared runner. Production runs AIO 15.2.0 since 2026-12-07 (operator,
+2026-12-08); Nextcloud 35.0.4 is at rc3. The project rules allow no deployment to a runtime the
+inventory does not name.
+
+- [ ] The check resolves AIO's floating tags to the exact versions of the release and fails
+      closed when it cannot; the exact form keeps working; Jest cases for both.
+- [ ] The workflow authenticates its GitHub API reads with the read-only workflow token, which
+      goes only to `api.github.com` and is never logged.
+- [ ] The inventory names AIO 15.2.0 and the latest upstream stable; both rows requalify; the
+      weekly check is green.
 
 ---
 
@@ -1029,8 +1081,8 @@ TECH-TRANSPORT-001 as unattributed.
 ---
 
 ### [P3] TECH-DEPS-001 — Major updates Dependabot cannot land
-**Status**: Backlog · **Effort**: L · **Layer**: infra · **Journey stage**: —
-**Owning**: unassigned (the in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158); Dependabot PR #14 (2026-12-01: supersedes #13 and adds six in-range updates); `http-proxy-middleware` 4.2.0 advisory with Dependabot PR #15 (2026-12-03)
+**Status**: In Progress (the next in-range slice: CS-PLAN-092 WP-R, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; the majors stay open) · **Effort**: L · **Layer**: infra · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-R (the next in-range slice); the majors unassigned (the first in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158); Dependabot PR #14 (2026-12-01: supersedes #13 and adds six in-range updates); `http-proxy-middleware` 4.2.0 advisory with Dependabot PR #15 (2026-12-03); `dompurify` advisories with Dependabot PR #16 and the `terser` advisory (2026-12-08)
 **Source**: Dependabot triage of 2026-11-05
 
 PR #11 groups 29 npm updates and stops at `npm ci` with ERESOLVE, so its compatible part landed
@@ -1063,10 +1115,17 @@ build and test chains:
 comes through `webpack-dev-server` 6.1.0 under `@nextcloud/webpack-vue-config`, runs only in the
 development server, and its fixed release is in range (`^4.1.1`). Dependabot PR #15 offers 4.2.2.
 
+`dompurify` 3.4.17 (two high advisories on the `SAFE_FOR_TEMPLATES` option, noted 2026-12-08)
+ships in the bundle through `@nextcloud/l10n` and `@nextcloud/vue`. No bundled caller sets that
+option (checked 2026-12-08), and the fix is in range: Dependabot PR #16 offers 3.5.1. `terser`
+5.51.2 (moderate, input source-map content) sits in the build chain under
+`@nextcloud/webpack-vue-config`; its fix is in range too.
+
 - [ ] Each row above lands in its own slice, or is declined with a reason.
 - [ ] PR #8, PR #14 (which superseded #13 on 2026-12-01) and the rest of PR #11 are closed by
       those slices or declined.
 - [ ] `http-proxy-middleware` reaches 4.2.1 or later in range (PR #15 or the next in-range slice).
+- [ ] `dompurify` reaches 3.5.1 or later (PR #16) and `terser` a fixed release, both in range.
 - [x] `lucide-vue-next` and `ajv` have no importer in tracked code: remove them after a peer
       check instead of updating them (2026-11-13, CS-PLAN-090 WP-H; `ajv` 8 stays installed
       through `schema-utils`).
@@ -1082,7 +1141,7 @@ development server, and its fixed release is in range (`^4.1.1`). Dependabot PR 
 
 ### [P2] RELEASE-002 — Beta deployment + real-world alpha usage
 **Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
-**Owning**: CS-PLAN-080 (family evidence, alpha tags); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
+**Owning**: CS-PLAN-080 (family evidence, alpha tags); CS-PLAN-092 WP-G (the `0.8.0-alpha.6` slice); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
 **Source**: staged release effort (roadmap); blocking-gate list fixed by CS-PLAN-058 §2.2/§3
 
 Deploy to a personal Nextcloud instance; verify no impact on other apps;
