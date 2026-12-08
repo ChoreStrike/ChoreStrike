@@ -60,9 +60,9 @@ Balancing must exclude unavailable days from assignment calculations.
 ### Fairness constraints
 
 - Target: do not place work on a member's unavailable days. The suggestion
-  places work on available days inside the window; with zero flexibility or no
-  available day in the window it shows the work as overload instead of moving
-  the window (ADR-022).
+  places work on available days inside the window, up to the due day first
+  (ADR-023); with zero flexibility or no available day in the window it shows
+  the work as overload instead of moving the window (ADR-022).
 - Weekly fairness comparisons should normalize by each member's available energy capacity, not by raw task count.
 
 **Implemented (CS-PLAN-040):** the Insights `MemberFairnessTable` normalizes
@@ -103,6 +103,11 @@ The live suggestion that replaced the confirmed preview is described in
   member with the most remaining energy; then to that member's preferred day
   with the most remaining energy, else any available day, else the window's
   last day as overload. Team tasks use the chosen person's budget only.
+- **Since `0.8.0-alpha.6` the due day bounds the day**
+  ([ADR-023](../adr/ADR-023-due-day-as-the-target.md)): preferred days up to the
+  due day, then other days up to it, then preferred and other buffer days;
+  overload lands on the due day, or on the first available buffer day once it
+  has passed.
 - A child's `maxDailyTasks` caps how many cycles are placed on the child's
   day; *Today* never offers more.
 - Overload goes to a member available in the window before one who has those

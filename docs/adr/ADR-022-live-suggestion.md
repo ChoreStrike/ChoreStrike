@@ -1,6 +1,6 @@
 # ADR-022: Live Suggestion
 
-- **Status:** Accepted (2026-11-16); refined while implementing (CS-PLAN-091 WP-C, D-091-126 to D-091-135): team tasks, projected cycles, the stored list, the read contract; refined by the interim Full review of WP-C (D-091-137 to D-091-140): who takes overload, the first read, entries moved off today, joiners, the range, the loads
+- **Status:** Accepted (2026-11-16); refined while implementing (CS-PLAN-091 WP-C, D-091-126 to D-091-135): team tasks, projected cycles, the stored list, the read contract; refined by the interim Full review of WP-C (D-091-137 to D-091-140): who takes overload, the first read, entries moved off today, joiners, the range, the loads; amended by [ADR-023](ADR-023-due-day-as-the-target.md) (2026-12-08): rules 2 and 3 of decision 2 prefer the days up to the due day, and overload goes to the due day instead of the window's last day
 - **Deciders:** Operator decisions of 2026-11-09 to 2026-11-16 ([simplified core](../concepts/simplified-core.md#scheduler), CS-PLAN-091 D-091-11, D-091-12 and D-091-18)
 - **Supersedes:** [ADR-012](ADR-012-actionable-household-scheduling.md) (the owner's preview and apply)
 - **Builds on:** [ADR-021](ADR-021-derived-due-windows.md) (cycles and windows)
@@ -87,7 +87,7 @@ absences (`PauseProjectionService`) and today's valid completions.
   daily summary can be the day's first read. Every read, the first one
   included, then places from the stored list, so a reload never shows another
   plan for the same inputs. The write on a read is the one exception that
-  [`security.md`](../standards/guidelines/security.md#no-mutations-on-get)
+  [`security.md`](../standards/guidelines/security.md#no-mutations-on-get-bug-room-001)
   names.
 - During the day an entry **leaves** when its cycle is no longer current (done,
   undone into another key, re-anchored), was postponed, fell asleep, was

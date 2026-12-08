@@ -1,6 +1,6 @@
 # ADR-014: Work Accounting, Ledger and Replay (Minor Units)
 
-**Status**: Accepted; amended by [ADR-021](ADR-021-derived-due-windows.md) (2026-11-16)
+**Status**: Accepted; amended by [ADR-021](ADR-021-derived-due-windows.md) (2026-11-16) and [ADR-024](ADR-024-derived-cleanliness.md) (2026-12-08)
 **Date**: 2026-09-27
 **Deciders**: ChoreStrike maintainers (ratified in CS-PLAN-070 WP3)
 
@@ -24,6 +24,12 @@
 > on the completion (`coin_factors`, `bonus_percent`) and never seen by energy
 > or any recognition. The recognitions read closed cycles instead of agreed
 > occurrences from the house's `cycles_from` day on.
+
+> **Amended by [ADR-024](ADR-024-derived-cleanliness.md) (2026-12-08, CS-PLAN-092):**
+> the cleanliness and house health shown to members are derived from the due
+> days and no longer read from `room_events` or the room and house cache
+> columns. The journal keeps being written and replayed (it maintains
+> `last_cleaned`); the owner's house reset and its route go.
 
 ## Context
 

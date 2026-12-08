@@ -539,6 +539,17 @@ container sources of the highest stable AIO release tag and reports drift separa
 for the bundled Nextcloud (`aio-bundle`) and each subcomponent the app runs
 against: PHP (`aio-php`), APCu (`aio-apcu`), phpredis (`aio-phpredis`), Redis
 (`aio-redis`) and PostgreSQL (`aio-postgres`). Unparsable sources fail closed.
+Since v15.2.0 AIO pins its base images by floating tags (`php:8.4-fpm-alpine3.24`,
+`redis:8.12-alpine`, `postgres:18-alpine`), and its published containers carry channel and
+build-date tags, none named after a release. The check therefore compares at the precision the
+release pins: PHP and Redis at least to the minor, PostgreSQL at least to the major, APCu and
+phpredis exactly. A pin that no longer holds the inventory's exact version is drift; a coarser
+pin (`php:8-fpm`, `redis:latest`) fails closed. The exact patch versions the AIO row names
+come from a read-only report of the running AIO (`php -v` in the Nextcloud container,
+`redis-server --version`, `postgres --version`) when the row is promoted. In CI the check sends
+the workflow's read-only `GITHUB_TOKEN` to `api.github.com` only, because unauthenticated API
+reads from a shared runner hit the rate limit; a failed read names host and status, never the
+token.
 Upstream Nextcloud and AIO are both the highest stable `vX.Y.Z` entry of the
 release list, never GitHub's `releases/latest`: that is the most recently
 *published* release, and Nextcloud publishes backport patches after the newest

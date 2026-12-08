@@ -225,9 +225,25 @@ function rowConditions(row, patch = 'current') {
 	return conditions
 }
 
-async function fetchMetadata(url) {
-	const response = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'ChoreStrike-runtime-check' } })
-	if (!response.ok) throw new Error('Official runtime metadata unavailable')
+/**
+ * Request headers of one metadata read. A set `GITHUB_TOKEN` (the read-only
+ * workflow token in CI) goes only to the GitHub API over HTTPS, whose
+ * unauthenticated limit a shared runner exhausts (TECH-RUNTIME-004); no other
+ * host ever receives it.
+ */
+function metadataHeaders(url, env = process.env) {
+	const headers = { 'User-Agent': 'ChoreStrike-runtime-check' }
+	const target = new URL(url)
+	if (env.GITHUB_TOKEN && target.protocol === 'https:' && target.hostname === 'api.github.com') {
+		headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`
+	}
+	return headers
+}
+
+/** One metadata read; a failure names the host and status, never the request headers. */
+async function fetchMetadata(url, env = process.env) {
+	const response = await fetch(url, { signal: AbortSignal.timeout(30000), headers: metadataHeaders(url, env) })
+	if (!response.ok) throw new Error(`Official runtime metadata unavailable: ${new URL(url).hostname} ${response.status}`)
 	return response.text()
 }
 
@@ -241,31 +257,53 @@ function aioExtensionVersion(dockerfile, arg, sourceUrl) {
 }
 
 /**
+ * A base image version as an AIO Dockerfile pins it, exact (`php:8.4.28-fpm…`,
+ * before v15.2.0) or floating (`php:8.4-fpm-alpine3.24`, `postgres:18-alpine`).
+ * A pin coarser than `minParts` components (`php:8-fpm`, `redis:latest`) says
+ * too little to compare and does not parse.
+ */
+function aioBaseVersion(dockerfile, image, variant, minParts) {
+	const version = dockerfile.match(new RegExp(`^FROM ${image}:(\\d+(?:\\.\\d+){0,2})-${variant}\\S*\\s*$`, 'm'))?.[1]
+	return version?.split('.').length >= minParts ? version : undefined
+}
+
+/**
  * Versions of the AIO subcomponents the app runs against, parsed from the
- * official AIO container sources of one release tag. Every value must parse;
- * unknown/malformed metadata fails closed instead of reporting "current".
+ * official AIO container sources of one release tag, at the precision the
+ * release pins them: PHP and Redis at least to the minor, PostgreSQL at least
+ * to the major, the extensions exactly. AIO's published containers carry
+ * channel and build-date tags, none named after a release, so the sources are
+ * the only per-release record (D-092-10). Every value must parse; unknown or
+ * malformed metadata fails closed instead of reporting "current".
  */
 async function aioComponents(io, aio, nextcloudFile) {
 	const source = file => io.fetchMetadata(`https://raw.githubusercontent.com/nextcloud/all-in-one/v${aio}/Containers/${file}/Dockerfile`)
 	const [redisFile, postgresFile] = [await source('redis'), await source('postgresql')]
 	const components = {
-		php: nextcloudFile.match(/^FROM php:(\d+\.\d+\.\d+)-fpm\S*\s*$/m)?.[1],
+		php: aioBaseVersion(nextcloudFile, 'php', 'fpm', 2),
 		apcu: aioExtensionVersion(nextcloudFile, 'APCU_VERSION', 'https://github.com/krakjoe/apcu/archive/refs/tags/v'),
 		phpredis: aioExtensionVersion(nextcloudFile, 'REDIS_VERSION', 'https://github.com/phpredis/phpredis/archive/refs/tags/'),
-		redis: redisFile.match(/^FROM redis:(\d+\.\d+\.\d+)-alpine\S*\s*$/m)?.[1],
-		postgres: postgresFile.match(/^FROM postgres:(\d+\.\d+)-alpine\S*\s*$/m)?.[1],
+		redis: aioBaseVersion(redisFile, 'redis', 'alpine', 2),
+		postgres: aioBaseVersion(postgresFile, 'postgres', 'alpine', 1),
 	}
-	for (const [name, version] of Object.entries(components)) requireValue(/^\d+\.\d+(\.\d+)?$/.test(version ?? ''), `AIO ${name} metadata`)
+	for (const [name, version] of Object.entries(components)) requireValue(/^\d+(\.\d+){0,2}$/.test(version ?? ''), `AIO ${name} metadata`)
 	return components
 }
 
-/** Drift labels for AIO subcomponents that differ from the frozen inventory. */
+/** True when an exact version lies within a pin: `8.4` holds `8.4.28`, `18` holds `18.6`, `8.4.28` only itself. */
+function withinPin(pinned, exact) {
+	const parts = pinned.split('.')
+	const exactParts = exact.split('.')
+	return parts.length <= exactParts.length && exactParts.slice(0, parts.length).join('.') === pinned
+}
+
+/** Drift labels for AIO subcomponents whose pin no longer holds the frozen inventory's version. */
 function aioComponentDrift(inventory, components) {
 	const expected = {
 		php: inventory.php.version, apcu: inventory.tools.apcu, phpredis: inventory.tools.phpredis,
 		redis: inventory.cache.redis.version, postgres: inventory.databases.pgsql.version,
 	}
-	return Object.keys(expected).filter(name => components[name] !== expected[name]).map(name => `aio-${name}`)
+	return Object.keys(expected).filter(name => !withinPin(components[name], expected[name])).map(name => `aio-${name}`)
 }
 
 async function checkStable(inventory, io = { fetchMetadata, execute }) {
@@ -539,7 +577,7 @@ async function main(args) {
 // The CLI entry point runs AFTER module.exports below: verify-canonical
 // lazily requires ./test-target, which requires this module back — invoking
 // main() before the exports are replaced would re-enter a circular require.
-module.exports = { validateInventory, validateRuntimeShape, readInventory, selectRuntime, selectRuntimeSource, selectionHash, stableRelease, highestStableRelease, tagRevision, registryIdentity, aioComponents, aioComponentDrift, checkStable, inventoryHash, runtimeImageName, buildArguments, assertInstalled, assertPlatformGate, assertNotificationsBuild, verifyImage, verifyCanonical, execute, probe, UPSTREAM_BUILD_CONDITIONS, RUNTIME_FIELDS, CANONICAL_CONTAINER, CANONICAL_DB_CONTAINER }
+module.exports = { validateInventory, validateRuntimeShape, readInventory, selectRuntime, selectRuntimeSource, selectionHash, stableRelease, highestStableRelease, tagRevision, registryIdentity, metadataHeaders, fetchMetadata, aioComponents, aioComponentDrift, withinPin, checkStable, inventoryHash, runtimeImageName, buildArguments, assertInstalled, assertPlatformGate, assertNotificationsBuild, verifyImage, verifyCanonical, execute, probe, UPSTREAM_BUILD_CONDITIONS, RUNTIME_FIELDS, CANONICAL_CONTAINER, CANONICAL_DB_CONTAINER }
 
 if (require.main === module) main(process.argv.slice(2)).catch((error) => {
 	process.stderr.write(`Runtime check/execution failed: ${error?.message ?? 'unknown'}; inventory and environments were not updated.\n`)

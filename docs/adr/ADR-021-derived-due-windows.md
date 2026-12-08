@@ -1,6 +1,6 @@
 # ADR-021: Derived Due Windows
 
-- **Status:** Accepted (2026-11-16)
+- **Status:** Accepted (2026-11-16); amended by [ADR-023](ADR-023-due-day-as-the-target.md) (2026-12-08: the centre is presented as the due day and the flex days after it as a buffer; the classification stays)
 - **Deciders:** Operator decisions of 2026-11-09 to 2026-11-16 ([simplified core](../concepts/simplified-core.md), CS-PLAN-091 D-091-01 to D-091-23)
 - **Supersedes:** [ADR-013](ADR-013-occurrence-agreements-and-corrections.md), except its pause part, which [ADR-020](ADR-020-absences-without-requests.md) already amended
 - **Amends:** [ADR-009](ADR-009-per-house-timezone.md) (a zone edit moves open windows), [ADR-011](ADR-011-transactional-completion-and-undo.md) (the completion target), [ADR-014](ADR-014-work-accounting-ledger-and-replay.md) (corrections, recording for others, coin factors, recognition inputs), [ADR-015](ADR-015-ranking-consent-and-privacy.md) (the ranking reads cycles) and [ADR-016](ADR-016-opt-in-digest-notifications.md) (agreement receipts leave the digest queue)

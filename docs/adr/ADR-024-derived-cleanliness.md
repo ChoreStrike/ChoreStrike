@@ -1,0 +1,161 @@
+# ADR-024: Derived Cleanliness
+
+- **Status:** Accepted (2026-12-08)
+- **Deciders:** Operator proposal of 2026-11-21 (FEAT-UX-071) and decisions of 2026-12-08 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) D-092-03, Q-092-03 to Q-092-09, P-092-02 to P-092-06)
+- **Supersedes:** the part of [ADR-014](ADR-014-work-accounting-ledger-and-replay.md) that makes the room journal the source of the cleanliness shown to members; the journal itself stays
+- **Builds on:** [ADR-021](ADR-021-derived-due-windows.md) (cycles and windows), [ADR-023](ADR-023-due-day-as-the-target.md) (the due day), [ADR-010](ADR-010-invite-only-membership-visibility-matrix.md) (visibility)
+
+## Context
+
+A room's cleanliness is a cache column replayed from the room journal
+(`room_events`, ADR-014): a completion adds ten points per energy point, clamped
+at 100, and its undo takes them back. Nothing lets the value fall over time, so
+a room that is worked at all soon reads 100 %, and the house health in
+Insights — the mean of the rooms — with it. The stored `houses.house_health`
+column is no longer maintained at all (CS-PLAN-091 RF-091-11).
+
+The operator proposed on 2026-11-21 to derive the value from the due windows,
+so that early work pays, and settled the curve on 2026-12-08 together with the
+due day as the target (ADR-023).
+
+## Decision
+
+### 1. The curve of a task
+
+In house-local days (ADR-009), with
+
+- *c* the work date of the task's last valid completion (ADR-021 decision 1),
+- *X1* the unpostponed centre of the first cycle the window derivation yields
+  after that completion (ADR-021 decision 1: after completion *c* plus the
+  interval; a fixed rule the cycle after the one the completion fulfilled), and
+- *X2* the centre of the cycle after *X1*,
+
+the value on day *d* is
+
+- 100 − 50 · (*d* − *c*) / (*X1* − *c*) from *c* to *X1*,
+- 50 − 50 · (*d* − *X1*) / (*X2* − *X1*) from *X1* to *X2*,
+- 0 after *X2*.
+
+A task is 100 % on the day it is done, 50 % on its next due day and 0 % on the
+due day after that. Done exactly on its due day it averages about 75 %; earlier
+work raises the average, work in the buffer lowers it, and an overdue task
+scales towards 0 instead of flipping its room to dirty.
+
+- **Today's value** is computed on read; a completion today gives 100 at once,
+  an undo takes it back.
+- **Without a completion that anchors the current cycle** — a task never done,
+  or a cycle anchored on a first date or a wake date (ADR-021 decision 2) —
+  *X1* is that cycle's unpostponed centre and *c* lies one rule step before it;
+  before *c* the value is 100.
+- **The last cycle of a bounded rule** has no cycle after it: *X2* then lies one
+  rule step after *X1*, as if the rule continued (Q-092-08).
+- **Flex days do not enter the curve.** The buffer of ADR-023 lowers the value
+  like any other day after the due day.
+- **Postponements are ignored** (Q-092-03): postponing moves the window, not the
+  dirt.
+- **Absences are ignored** (Q-092-06), a whole-household absence included, as
+  the red entry also stays during an absence (ADR-021 decision 5).
+
+### 2. Which tasks count (Q-092-04)
+
+Active room tasks with a recurring rule that the whole household may see
+(ADR-010 *public*), awake, not bonus, not one-time, and with a next cycle (a
+bounded rule after its last cycle has none). Private and admin-only tasks do not
+count, so every member sees the same value and no private task shows through it.
+
+### 3. Aggregation (P-092-04)
+
+- **Room:** the mean of its counted tasks, weighted by their priority (1 to 3).
+- **Floor:** the mean of its rooms that have a value.
+- **House (house health):** the mean of all rooms that have a value, not of the
+  floors.
+- A room without counted tasks has **no value** (`null`) and is left out of
+  both means; so is a house without any room with a value.
+- Values are computed unrounded and rounded half up to a whole percent only in
+  the payload.
+
+### 4. Clean and dirty (Q-092-07)
+
+A room counts as **clean at 50 % or more** — on weighted average not past its
+due days — replacing the threshold of 60. The threshold compares the room's
+rounded value, so the shown value and the counts agree (Q-092-09). *Dirty* and *needing cleaning* stay
+one count below the threshold, as they are today. A room without a value counts
+as neither. The threshold is one backend constant.
+
+### 5. What happens to the stored value (Q-092-05)
+
+- Every payload that carries a room sends the derived value as `cleanliness`,
+  from one serialization: the floor and room reads, the room commands and the
+  completion and undo aggregates, whose room the client stores as it is. The
+  stored column leaves every payload; so does the house row's `houseHealth`,
+  which nothing maintains and no client reads. `GET /house/stats` carries the
+  derived `houseHealth`, `cleanRooms`, `dirtyRooms` and `roomsNeedingCleaning`;
+  the floor statistics their derived `averageCleanliness` and
+  `roomsNeedingCleaning`.
+- **The room journal stays.** Completions and their undo keep writing their
+  `delta` events, which also maintain `last_cleaned`; retained `baseline`,
+  `manual_delta`, `last_done` and `reset` events keep replaying. The cache
+  columns `cleanliness`, `monster_count` and `houses.house_health` stay in the
+  schema, unread. Dropping them would be its own schema step; none is planned.
+- **The owner's house reset goes:** `POST /house/reset`,
+  `HouseService::resetHouse()` and the *Reset House* section of the Settings
+  danger zone. Nothing is left to reset, since the value follows the work.
+- The completion and undo aggregates' `rewards.cleanlinessChange` (energy × 10, the
+  journal delta), which no client shows, goes.
+
+### 6. Read path
+
+`CleanlinessService`, next to `WindowService`, derives the values from the
+inputs the window reads already hold: each task's rule, anchor and last valid
+completion. It reads per house, never per task; the request budgets of the
+lists, the room reads and Insights pin it. Nothing is written on a read.
+
+### 7. History
+
+The value is not stored. A chart of cleanliness over time (FEAT-UX-058) needs
+either a stored value per room and day or a derivation from the closed cycles;
+that is decided with the schema part of CS-PLAN-092 (WP-S).
+
+## Consequences
+
+### Positive
+
+- Cleanliness means something: it falls with time and rises with work, and early
+  work pays.
+- One value for every member, no private task inside it, no schema step.
+- The incentive matches ADR-023: the due day is where a task passes 50 %.
+
+### Negative
+
+- Values will read lower than the 100 % the household is used to; the release
+  notes and the help text explain the curve and the 75 % target.
+- A room with daily tasks swings within a day, from 50 % in the morning to 100 %
+  once its tasks are done.
+- After a household holiday rooms read low until the work is done again.
+- The owner loses the house reset; there is nothing left for it to reset.
+
+### Neutral
+
+- The journal and its replay keep their contract; `last_cleaned` is unchanged.
+- The unused cache columns stay until a reviewed schema step removes them.
+
+## Alternatives Considered
+
+- **100 % until the window's last flex day, 50 % at the next window's first flex
+  day, 0 % one day after its last** (FEAT-UX-071's first proposal). Rejected
+  (operator, 2026-12-08): flex days would reward the buffer.
+- **Following the postponed centre** (Q-092-03 B). Rejected: postponing would
+  make a room cleaner.
+- **Counting private and admin-only tasks** (Q-092-04 B). Rejected: the value
+  would differ per viewer or show private work through it.
+- **Freezing the curve during a whole-household absence** (Q-092-06 B). Rejected:
+  more state for a rare case, and the red entry already stays.
+- **Keeping the reset for the journal** (Q-092-05 B), **a threshold of 60 or
+  75 %** (Q-092-07 B, C). Rejected.
+
+## Related
+
+- Plan: [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-B, FEAT-UX-071)
+- Concepts: [simplified core](../concepts/simplified-core.md#cleanliness), [gamification and rewards](../concepts/gamification-and-rewards.md)
+- Journal: [ADR-014](ADR-014-work-accounting-ledger-and-replay.md) · windows: [ADR-021](ADR-021-derived-due-windows.md) · due day: [ADR-023](ADR-023-due-day-as-the-target.md)
+- API: [`docs/api/README.md`](../api/README.md) (House, Floors and rooms)

@@ -89,7 +89,6 @@ Get current user's house information.
 {
   "id": 1,
   "name": "My Home",
-  "houseHealth": 85,
   "timezone": "Europe/Berlin",
   "createdAt": "2026-02-24T10:00:00Z"
 }
@@ -99,8 +98,12 @@ Get current user's house information.
 (streaks, freezes, due-today, medal weeks, duplicate guard). Captured from
 the creator's Nextcloud timezone at house creation; `UTC` fallback.
 
+The house payload no longer carries `houseHealth` ([ADR-024](../adr/ADR-024-derived-cleanliness.md),
+CS-PLAN-092): the stored column is not maintained, and the derived house health is part of
+`GET /house/stats`.
+
 Every house payload (`GET`/`PUT /house`, `PUT /house/catalog`,
-`PUT /house/arcade-gate`, `POST /house/reset`) also carries
+`PUT /house/arcade-gate`) also carries
 `arcadeGateEnabled` — the household arcade unlock gate, stored in app config
 rather than on the house row (CS-PLAN-086, see `PUT /house/arcade-gate`) —
 and `taskCategories`, the household's task categories (CS-PLAN-090 WP-I, see
@@ -156,20 +159,11 @@ Update house name and (owner only) timezone and ranking flag.
   ([ADR-015](../adr/ADR-015-ranking-consent-and-privacy.md)).
 - Requires house ownership (403 otherwise).
 
-#### POST /house/reset
-Reset the owner's house health and room state with one receipt-protected
-command. Send a new UUID for each intended reset and retain it across an
-uncertain network response; replaying the same command never resets work done
-after the original request. A reused UUID with different input or a stale
-`expectedVersion` returns 409 `CONFLICT`.
-
-```json
-{ "commandId": "6f1e2a4c-9b7d-4e01-8a2f-3c5d6e7f8090", "expectedVersion": 4 }
-```
-
-`expectedVersion` is optional for callers without a displayed state version;
-the Settings client supplies the version from its current house read. Only
-the house owner can reset.
+#### POST /house/reset (retired)
+Retired with [ADR-024](../adr/ADR-024-derived-cleanliness.md) (CS-PLAN-092 WP-B,
+`0.8.0-alpha.6`): the cleanliness is derived from the due days, so nothing is left to reset.
+The route and the *Reset House* section of the Settings danger zone go; retained `reset`
+entries of the room journal keep replaying.
 
 #### PUT /house/catalog
 Owner-only reward-catalog gate (CS-PLAN-070 WP7,
@@ -267,7 +261,7 @@ House overview statistics for the Insights view (CS-PLAN-040).
 **Response:**
 ```json
 {
-  "house": { "id": 1, "name": "My Home", "houseHealth": 85 },
+  "house": { "id": 1, "name": "My Home" },
   "stats": {
     "totalRooms": 6,
     "cleanRooms": 4,
@@ -278,11 +272,12 @@ House overview statistics for the Insights view (CS-PLAN-040).
 }
 ```
 
-`stats.houseHealth` is computed on this read: the mean cleanliness of the rooms,
-rounded, and 100 for a house without rooms. The `houseHealth` of the `house`
-object, here and in `GET /house`, is the last stored value (a reset writes 100)
-and is not maintained any more (CS-PLAN-091 RF-091-11; FEAT-UX-071 redefines
-both).
+The figures are derived on this read ([ADR-024](../adr/ADR-024-derived-cleanliness.md),
+CS-PLAN-092): `houseHealth` is the mean of all rooms that have a value, rounded half up, and
+`null` when no room has one; a room counts as clean from 50 % of its rounded value, and `dirtyRooms` and
+`roomsNeedingCleaning` count the rooms below that. A room's value is the priority-weighted mean
+of its recurring tasks that the whole household may see; a room without such tasks has none and
+is left out.
 
 #### GET /house/activity?days=&limit=&userId=
 Completion activity feed ("who did what when", CS-PLAN-040; WP3 §3.6 evidence
@@ -592,6 +587,13 @@ the pre-check fails the whole apply with `400` and zero persisted rows.
 > `GET /floors/with-rooms`, per-room tasks via `GET /room-tasks?roomId=`.
 > The phantom `description` field (no backing column) is gone from the
 > `Room` serialization as part of the same prune (pre-release, no BC).
+
+> **Derived cleanliness ([ADR-024](../adr/ADR-024-derived-cleanliness.md), CS-PLAN-092):**
+> every payload that carries a room — `GET /floors/with-rooms` and its per-floor
+> `stats.averageCleanliness`, the room commands and the completion and undo aggregates — sends
+> the derived `cleanliness` (0–100, or `null` for a room without counted tasks), never the
+> stored column. `lastCleaned` still comes from the room journal. The completion and undo
+> aggregates drop `rewards.cleanlinessChange`, the journal delta no client shows.
 
 #### POST /rooms
 Create a new room.
@@ -1086,6 +1088,7 @@ from the one form after a confirmation (D-091-86).
 > entries keep replaying), `GET /room-tasks/room/{roomId}/stats`,
 > `PUT /pauses/{id}` (shortening an absence; stored shortened revisions keep
 > governing) and `GET /house/health` (the statistics compute the health).
+> CS-PLAN-092 WP-B retires `POST /house/reset` with ADR-024.
 > Re-adding a route requires a consumer.
 > This document covers the core CRUD + completion
 > flows; the `RouteMatrixTest` contract test guards route↔controller drift.

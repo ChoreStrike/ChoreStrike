@@ -1,13 +1,15 @@
 /** @jest-environment node */
 const fs = require('node:fs')
 const path = require('node:path')
-const { validateInventory, validateRuntimeShape, selectRuntime, selectRuntimeSource, selectionHash, stableRelease, highestStableRelease, tagRevision, registryIdentity, checkStable, inventoryHash, runtimeImageName, buildArguments, assertInstalled, assertPlatformGate, assertNotificationsBuild, verifyImage, verifyCanonical, execute, UPSTREAM_BUILD_CONDITIONS } = require('../../../scripts/test-runtime')
+const { validateInventory, validateRuntimeShape, selectRuntime, selectRuntimeSource, selectionHash, stableRelease, highestStableRelease, tagRevision, registryIdentity, metadataHeaders, fetchMetadata, withinPin, checkStable, inventoryHash, runtimeImageName, buildArguments, assertInstalled, assertPlatformGate, assertNotificationsBuild, verifyImage, verifyCanonical, execute, UPSTREAM_BUILD_CONDITIONS } = require('../../../scripts/test-runtime')
 
 const frozen = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../../docker/test-runtime.json'), 'utf8'))
 const copy = () => JSON.parse(JSON.stringify(frozen))
 const release = version => ({ tag_name: `v${version}`, draft: false, prerelease: false })
 // The release-list endpoints return arrays (highest stable version wins).
 const releases = (...versions) => JSON.stringify(versions.map(release))
+// The floating form of an exact version, as AIO pins its base images since v15.2.0.
+const pin = (version, parts) => version.split('.').slice(0, parts).join('.')
 
 const STALE_LOCK_WARNING = 'Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.'
 const STALE = { warnings: { stdout: `${STALE_LOCK_WARNING}\n` } }
@@ -33,7 +35,7 @@ function probeFixtures(_row = 'primary', overrides = {}) {
 	})
 }
 
-/** Official AIO container sources (shape of the v14.4.2 Dockerfiles) for one inventory. */
+/** Official AIO container sources (shape of the v14.4.2 Dockerfiles) for one inventory; a floating pin (v15.2.0) is an override such as `{ php: '8.4' }`. */
 function aioDockerfile(url, inventory = frozen, overrides = {}) {
 	const value = { nextcloud: inventory.aio.nextcloudVersion, php: inventory.php.version, apcu: inventory.tools.apcu,
 		phpredis: inventory.tools.phpredis, redis: inventory.cache.redis.version, postgres: inventory.databases.pgsql.version, ...overrides }
@@ -297,6 +299,64 @@ describe('read-only stable discovery', () => {
 				: url.endsWith(`/Containers/${container}/Dockerfile`) ? aioDockerfile(url).replace(marker, '') : aioDockerfile(url))
 		await expect(checkStable(frozen, io)).rejects.toThrow(/AIO .* metadata/)
 	})
+	it('reads the floating base tags of AIO v15.2.0 at the precision the release pins them (D-092-10)', async () => {
+		const io = officialFixtures()
+		const floating = { php: pin(frozen.php.version, 2), redis: pin(frozen.cache.redis.version, 2), postgres: pin(frozen.databases.pgsql.version, 1) }
+		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases(frozen.nextcloud.version)
+			: url.includes('/releases') ? releases(frozen.aio.version) : aioDockerfile(url, frozen, floating))
+		await expect(checkStable(frozen, io)).resolves.toMatchObject({ status: 'current', drift: [], aioComponents: {
+			...floating, apcu: frozen.tools.apcu, phpredis: frozen.tools.phpredis,
+		} })
+	})
+	it.each([
+		// AIO v15.2.0 moved Redis to the 8.12 line while the inventory still names 8.10.
+		['php', '8.5', 'aio-php'], ['redis', '8.12', 'aio-redis'], ['postgres', '19', 'aio-postgres'],
+	])('reports a floating AIO %s pin that no longer holds the inventory version (%s)', async (component, version, label) => {
+		const io = officialFixtures()
+		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases(frozen.nextcloud.version)
+			: url.includes('/releases') ? releases(frozen.aio.version) : aioDockerfile(url, frozen, { [component]: version }))
+		await expect(checkStable(frozen, io)).resolves.toMatchObject({ status: 'update-needed', drift: [label] })
+	})
+	it.each([
+		['php', '8'], ['redis', '8'], ['redis', 'latest'], ['postgres', 'latest'],
+	])('fails closed on an AIO %s pin too coarse to compare (%s)', async (component, version) => {
+		const io = officialFixtures()
+		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases(frozen.nextcloud.version)
+			: url.includes('/releases') ? releases(frozen.aio.version) : aioDockerfile(url, frozen, { [component]: version }))
+		await expect(checkStable(frozen, io)).rejects.toThrow(`AIO ${component} metadata`)
+	})
+	it('compares an exact version with a pin component by component', () => {
+		expect(withinPin('8.4', '8.4.28')).toBe(true)
+		expect(withinPin('18', '18.6')).toBe(true)
+		expect(withinPin('8.4.28', '8.4.28')).toBe(true)
+		expect(withinPin('8.4', '8.40.1')).toBe(false)
+		expect(withinPin('8.4.29', '8.4.28')).toBe(false)
+		expect(withinPin('18.6.1', '18.6')).toBe(false)
+	})
+	it('sends the workflow token to the GitHub API over HTTPS only (TECH-RUNTIME-004)', () => {
+		const env = { GITHUB_TOKEN: 'test-token' }
+		const anonymous = { 'User-Agent': 'ChoreStrike-runtime-check' }
+		expect(metadataHeaders('https://api.github.com/repos/nextcloud/server/releases?per_page=100', env))
+			.toEqual({ ...anonymous, Authorization: 'Bearer test-token' })
+		for (const url of [
+			'https://raw.githubusercontent.com/nextcloud/all-in-one/v15.2.0/Containers/redis/Dockerfile',
+			'http://api.github.com/repos/nextcloud/server/releases',
+			'https://api.github.com.example.org/repos/nextcloud/server/releases',
+			'https://example.org/api.github.com',
+		]) expect(metadataHeaders(url, env)).toEqual(anonymous)
+		expect(metadataHeaders('https://api.github.com/repos/nextcloud/server/releases', {})).toEqual(anonymous)
+	})
+	it('names the host and status of a failed metadata read, never the token', async () => {
+		const original = global.fetch
+		global.fetch = jest.fn(async () => ({ ok: false, status: 403 }))
+		try {
+			const error = await fetchMetadata('https://api.github.com/repos/nextcloud/server/releases', { GITHUB_TOKEN: 'test-token' }).catch(failure => failure)
+			expect(error.message).toBe('Official runtime metadata unavailable: api.github.com 403')
+			expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer test-token')
+		} finally {
+			global.fetch = original
+		}
+	})
 	it('detects moved source tags and image digests', async () => {
 		const io = officialFixtures()
 		const execute = io.execute.getMockImplementation()
@@ -333,6 +393,9 @@ describe('frozen candidate execution', () => {
 		expect(workflow).toContain('workflow_dispatch:')
 		expect(workflow).toContain('run: npm run test:runtime:validate')
 		expect(workflow).toContain('run: npm run test:runtime:check')
+		// Read-only token, handed to the check step alone (TECH-RUNTIME-004).
+		expect(workflow).toMatch(/^permissions:\n {2}contents: read$/m)
+		expect(workflow.match(/\$\{\{ secrets\.[A-Z_]+ \}\}/g)).toEqual(['${{ secrets.GITHUB_TOKEN }}'])
 		expect(workflow).not.toMatch(/docker (compose|build|run)|git (commit|push)/)
 	})
 	it('uses only locked identities and refuses non-owned image tags', () => {

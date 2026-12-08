@@ -1,8 +1,12 @@
 # CS-PLAN-092: 0.8.0-alpha.6 — Due Day as the Target, Derived Cleanliness and Everyday Polish
 
-> **Status:** Active (not started) — Standard A `PASS-WITH-FIXES` 2026-12-08 on
-> `feat/alpha6-round`, Q-092-01 to Q-092-07 answered by the operator (each the recommended
-> option). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
+> **Status:** Active — Standard A `PASS-WITH-FIXES` 2026-12-08 on `feat/alpha6-round`,
+> Q-092-01 to Q-092-07 answered by the operator (each the recommended option); WP-0 written
+> 2026-12-08 (ADR-023, ADR-024, concepts, API reference; D-092-05 to D-092-09); WP-R implemented
+> 2026-12-08 (the check reads AIO's floating tags, the read-only token in CI, the in-range dependency
+> slice; D-092-10), the runtime promotion moved before the final review (D-092-11). Interim
+> Standard B of WP-0 and WP-R `PASS-WITH-FIXES` 2026-12-08 (Q-092-08, Q-092-09); next WP-A. This
+> plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
 > joins the same release later by an amendment of this plan (WP-S, D-092-02).
 > **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
 > steps, each with its own approval
@@ -111,7 +115,14 @@ WP-A and WP-B pass an operator GUI review on the canonical stack before their in
   dirty. This replaces the curve of FEAT-UX-071 (100 % to the last flex day): flex days do not
   enter the curve.
 - **D-092-04 Runtime (2026-12-08):** production runs AIO v15.2.0 since 2026-12-07 without
-  problems; the AIO row moves to it.
+  problems; the AIO row moves to it (when: D-092-11).
+- **D-092-11 Runtime promotion before the release (2026-12-08):** AIO and Nextcloud are expected
+  to move again before the release (Nextcloud 35.0.4 is at rc3), so the exact versions stay open
+  for now. WP-R delivers the check, the token and the dependency slice; the inventory moves to the
+  AIO release in production and the latest upstream stable of that day in its own step before the
+  final review, with the operator's read-only report of the running AIO and the requalification
+  of both rows. Until then the interim gates run on the current rows (Nextcloud 35.0.3 on both,
+  the AIO row with the components of v15.1.1), and the check reports the drift instead of failing.
 
 ### Decisions accepted at Standard A (2026-12-08)
 
@@ -166,6 +177,43 @@ answer is the recommended option and binds.
   (D-091-03). Rejected: (B) a whole-household absence freezes the curve.
 - **Q-092-07 Clean threshold → A** (P-092-05). A room counts as clean at 50 % or more.
   Rejected: (B) 60 % as today; (C) 75 %.
+- **Q-092-08 The last cycle of a bounded rule → A** (interim review of WP-0 and WP-R). With no
+  cycle after *X1*, *X2* lies one rule step after it, as if the rule continued; the curve keeps
+  its shape. Rejected: (B) the task holds at 50 % from its due day until done.
+- **Q-092-09 Threshold and rounding → A** (same review). The clean threshold compares the room's
+  rounded value, so the shown value and the counts agree. Rejected: (B) the unrounded value.
+
+### Implementation decisions (WP-0 and WP-R, for the interim review)
+
+Taken while writing ADR-023 and ADR-024 and while implementing WP-R; each is open to the interim
+review of WP-0 and WP-R.
+
+- **D-092-05 The house payload drops `houseHealth`:** nothing maintains the stored column since
+  CS-PLAN-091 RF-091-11 and no client reads it; `GET /house/stats` carries the derived house
+  health, `null` when no room has a value (ADR-024 decisions 3 and 5).
+- **D-092-06 *Dirty* and *needing cleaning* stay one count:** both count the rooms below the
+  threshold, as they do today. Whether *needing cleaning* should rather count rooms with a task
+  past its due day is put to the operator's GUI review of WP-B.
+- **D-092-07 The member choice follows the day order:** ADR-022 rule 2 compares members by the
+  same order as the day rule (a fitting day up to the due day, then a fitting buffer day, then
+  overload); overload goes to the last available day up to the due day, else to the first
+  available buffer day (ADR-023 decision 3).
+- **D-092-08 Day anchors:** a cycle anchored on a first date or a wake date (ADR-021 decision
+  2) starts the curve like a task never done: *X1* is its unpostponed centre and *c* one rule
+  step before it. A task without a next cycle (a bounded rule after its last cycle) does not
+  count (ADR-024 decisions 1 and 2); in its last cycle *X2* lies one rule step after *X1*
+  (Q-092-08).
+- **D-092-09 Rounding:** task, room, floor and house values stay unrounded inside the
+  derivation and are rounded half up to a whole percent only in the payload (ADR-024
+  decision 3); the clean threshold compares the rounded room value (Q-092-09).
+- **D-092-10 AIO's floating tags are compared at the pinned precision (path 2):** path 1 is not
+  available. AIO's published containers (`ghcr.io/nextcloud-releases/aio-*`) carry channel tags
+  (`latest`, `beta`) and build-date tags, none named after a release and not one per release
+  (none on the day of v15.2.0). The check reads the release tag's container sources and compares
+  at the precision they pin: PHP and Redis at least to the minor, PostgreSQL at least to the
+  major, APCu and phpredis exactly; a coarser pin or an unparsable source fails closed. The exact
+  patch versions in the inventory come from the operator's read-only report of the running AIO at
+  the promotion (D-092-11), and the deployment checklist asks for that match.
 
 ## 3. Backend / Frontend Changes
 
@@ -176,10 +224,14 @@ answer is the recommended option and binds.
   Amends ADR-021 (presentation) and ADR-022 decision 2 (placement); both get a note.
 - `docs/adr/ADR-024-derived-cleanliness.md`: D-092-03, P-092-02..06, Q-092-03..05; supersedes
   the cleanliness effects of ADR-014; retained journal entries stay history.
-- `docs/concepts/simplified-core.md` (due windows, scheduler, screens),
+- `docs/concepts/simplified-core.md` (due windows, scheduler, screens, a cleanliness section),
   `docs/concepts/gamification-and-rewards.md` (cleanliness, house health),
+  `docs/concepts/energy-and-balancing.md` (the due-day bound of the suggestion),
   `docs/api/README.md` (cleanliness fields now derived, `null` for a room without counted
-  tasks; `POST /house/reset` and the history's `cleanlinessChange` removed under Q-092-05 A).
+  tasks; `POST /house/reset` and the aggregates' `rewards.cleanlinessChange` removed under Q-092-05 A;
+  the house payload without `houseHealth`, D-092-05), the ADR index.
+- *Written 2026-12-08.* The user guide, the help glossary and the use-case inventory follow
+  with the implementation in WP-A and WP-B, where the behaviour lands.
 
 ### WP-R Runtime and dependencies (TECH-RUNTIME-004, TECH-DEPS-001)
 
@@ -195,13 +247,25 @@ answer is the recommended option and binds.
   Anything that parses neither way fails closed. GitHub API reads send `GITHUB_TOKEN` when it is
   set, only to `api.github.com`, never logged.
 - `.github/workflows/runtime-check.yml`: pass the workflow token with `contents: read`.
-- `docker/test-runtime.json` and the derived compose/environment files: the AIO row on AIO
-  15.2.0 (Nextcloud 35.0.3 and the resolved PHP, APCu, phpredis, Redis and PostgreSQL), the
-  primary row on the latest upstream stable at the time (35.0.3, or 35.0.4 once released), the
-  moved PHP image digest; `docs/engineering/testing.md` names the rows.
+- `docker/test-runtime.json` and the derived compose/environment files: moved to the runtime
+  promotion before the final review (D-092-11): the AIO row on the AIO release in production with
+  the operator's reported PHP, APCu, phpredis, Redis and PostgreSQL, the primary row on the latest
+  upstream stable of that day, the moved PHP image digest; `docs/engineering/testing.md` names the
+  rows.
 - Dependencies in range: `dompurify` 3.5.1 (PR #16), `http-proxy-middleware` ≥ 4.2.1 (PR #15),
   `terser` in range, the six in-range updates of PR #14. The rows of TECH-DEPS-001's blocker
   table stay. The operator closes the superseded Dependabot PRs.
+- *Implemented 2026-12-08:* `aioBaseVersion()` reads exact and floating pins, `withinPin()` compares
+  them with the inventory, `metadataHeaders()` adds the token for `api.github.com` over HTTPS only,
+  and a failed read names host and status. Against live metadata the check now reports
+  `aio-bundle`, `aio-redis` (the 8.12 line) and `moved-php-image` instead of failing. Dependencies:
+  `dompurify` 3.5.1, `http-proxy-middleware` 4.2.2, `terser` 5.51.4; PR #14's six at its versions
+  (`@fluentui/svg-icons` 1.1.347, `vue` 3.5.46, `@vue/test-utils` 2.6.0, `eslint` 10.16.0,
+  `sass-loader` 17.1.1, `webpack` 5.113.0); and, found on the way, `cross-spawn` 7.1.2
+  (critical) and `ws` 8.23.1 (high), the `typescript-eslint` chain 8.75.0, `glob` 13.0.7 under
+  `js-beautify` and `create-ecdh` 4.0.5. `npm audit` drops from 1 critical, 3 high, 33
+  moderate and 6 low to 24 moderate and 6 low, all behind TECH-DEPS-001's rows. `webdav` 5.12.0
+  stays out: it pins `minimatch` 11.0.3, which carries a high advisory.
 
 ### WP-A Due day as the target (FEAT-UX-072)
 
@@ -238,8 +302,9 @@ answer is the recommended option and binds.
   (Q-092-07) is one backend constant; the unused `cleanRooms`/`dirtyRooms` getters of
   `src/store/rooms.js` go instead of carrying a second threshold.
 - Nothing else reads the stored value (checked 2026-12-08: rewards, medals, titles and the
-  arcade do not), so only the display changes. The history read model's `cleanlinessChange`
-  (`CompletionReadModel`, energy × 10), which no client shows, goes with it.
+  arcade do not), so only the display changes. The completion and undo aggregates'
+  `rewards.cleanlinessChange` (`CompletionReadModel`, energy × 10), which no client shows,
+  goes with it.
 - Under Q-092-05 A: `HouseController::reset`, its route, `HouseService::resetHouse()` and the
   *Reset House* section of `DangerZoneSettings.vue` (its only content) go. The room journal and
   *last cleaned* stay as they are; the replay keeps handling retained `reset` events, and the
@@ -283,6 +348,14 @@ answer is the recommended option and binds.
 
 Planned by amendment (D-092-02). Until then nothing in WP-0..WP-E adds a migration step.
 
+### Runtime promotion (before the final review, D-092-11)
+
+The inventory and the derived compose/environment files move to the AIO release in production
+and the latest upstream stable of that day; the exact AIO components come from the operator's
+read-only report (`php -v` in the Nextcloud container, `redis-server --version`, `postgres
+--version`). Both rows are rebuilt and requalified (backend suites and browser gate), and
+`test:runtime:check` reports `current`.
+
 ### WP-G Release (RELEASE-002 slice)
 
 Candidate commit, full gates on both rows, the four-row matrix, proofs P1–P4 (P4: populated
@@ -295,9 +368,9 @@ and deployment.
 
 | WP | Unit (PHPUnit / Jest) | Integration (Docker) | Browser (Playwright) |
 |----|-----------------------|----------------------|----------------------|
-| R | parser: floating and exact tags, both resolution paths, fail closed, token sent only to `api.github.com`; existing runtime specs | `test:runtime:validate`; `test:runtime:check` green in CI against live metadata | full gate on both new rows (WP-G) |
+| R | parser: floating and exact pins compared at their precision (D-092-10), fail closed, token sent only to `api.github.com`; existing runtime specs | `test:runtime:validate`; `test:runtime:check` against live metadata (drift until the promotion, `current` after it) | full gate on both promoted rows (D-092-11) |
 | A | `windowLabels.spec.js` (each state, week boundary), `TaskRow`, `taskDisplay`, the task-list grouping and filter specs (`taskFilters`, `TaskGroupList` by due date) for the new buffer class, `CalendarAgenda`, `TaskWindowNote`; `SuggestionPlannerTest` (due day before preferred buffer days, buffer only when nothing fits, overload on the centre or today, team and child limits unchanged) | `SuggestionServiceTest`, `WorkflowQueryBudgetTest` unchanged | *Today* due-day and buffer badges, calendar mark, mobile projects |
-| B | `CleanlinessServiceTest`: after completion, fixed weekday, month day clamped, never done, postponement ignored, absences ignored, excluded task kinds, priority weights, rooms without tasks, rounding, threshold 50; `DangerZoneSettings`/`HouseSettings` specs and `house.spec.js` without the reset | every route that returns a room carries the derived value (completion and undo included); room, floor and house payloads on all providers; query budget of the list and Insights reads; `POST /house/reset` answers 404; `HouseServiceTest`, `HouseControllerIntegrationTest`, `OwnerCommandAuthorizationTest` and `RoomReplayConcurrencyTest` without `resetHouse()` | Tasks by room headings, Insights cards, a completion updates its room's value; `settings.spec.ts` and `room-management.spec.ts` without the reset |
+| B | `CleanlinessServiceTest`: after completion, fixed weekday, month day clamped, never done, postponement ignored, absences ignored, excluded task kinds, a bounded rule's last cycle, priority weights, rooms without tasks, rounding, threshold 50 on the rounded value; `DangerZoneSettings`/`HouseSettings` specs and `house.spec.js` without the reset | every route that returns a room carries the derived value (completion and undo included); room, floor and house payloads on all providers; query budget of the list and Insights reads; `POST /house/reset` answers 404; `HouseServiceTest`, `HouseControllerIntegrationTest`, `OwnerCommandAuthorizationTest` and `RoomReplayConcurrencyTest` without `resetHouse()` | Tasks by room headings, Insights cards, a completion updates its room's value; `settings.spec.ts` and `room-management.spec.ts` without the reset |
 | C | catalog invariants (superset, frequencies ≥, keys translated), `TemplateServiceTest`, picker spec | template fill into the form | template picker with the switch |
 | D | evaluation definitions, due day from the stored window, visibility filter in task and category figures | route and membership checks on all providers; query budget over 12 weeks | Insights section |
 | E | per item: entity escaping cases, route patterns, the two corrections, receipt hash, batched erasure | three providers for BUG-UX-018; erasure statement count | member edit with a space and an apostrophe |
@@ -318,7 +391,8 @@ new:      lib/Service/CleanlinessService.php
 new:      lib/Service/RegularityService.php (WP-D, name open)
 new:      src/components/Insights/TaskRegularity.vue (WP-D, name open)
 new:      tests/unit/Service/CleanlinessServiceTest.php and the integration and spec files above
-modified: scripts/test-runtime.js, .github/workflows/runtime-check.yml, docker/test-runtime.json
+modified: scripts/test-runtime.js, .github/workflows/runtime-check.yml, docker/test-runtime.json,
+          tests/unit/scripts/testRuntime.spec.js
 modified: package.json, package-lock.json
 modified: src/utils/windowLabels.js, src/utils/taskDisplay.js
 modified: src/components/Tasks/TaskRow.vue, CalendarAgenda.vue, CalendarDayCell.vue,
@@ -337,19 +411,22 @@ modified: lib/Templates/TaskTemplates.json, l10n/de.json, l10n/en.json,
 modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
           house-setup-and-templates.md; docs/api/README.md; docs/user-guide.md;
           docs/engineering/testing.md, deployment.md; CHANGELOG.md;
-          docs/adr/ADR-014, ADR-021, ADR-022 (notes only)
+          docs/adr/ADR-014, ADR-021, ADR-022 (notes only), docs/adr/README.md;
+          docs/concepts/energy-and-balancing.md, ui-use-cases.md
 ```
 
 ## 6. Implementation Order
 
 1. Standard A; questions Q-092-01..07 answered; plan to `active/` (done 2026-12-08).
-2. WP-0, then WP-R (every later gate runs on the new rows); interim review.
+2. WP-0, then WP-R (the check, the token, the dependency slice; the rows move in step 8,
+   D-092-11); interim review.
 3. WP-A with the operator's GUI review; interim review.
 4. WP-B with the operator's GUI review; interim review.
 5. WP-E; interim review.
 6. WP-C after the operator picked the content; WP-D; interim review.
 7. WP-S by amendment and its own Standard A; implementation; interim review.
-8. Final Full review; WP-G on the operator's approvals.
+8. Runtime promotion with the operator's read-only report; both rows requalified (D-092-11).
+9. Final Full review; WP-G on the operator's approvals.
 
 ## 7. Risks & Mitigations
 
@@ -373,8 +450,9 @@ modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
       derived value and the stored one is no longer shown; Q-092-03..07 implemented as answered
       (FEAT-UX-071).
 - [ ] The operator accepted WP-A and WP-B in their GUI reviews.
-- [ ] The runtime check passes against live metadata in CI; the inventory names AIO 15.2.0 and
-      the latest upstream stable; the advisories of WP-R are resolved in range.
+- [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
+      in CI; the inventory names the AIO release in production and the latest upstream stable at
+      the promotion (D-092-11); the advisories of WP-R are resolved in range.
 - [ ] Catalog content as picked by the operator; the level switch works in the picker
       (FEAT-UX-043).
 - [ ] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
@@ -423,3 +501,32 @@ go directly to `backlog.md` (or fold into an existing item) instead.
 - **Gates:** docs only: `backlog:check` with its link check, `docs:encoding`, `agents:check`,
   `docsDrift.spec.js` and `repo-metadata.spec.js`, `git diff --check`, LF endings.
 - **Not yet:** any implementation, the schema part (WP-S, by amendment), merge or push.
+
+**Standard B (interim, WP-0 and WP-R), 2026-12-08: `PASS-WITH-FIXES`.** The plan stays in
+`active/`.
+
+- **Scope:** the uncommitted WP-0 and WP-R package on `feat/alpha6-round` over base HEAD
+  `33c8ba2b` (index empty; fingerprint `59924a36` at capture): ADR-023 and ADR-024, the notes of
+  ADR-014, ADR-021 and ADR-022 and the ADR index, three concepts, the API reference,
+  `testing.md` and `deployment.md`, `scripts/test-runtime.js` with its spec, the
+  `runtime-check` workflow, `package.json` and `package-lock.json`, this plan and the tracking
+  files. D-092-05 to D-092-10 checked against the code and accepted. Record:
+  [CODE_REVIEW_2026-12-08](../../backlog/archive/CODE_REVIEW_2026-12-08.md#standard-b-interim---cs-plan-092-wp-0-and-wp-r).
+- **Fixed (7):** the curve's *X2* for a bounded rule's last cycle (Q-092-08); the threshold
+  against the rounded value (Q-092-09); `rewards.cleanlinessChange` placed in the completion
+  and undo aggregates, not a history read, and recorded in the API reference; *c* as the
+  completion's work date; upcoming cycles labelled like open ones; a room without a value
+  counted as neither clean nor dirty.
+- **Decisions:** Q-092-08 and Q-092-09, each the recommended option (operator, 2026-12-08);
+  D-092-05 to D-092-10 accepted; D-092-11 (operator) recorded.
+- **Gates:** Jest 2685 in 186 suites, ESLint, Stylelint, `npm ci`, the production build;
+  PHPUnit unit 1900 and integration 734 on the canonical stack (`canonical-runtime-match`);
+  `test:runtime:validate`; `test:runtime:check` against live metadata exits 2 with
+  `aio-bundle`, `aio-redis` and `moved-php-image`, as expected until the promotion
+  (D-092-11); `npm audit` 24 moderate and 6 low; `backlog:check`, `docs:encoding`,
+  `agents:check`, `docsDrift.spec.js`, `repo-metadata.spec.js`, `git diff --check`, links,
+  anchors and LF endings.
+- **Not run:** the browser gate. By §4 it runs on the promoted rows (D-092-11); the bundled
+  updates (`vue` 3.5.46, `dompurify` 3.5.1, `@fluentui/svg-icons` 1.1.347) meet it there and
+  in the GUI reviews of WP-A and WP-B.
+- **Next:** WP-A; no merge or push.

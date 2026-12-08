@@ -43,7 +43,12 @@ reward merely to manufacture equal rankings is not an agreed requirement.
 
 ## Cooperative Features and Limits
 
-- Household progress/health bars, a weekly goal and completion celebrations exist.
+- Household progress/health bars, a weekly goal and completion celebrations exist. Room
+  cleanliness and house health are derived from the due days
+  ([ADR-024](../adr/ADR-024-derived-cleanliness.md), `0.8.0-alpha.6`): a task is 100 % on the
+  day it is done, 50 % on its next due day and 0 % on the one after; a room counts as clean
+  from 50 %. They are a household picture, not a reward: no coin, energy, medal, title or
+  ranking reads them.
 - Team streaks are an earlier idea, not an implemented household-rhythm counter.
 - Shared work splits the reward by the recorded shares; there is no teamwork
   bonus. The planner reserves full effort for every assignee.

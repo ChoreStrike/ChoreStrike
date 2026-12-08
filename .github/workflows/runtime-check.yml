@@ -12,6 +12,10 @@ on:
     - cron: '0 8 * * 1'
   workflow_dispatch:
 
+# The job only reads: the checkout and the official release metadata.
+permissions:
+  contents: read
+
 jobs:
   stable-drift:
     name: Weekly / Pre-Release Runtime Drift
@@ -27,4 +31,9 @@ jobs:
       - name: Validate frozen inventory offline
         run: npm run test:runtime:validate
       - name: Check official stable and frozen artifact drift
+        # Unauthenticated GitHub API reads from a shared runner hit the rate
+        # limit (TECH-RUNTIME-004). The checker sends this read-only token to
+        # api.github.com only and never prints it.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run test:runtime:check

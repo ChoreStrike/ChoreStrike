@@ -158,6 +158,7 @@ both defaults — individual users can switch to any available language.
 
 - [ ] `npm run test:runtime:check` reports `current` (no upstream, AIO bundle or AIO component drift); otherwise update and requalify the inventory first
 - [ ] The production AIO runs the Nextcloud version of the inventory's AIO row (`docker/test-runtime.json` → `aio.nextcloudVersion`)
+- [ ] Where the AIO release pins a floating base tag, the AIO row's PHP, Redis and PostgreSQL versions match the operator's read-only report of the running AIO (`php -v`, `redis-server --version`, `postgres --version`; [AIO-near runtime row](testing.md#aio-near-runtime-row))
 - [ ] The AIO row (Redis sessions/cache/locking, PostgreSQL) passed the backend suites and the browser gate for that version ([AIO-near runtime row](testing.md#aio-near-runtime-row))
 - [ ] A platform update (AIO/Nextcloud) runs as its own step with its own completed backup, before the app window and against the inventory's AIO row. Deployment tooling that pins the qualified runtime stops on any difference, so it needs its new pinned values first
 

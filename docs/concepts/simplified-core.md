@@ -7,8 +7,13 @@
 > [delivery](#delivery)). The contracts of B and C are
 > [ADR-021](../adr/ADR-021-derived-due-windows.md) and
 > [ADR-022](../adr/ADR-022-live-suggestion.md), accepted 2026-11-16; they replace the contracts
-> named in [what this replaces](#what-this-replaces).
-> Owning item: [CONCEPT-002](../backlog/backlog.md#p1-concept-002--simplified-core-target-picture).
+> named in [what this replaces](#what-this-replaces). The operator's feedback on
+> `0.8.0-alpha.5` added [ADR-023](../adr/ADR-023-due-day-as-the-target.md) (the due day is the
+> target) and [ADR-024](../adr/ADR-024-derived-cleanliness.md) (derived cleanliness), accepted
+> 2026-12-08 for `0.8.0-alpha.6` ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)).
+> Owning item: [CONCEPT-002](../backlog/archive/2026-12.md#delivered-simplified-core-releases-b-and-c-cs-plan-091-closed-12-03),
+> archived 2026-12-03 with CS-PLAN-091; the `0.8.0-alpha.6` additions belong to FEAT-UX-071 and
+> FEAT-UX-072.
 
 ## Why
 
@@ -34,8 +39,14 @@ employer.
 
 ### Due windows
 
-Every task has a window, not a due day: a centre day plus and minus its flex days. Work done
-inside the window is on time.
+Every task has a window: a centre day plus and minus its flex days. Work done inside the window
+is on time.
+
+**The centre is the due day, and it is the target** (operator, 2026-12-08,
+[ADR-023](../adr/ADR-023-due-day-as-the-target.md)). Finishing by it is the aim, earlier is
+welcome. The flex days before it are early days; the flex days after it are a **buffer** in
+which the task is slowly becoming overdue. Work in the buffer still counts as on time; *Today*,
+the list and the calendar name the due day and show the buffer as its own, warmer state.
 
 | Mode | Centre of the next window | Example |
 |------|---------------------------|---------|
@@ -70,6 +81,20 @@ inside the window is on time.
   ranking.
 - **One-time tasks** keep their single window and end when done.
 
+### Cleanliness
+
+A room's cleanliness follows from its tasks' due days
+([ADR-024](../adr/ADR-024-derived-cleanliness.md), operator 2026-12-08). A task is 100 % on the
+day it is done, 50 % on its next due day, and falls linearly to 0 % on the due day after that.
+Done on the due day it averages about 75 %; earlier work raises the value, the buffer lowers it,
+and overdue work scales towards 0 instead of making a room dirty at once.
+
+- Only recurring tasks the whole household sees count; private and admin-only, sleeping, bonus
+  and one-time tasks do not. Postponements and absences do not change the curve.
+- A room is the mean of its tasks weighted by priority, a floor the mean of its rooms, the house
+  the mean of all rooms. A room counts as clean from 50 %.
+- The value is computed on read, so nothing needs resetting: the owner's house reset goes.
+
 ### People and rights
 
 | Action | Child | Adult | Owner |
@@ -92,8 +117,9 @@ inside the window is on time.
 
 - The suggestion is computed on read from the open windows, each member's energy per weekday,
   their preferred days and the absences. Nothing is applied or stored as an agreement.
-- *Today* and the calendar show the suggestion. It places work on a good day inside the window,
-  not on the centre day by default.
+- *Today* and the calendar show the suggestion. It places work on a good day up to the due day,
+  and in the buffer only when nothing before fits; overload lands on the due day
+  ([ADR-023](../adr/ADR-023-due-day-as-the-target.md)).
 - **Preferred days** are a per-member setting next to the energy per day. The suggestion fills
   them first.
 - It recalculates after every completion, postponement, edit and absence. What it already
@@ -128,7 +154,8 @@ inside the window is on time.
 
 - **Navigation:** Today, Tasks, Calendar, Insights, Absence, Rewards, Arcade, Settings.
 - **Today** merges My Day and the Dashboard: one status line (energy, weekly goal, streak,
-  coins), the overdue block, the suggestion, what is already possible, and the bonus tasks.
+  coins), the overdue block, the suggestion, what is already possible, and the bonus tasks. Each
+  row names its due day, or that it is in its buffer (ADR-023).
 - **Tasks** is the one list, grouped by due date, by room or by person. Grouped by room, floors
   and rooms are collapsible headings with their open and overdue counts. The separate room page
   and the room cards go.

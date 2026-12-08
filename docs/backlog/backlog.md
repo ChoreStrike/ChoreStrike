@@ -557,7 +557,8 @@ Open points for the concept (first assessment, 2026-11-21):
 - What becomes of the stored value, the room journal with its retained entries, *Last
   cleaned* and the house health that reads the cleanliness (an ADR next to ADR-014).
 
-- [ ] Concept and ADR: the curve, the edge cases, the retained journal.
+- [x] Concept and ADR: the curve, the edge cases, the retained journal. ([ADR-024](../adr/ADR-024-derived-cleanliness.md)
+      and the [concept](../concepts/simplified-core.md#cleanliness), CS-PLAN-092 WP-0, 2026-12-08.)
 - [ ] One derivation next to `WindowService` for task, room, floor and house; PHPUnit for
       the curve and the weights.
 - [ ] The room rows, floor headings and the house show the derived value; help text.
@@ -637,7 +638,7 @@ vibration motor.
 ---
 
 ### [P1] TECH-RUNTIME-004 — The runtime check fails on AIO 15.2.0 and on unauthenticated metadata reads
-**Status**: In Progress (CS-PLAN-092 WP-R, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-R implemented 2026-12-08: the check and the token; the inventory moves before the final review, D-092-11) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-R · **Depends on**: — · **Blocks**: RELEASE-002 · **Folded-in**: —
 **Source**: Release check of 2026-12-08 (`npm run test:runtime:check`, the `runtime-check` workflow)
 
@@ -651,12 +652,16 @@ unauthenticated from a shared runner. Production runs AIO 15.2.0 since 2026-12-0
 2026-12-08); Nextcloud 35.0.4 is at rc3. The project rules allow no deployment to a runtime the
 inventory does not name.
 
-- [ ] The check resolves AIO's floating tags to the exact versions of the release and fails
-      closed when it cannot; the exact form keeps working; Jest cases for both.
-- [ ] The workflow authenticates its GitHub API reads with the read-only workflow token, which
-      goes only to `api.github.com` and is never logged.
-- [ ] The inventory names AIO 15.2.0 and the latest upstream stable; both rows requalify; the
-      weekly check is green.
+- [x] The check reads AIO's floating tags at the precision the release pins them and fails
+      closed on anything coarser or unparsable; the exact form keeps working; Jest cases for both.
+      (CS-PLAN-092 WP-R, 2026-12-08. AIO's containers carry no release tags, so the exact patch
+      versions come from the operator's read-only report at the promotion, D-092-10.)
+- [x] The workflow authenticates its GitHub API reads with the read-only workflow token, which
+      goes only to `api.github.com` and is never logged. (2026-12-08; the scheduled run uses it
+      once the change is on `master`.)
+- [ ] The inventory names the AIO release in production and the latest upstream stable of the
+      promotion day (before CS-PLAN-092's final review, D-092-11); both rows requalify; the weekly
+      check is green.
 
 ---
 
@@ -1081,8 +1086,8 @@ TECH-TRANSPORT-001 as unattributed.
 ---
 
 ### [P3] TECH-DEPS-001 — Major updates Dependabot cannot land
-**Status**: In Progress (the next in-range slice: CS-PLAN-092 WP-R, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; the majors stay open) · **Effort**: L · **Layer**: infra · **Journey stage**: —
-**Owning**: CS-PLAN-092 WP-R (the next in-range slice); the majors unassigned (the first in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158); Dependabot PR #14 (2026-12-01: supersedes #13 and adds six in-range updates); `http-proxy-middleware` 4.2.0 advisory with Dependabot PR #15 (2026-12-03); `dompurify` advisories with Dependabot PR #16 and the `terser` advisory (2026-12-08)
+**Status**: In Progress (the in-range slice of CS-PLAN-092 WP-R taken 2026-12-08, merged with that plan; the majors stay open) · **Effort**: L · **Layer**: infra · **Journey stage**: —
+**Owning**: CS-PLAN-092 WP-R (the next in-range slice); the majors unassigned (the first in-range slice was delivered with CS-PLAN-090 WP-H) · **Depends on**: — · **Blocks**: — · **Folded-in**: Dependabot PRs #8 and #11 (2026-11-05); `fast-xml-parser` 5.11.2 advisory (2026-11-13, resolved in range); Dependabot PR #12, `follow-redirects` 1.16.3, taken in range (2026-11-15, with the candidate of CS-PLAN-090); Dependabot PR #13 (2026-11-15: `@nextcloud/vue` 9.14.1, `@playwright/test` 1.65, `node-polyfill-webpack-plugin` 4.1, `@axe-core/playwright` 4.14, rows of the table below; kept out of `0.8.0-alpha.5`, CS-PLAN-091 D-091-158); Dependabot PR #14 (2026-12-01: supersedes #13 and adds six in-range updates); `http-proxy-middleware` 4.2.0 advisory with Dependabot PR #15 (2026-12-03); `dompurify` advisories with Dependabot PR #16 and the `terser` advisory (2026-12-08); `cross-spawn` 7.0.6 (critical, Windows command injection) and `ws` 8.22.0 (high, pong flood) advisories, found and resolved in range with CS-PLAN-092 WP-R (2026-12-08)
 **Source**: Dependabot triage of 2026-11-05
 
 PR #11 groups 29 npm updates and stops at `npm ci` with ERESOLVE, so its compatible part landed
@@ -1101,31 +1106,35 @@ PHPUnit or the browser gate.
 | `@playwright/test` 1.64, `@axe-core/playwright` 4.14 | No peer blocker; they change the gate itself, so they go alone and not with app updates |
 | PHPUnit 13 (PR #8) | Four majors: 65 `@dataProvider` docblocks in 45 test files, removed in PHPUnit 12, three non-static providers, 9.5 schemas in both `phpunit.*.xml`, and the 9.6.34 pin in `docker/test-runtime.json` |
 
-Four advisories stay open behind these rows, and the bounded disposition in
+Three advisories stay open behind these rows (`npm audit` 2026-12-08: 24 moderate, 6 low, none
+higher), and the bounded disposition in
 [RELEASE-002](#p2-release-002--beta-deployment--real-world-alpha-usage) keeps applying to the
 build and test chains:
 
-- `minimatch` below 11.0.1 (moderate): 9.0.9 through `webdav` under dialogs, 10.2.6 through the
-  ESLint and `js-beautify` chains. No major override without a test of the affected chain.
-- `glob` 13.0.6 (moderate) through `js-beautify`.
-- `deepmerge` 4.3.1 (low) through `jest-config`, no fixed release published.
+- `minimatch` (moderate): 9.0.9 through `webdav` under dialogs, 10.2.6 through the
+  `js-beautify` chain under `@vue/test-utils`; the ESLint chains reached fixed releases in range
+  on 2026-12-08. `webdav` 5.12.0, its in-range update, pins `minimatch` 11.0.3, which carries a
+  high advisory (quadratic compile time), so `webdav` stays on 5.11.0. No major override without
+  a test of the affected chain.
+- `glob` (moderate): 13.0.7 through `js-beautify`, 7.2.3 through the Jest 29 chain; the `ignore`
+  advisories reach up to 14.0.5.
 - `elliptic` 6.6.1 (low) through `node-polyfill-webpack-plugin` 4.0.0.
 
-`http-proxy-middleware` 4.2.0 (moderate, reported 2026-12-01) sits behind none of these rows: it
-comes through `webpack-dev-server` 6.1.0 under `@nextcloud/webpack-vue-config`, runs only in the
-development server, and its fixed release is in range (`^4.1.1`). Dependabot PR #15 offers 4.2.2.
+`deepmerge` 4.3.1 through `jest-config` is no longer reported (2026-12-08).
 
-`dompurify` 3.4.17 (two high advisories on the `SAFE_FOR_TEMPLATES` option, noted 2026-12-08)
-ships in the bundle through `@nextcloud/l10n` and `@nextcloud/vue`. No bundled caller sets that
-option (checked 2026-12-08), and the fix is in range: Dependabot PR #16 offers 3.5.1. `terser`
-5.51.2 (moderate, input source-map content) sits in the build chain under
-`@nextcloud/webpack-vue-config`; its fix is in range too.
+`http-proxy-middleware` 4.2.0 (development server only), `dompurify` 3.4.17 (bundled; no
+bundled caller sets the affected `SAFE_FOR_TEMPLATES` option), `terser` 5.51.2 (build chain),
+`cross-spawn` 7.0.6 and `ws` 8.22.0 (build and test tooling) moved to fixed releases in range
+with CS-PLAN-092 WP-R on 2026-12-08, together with PR #14's six in-range updates: 4.2.2, 3.5.1,
+5.51.4, 7.1.2 and 8.23.1. PR #14's other four updates are rows of the table above.
 
 - [ ] Each row above lands in its own slice, or is declined with a reason.
 - [ ] PR #8, PR #14 (which superseded #13 on 2026-12-01) and the rest of PR #11 are closed by
       those slices or declined.
-- [ ] `http-proxy-middleware` reaches 4.2.1 or later in range (PR #15 or the next in-range slice).
-- [ ] `dompurify` reaches 3.5.1 or later (PR #16) and `terser` a fixed release, both in range.
+- [x] `http-proxy-middleware` reaches 4.2.1 or later in range (4.2.2, CS-PLAN-092 WP-R,
+      2026-12-08; supersedes PR #15).
+- [x] `dompurify` reaches 3.5.1 or later (PR #16) and `terser` a fixed release, both in range
+      (3.5.1 and 5.51.4, CS-PLAN-092 WP-R, 2026-12-08).
 - [x] `lucide-vue-next` and `ajv` have no importer in tracked code: remove them after a peer
       check instead of updating them (2026-11-13, CS-PLAN-090 WP-H; `ajv` 8 stays installed
       through `schema-utils`).
