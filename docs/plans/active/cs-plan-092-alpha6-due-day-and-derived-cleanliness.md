@@ -5,8 +5,11 @@
 > 2026-12-08 (ADR-023, ADR-024, concepts, API reference; D-092-05 to D-092-09); WP-R implemented
 > 2026-12-08 (the check reads AIO's floating tags, the read-only token in CI, the in-range dependency
 > slice; D-092-10), the runtime promotion moved before the final review (D-092-11). Interim
-> Standard B of WP-0 and WP-R `PASS-WITH-FIXES` 2026-12-08 (Q-092-08, Q-092-09); next WP-A. This
-> plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
+> Standard B of WP-0 and WP-R `PASS-WITH-FIXES` 2026-12-08 (Q-092-08, Q-092-09). WP-A implemented
+> 2026-12-09 (D-092-12 to D-092-18) and accepted by the operator in the GUI review of the same day,
+> with a shorter buffer label (D-092-12) and the order of *Today* (D-092-18); interim Full review
+> of WP-A `PASS-WITH-FIXES` 2026-12-09 (RF-092-01 open for WP-B). WP-B is started and not wired
+> yet (D-092-17, D-092-19). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
 > joins the same release later by an amendment of this plan (WP-S, D-092-02).
 > **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
 > steps, each with its own approval
@@ -215,6 +218,70 @@ review of WP-0 and WP-R.
   patch versions in the inventory come from the operator's read-only report of the running AIO at
   the promotion (D-092-11), and the deployment checklist asks for that match.
 
+### Implementation decisions (WP-A, for the GUI review and the interim review)
+
+Taken while implementing WP-A and put to the operator's GUI review (wording and colour,
+P-092-07). **GUI review 2026-12-09 (operator):** accepted as shown, with two changes: the buffer
+label is shortened (D-092-12) and *Today* orders its rows by their state (D-092-18). The interim
+Full review of the same day checked them against the code. ADR-023 decisions 2 and 3 carry them.
+
+- **D-092-12 One label for *Today* and the task list:** `dueDayLabel()` serves the badge of a
+  row of *Today* and the due text of the task list: "Due tomorrow", "Due {weekday}" within a
+  week and the date beyond it, "Due today", in the buffer "Buffer until {weekday}", and "Last
+  day" on the window's last day. The list's former "Due in {n} days" is gone. A window of one
+  day has no buffer and reads "Due today". German in `l10n/de.json` ("Fällig am {day}",
+  "Puffer bis {day}", "Letzter Tag"). The first version also said since when the work is due
+  ("Due since yesterday · buffer until {weekday}"); the operator dropped that half in the GUI
+  review, to keep the label short.
+- **D-092-13 The buffer is a due class of the task list:** `dueClass()` returns `buffer`
+  between `overdue` and `today`, and the list by due date gets the group *In the buffer*. The
+  status filter *Due today* and the counter beside it keep counting buffer rows: the work is
+  still due, the server's counter is unchanged, and a filter that dropped the buffer would hide
+  what is most urgent after the overdue rows.
+- **D-092-14 Calendar marks without a payload change:** an entry of the week reads "due {day}
+  · {from}–{to}". The due day of a suggestion entry is the middle day of its window (a window
+  is its centre plus and minus the flex days, a postponement moves both ends); a range entry
+  uses its due date. An entry placed on its due day is emphasised, one placed after it carries
+  the buffer accent, overload keeps its own mark. The month grid already shows a cycle on its
+  due day, so `CalendarDayCell.vue` stays as it is.
+- **D-092-15 The opened row and the form name the due day; the overdue row is unchanged:** the
+  opened row gets the fact *Due day* next to the window, and the form's note reads "Next due
+  day: {date} · window {from} – {to}" ("First due day" until the task is done for the first
+  time). The red row of an ended window keeps its text ("planned {date}, until {end}"):
+  ADR-023 leaves *overdue* as it is.
+- **D-092-16 In the buffer the earliest fitting day wins:** up to the due day the day with the
+  most remaining energy still wins inside a group (ADR-022). Inside the two buffer groups the
+  earliest day the work fits wins; a preferred buffer day still comes before another one
+  (Q-092-02 A). Found on the seeded household while preparing the GUI review: the days ahead
+  are emptier while their own recurring work is not placed yet, so the roomiest buffer day was
+  regularly the last one, which is the drift FEAT-UX-072 removes, one level down. Rejected:
+  (B) the roomiest buffer day, as ADR-023 first read. Accepted by the operator in the GUI
+  review.
+- **D-092-18 *Today* orders its rows by their state (operator, GUI review 2026-12-09):** in
+  *Suggested for today* and in *Also possible today* the work in its buffer comes first, then
+  the work due today, then the work ahead of its due day; inside a state the read's order
+  holds. The client orders the sections (`todaySections.js`), because the viewer's filter
+  decides which rows a section holds: under *My tasks* a row suggested to someone else stands
+  with what is also possible. The daily read keeps its order. A child's daily limit follows the
+  same order where it cuts (`TodayRows::suggestedTo()`): fitting work before overload, as
+  before, and inside both the buffer first. The first version ordered the read on the server;
+  the interim review found that two separately ordered groups do not make an ordered section.
+  The task list by due date already has that order (D-092-13).
+
+### Implementation decisions (WP-B, for its interim review)
+
+- **D-092-17 A rule step is measured forward:** *c* of a cycle that no completion anchors
+  (D-092-08) lies as many days before *X1* as *X2* lies after it. A fixed rule has no rule day
+  before its anchor and a month step has no single length, so the distance to the next due day
+  is the one step every rule defines (ADR-024 decision 1).
+- **D-092-19 A fixed task that was never done does not start the curve again:** its *X1* is the
+  first rule day from the anchor on, not the latest cycle the window derivation has moved to.
+  A weekly task created three weeks ago and never done is at 0, as an after-completion task
+  would be and as a done task is whose later rule days were missed. Rejected: the current
+  cycle's centre, which would hold a neglected task between 50 and 100 for good. ADR-024
+  decision 1 says so now; found in the interim review of WP-A, and open to the GUI review of
+  WP-B with D-092-06.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -270,20 +337,62 @@ review of WP-0 and WP-R.
 ### WP-A Due day as the target (FEAT-UX-072)
 
 - `src/utils/windowLabels.js`: one label function for a cycle and today: early, due today,
-  buffer (days since the due day, last buffer day), last day; `windowRangeLabel()` marks the due
-  day.
+  buffer (last buffer day; the days since the due day were dropped in the GUI review, D-092-12),
+  last day; `windowRangeLabel()` marks the due day.
 - `src/components/Tasks/TaskRow.vue`: the badge shows the due-day label instead of
   `windowEndLabel()`; the buffer state gets its own class; overdue unchanged.
 - `src/utils/taskDisplay.js`: `dueText()`/`dueClass()` distinguish due today from the buffer.
 - `src/components/Tasks/CalendarAgenda.vue`, `CalendarDayCell.vue`: the due day is marked inside
   each window.
-- `src/components/Tasks/TaskWindowNote.vue`: "Due {date} · window {from}–{to}".
+- `src/components/Tasks/TaskWindowNote.vue`: "Next due day: {date} · window {from} – {to}"
+  (D-092-15).
 - `lib/Service/SuggestionPlanner.php`: placement per Q-092-02 A. The due-day bound ranks above
   preferred days: preferred days from today up to the centre, then other days up to the centre,
-  then preferred buffer days, then other buffer days; overload on the centre, or today once the
-  centre has passed. `SuggestionPlacement` as needed. Today's stored list stays stable
+  then preferred buffer days, then other buffer days; overload on the centre (the last available
+  day up to it), or on the first available buffer day once the centre has passed. `SuggestionPlacement` as needed. Today's stored list stays stable
   (ADR-022, D-091-18); the order of the queue (earliest window end first) is unchanged.
-- Help glossary (*Due window*, *Overdue*) and the user guide explain due day and buffer.
+- Help glossary (*Due day and buffer*, *Overdue*) and the user guide explain due day and buffer.
+
+**Implemented 2026-12-09** (D-092-12 to D-092-18). Beyond the list above:
+
+- `src/utils/taskFilters.js`, `taskGrouping.js`, `calendarAgenda.js`, `src/views/TaskManager.vue`
+  and `src/components/Tasks/TaskRowDetails.vue` carry the buffer class, its group heading, the
+  due day of a calendar entry and the *Due day* fact; `CalendarDayCell.vue`, `TaskGroupList.vue`
+  and `SuggestionPlacement.php` needed no change (D-092-14).
+- `SuggestionPlanner`: a member's choice ranks by fitting up to the due day, then fitting in the
+  buffer, then overload (D-092-07); inside each of the two day groups preferred days come first,
+  then the day with the most room up to the due day and the earliest day in the buffer
+  (D-092-16). `SuggestionPlannerTest` keeps its older cases without a buffer (the helper's due
+  day defaults to the window's end), replaces the overload case (the last day of the window
+  became the due day) and adds six for the new order.
+- `LiveSuggestionTest`: the preferred-day case is respecified as two (preferred up to the due
+  day; the due day bounds a preferred buffer day).
+- `CycleCommandQueryBudgetTest`: `DATE_BUDGET` 82 → 83. The date correction of that fixture
+  reads the shares of the answer's closed cycles in one more statement while the corrected
+  cycle ends in the current week (Wednesday to Sunday); the test failed on those weekdays
+  before WP-A too. The statement is batched, so the budget moves and no code changes.
+- Browser: `today-view.spec.ts` (badges in each state, the buffer group of the task list, the
+  calendar marks, placement read from `GET /scheduling/suggestion`; two older scenarios move
+  their probe's due day to tomorrow, because work that fits no day now lands on its due day
+  and no longer on the window's last day), `family-rhythm.spec.ts`
+  (new wording) and `color-contrast.spec.ts` (buffer badge, due text and calendar entry in both
+  themes; it removes its probe tasks, because the pool shares one database and the task list
+  pages at 20 rows). The new scenario is registered in `required-scenarios.json` and the
+  gate manifest.
+- Gates on 2026-12-09 (current rows, D-092-11): `npm test` 186 suites and 2695 tests, lint,
+  stylelint, `l10n:check-keys`, `backlog:check`, `docs:encoding`, `agents:check` and
+  `composer cs:check` green; backend unit 1906 and integration 735 green; the browser gate
+  passed on its second run with 363 tests in five projects and no skip. Its first run failed
+  one scenario of `overdue-task-claiming.spec.ts`, which the probe tasks left behind by the
+  contrast spec had pushed off the list's first page.
+- After the GUI review (2026-12-09): the buffer label is "Buffer until {day}" (D-092-12, one
+  key replaces two) and *Today* orders its sections by state (D-092-18: `todaySections.js`
+  with two cases in its spec, the child's limit in `TodayRows` with two cases in
+  `TodayRowsTest`); the Jest and browser assertions and the documents follow.
+- After the interim review (2026-12-09): the due class, the calendar's marks and the order of
+  *Today* all read `dueDayState()`; the contrast spec removes its probes in `finally`;
+  `architecture.md`, `testing.md`, the API reference and two concept passages describe the
+  due-day bound. Gates of the reviewed state: see the Review Outcome.
 
 ### WP-B Derived cleanliness (FEAT-UX-071)
 
@@ -312,6 +421,14 @@ review of WP-0 and WP-R.
   fixture instead.
 - Frontend: `TaskGroupList.vue` (room and floor headings), `HouseStatsCards.vue`,
   `src/store/rooms.js` (`null` handled), help text.
+
+**Started 2026-12-09, not wired yet.** `CleanlinessService` holds the curve, the rule of which
+tasks count, the weighted mean of a room, the mean of rooms, the rounding and the threshold
+(`CleanlinessServiceTest`, D-092-17 and D-092-19); `WindowService::anchorKey()` is public for
+it (RF-092-01) and `CycleRule::withoutEnd()` yields the due day after a bounded rule's last
+cycle. No payload
+reads it yet: the serialization, the statistics, the removal of the reset and the frontend
+follow after the interim review of WP-A.
 
 ### WP-C Catalog (FEAT-UX-043, catalog part)
 
@@ -475,7 +592,11 @@ Findings **within this plan's scope** from implementation rounds or reviews
 rescoping to `backlog.md` needs explicit user approval. Out-of-scope findings
 go directly to `backlog.md` (or fold into an existing item) instead.
 
-- [ ] (none yet)
+- [ ] **RF-092-01 (WP-B, interim review of WP-A, nit):** `CleanlinessService::fixedPoints()`
+      repeats how `WindowService::fixedCycles()` finds the start of the fixed-rule walk, and
+      `WindowService::anchorKey()` is public only for it. Give `WindowService` one helper for
+      "the first rule day that is not done yet" when WP-B wires the derivation, and make
+      `anchorKey()` private again if nothing else needs it.
 
 ## Review Outcome
 
@@ -530,3 +651,30 @@ go directly to `backlog.md` (or fold into an existing item) instead.
   updates (`vue` 3.5.46, `dompurify` 3.5.1, `@fluentui/svg-icons` 1.1.347) meet it there and
   in the GUI reviews of WP-A and WP-B.
 - **Next:** WP-A; no merge or push.
+
+**Full (interim, WP-A), 2026-12-09: `PASS-WITH-FIXES`.** The plan stays in `active/`.
+
+- **Scope:** the uncommitted WP-A package on `feat/alpha6-round` over base HEAD `3924416d`
+  (index empty; 47 modified and 2 untracked files; fingerprints `73339933` code and tests,
+  `00258148` documents), after the operator's GUI review of the same day; the unwired start
+  of WP-B (`CleanlinessService`) was read with it. Four reviewers: correctness, architecture,
+  security and data flow, performance and code quality. Record:
+  [CODE_REVIEW_2026-12-09](../../backlog/archive/CODE_REVIEW_2026-12-09.md#full-interim---cs-plan-092-wp-a).
+- **Fixed (14 of 15 findings, one major):** the due class of the task list read its own copy
+  of the due-state rule and could disagree with the label; the order of *Today* is made by the
+  client, where the sections are built, and a child's limit follows it (D-092-18); the
+  calendar's marks read the same rule; the contrast spec removes its probes whatever its
+  outcome; a fixed task that was never done (D-092-19, ADR-024); `architecture.md`,
+  `testing.md`, the API reference, two concept passages and this plan; a test that could not
+  fail; German wording; smaller repeated work per row and per candidate.
+- **Open:** RF-092-01 (WP-B). **Backlog:** TECH-TEST-017 (the date budget depends on the
+  weekday, older than WP-A); one transient connection closure folded into TECH-TRANSPORT-001.
+  Security: no finding.
+- **Decisions:** D-092-12 to D-092-16 and D-092-18 accepted by the operator in the GUI review;
+  D-092-19 taken here for WP-B, open to its GUI review. No open question.
+- **Gates:** Jest 2699 in 186 suites, ESLint, Stylelint, the build, `l10n:check-keys`; PHPUnit
+  unit 1920 and integration 735; `composer cs:check`; `backlog:check`, `docs:encoding`,
+  `agents:check`, `git diff --check`; the browser gate with 363 tests in five projects and no
+  skip on its second run, the first having lost one request before the web server
+  (TECH-TRANSPORT-001).
+- **Next:** WP-B (wiring, the operator's GUI review, its interim review); no merge or push.

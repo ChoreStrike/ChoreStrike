@@ -29,7 +29,8 @@ import { translate as t } from '@nextcloud/l10n'
 /**
  * The essential help slice (CS-PLAN-070 WP6 §3.7, FEAT-UX-023): a plain
  * glossary of the core household terms, aligned with the delivered
- * semantics (C1/C2; due windows since ADR-021). Static content — no
+ * semantics (C1/C2; due windows since ADR-021, the due day as the target
+ * since ADR-023). Static content — no
  * backend reads, no tour.
  */
 export default {
@@ -49,17 +50,17 @@ export default {
 				{
 					id: 'suggestion',
 					title: t('chorestrike', 'Suggestion'),
-					text: t('chorestrike', 'ChoreStrike suggests a day inside its window for every task: one of your preferred days first, else the day you have the most energy left. The suggestion adapts when something is done, postponed or changed; what it suggested for today stays on today\'s list. It is advice — you may do any task on any day.'),
+					text: t('chorestrike', 'ChoreStrike suggests a day for every task, up to its due day where it fits: one of your preferred days first, else the day you have the most energy left. It suggests a buffer day only when nothing before fits. The suggestion adapts when something is done, postponed or changed; what it suggested for today stays on today\'s list. It is advice — you may do any task on any day.'),
 				},
 				{
 					id: 'window',
-					title: t('chorestrike', 'Due window'),
-					text: t('chorestrike', 'Every task has a window instead of a single due day: its planned day plus and minus its flex days. Work done inside the window, or earlier, is on time.'),
+					title: t('chorestrike', 'Due day and buffer'),
+					text: t('chorestrike', 'Every task has a due day: the day to be done by, and earlier is welcome. The flex days after it are a buffer in which the task is slowly becoming overdue. The due day plus and minus the flex days is the task\'s window; work done inside it, or earlier, is on time.'),
 				},
 				{
 					id: 'overdue',
 					title: t('chorestrike', 'Overdue'),
-					text: t('chorestrike', 'A task is overdue once its window has ended. It shows as one red entry until it is done; on a fixed day, until the next window opens. Missed rounds do not pile up.'),
+					text: t('chorestrike', 'A task is overdue once its window has ended, that is after the last day of its buffer. It shows as one red entry until it is done; on a fixed day, until the next window opens. Missed rounds do not pile up.'),
 				},
 				{
 					id: 'postpone',

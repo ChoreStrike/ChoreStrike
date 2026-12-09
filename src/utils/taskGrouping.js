@@ -15,8 +15,8 @@ import { compareTaskItems, dueClass, isOverdue } from './taskDisplay.js'
 /** The groupings a `/tasks?group=` link may name; the first is the default. */
 export const GROUPINGS = ['due', 'room', 'person']
 
-/** Due classes in list order. */
-export const DUE_GROUPS = ['overdue', 'today', 'upcoming', 'completed']
+/** Due classes in list order: the buffer after a due day comes before what is due today (ADR-023). */
+export const DUE_GROUPS = ['overdue', 'buffer', 'today', 'upcoming', 'completed']
 
 /** Key of the group that holds rows nobody is assigned to. */
 export const UNASSIGNED = ''
@@ -62,7 +62,7 @@ function sorted(items) {
 }
 
 /**
- * The due class of a row: missed, due today, later, or finished.
+ * The due class of a row: missed, in the buffer, due today, later, or finished.
  * @param {object} item Enriched row.
  * @param {string} timezone IANA timezone of the household.
  * @return {string} One of DUE_GROUPS.
@@ -105,9 +105,14 @@ export function sortByDueGroup(items, timezone) {
  * @return {Array<{key: string, items: object[], open: number, overdue: number}>}
  */
 export function groupByDue(items, timezone) {
+	// Each row's class is worked out once.
+	const byClass = new Map(DUE_GROUPS.map((key) => [key, []]))
+	for (const item of items) {
+		byClass.get(dueGroupOf(item, timezone))?.push(item)
+	}
 	return DUE_GROUPS
 		.map((key) => {
-			const rows = sorted(items.filter((item) => dueGroupOf(item, timezone) === key))
+			const rows = sorted(byClass.get(key))
 			return { key, items: rows, ...counts(rows) }
 		})
 		.filter((group) => group.items.length > 0)

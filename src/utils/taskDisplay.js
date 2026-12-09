@@ -13,6 +13,7 @@
 import { translate as t } from '@nextcloud/l10n'
 import { ENERGY_LISTED_MAX, ENERGY_LONGER, ENERGY_MAX } from '../constants/scheduling.js'
 import { dateKeyInZone, formatDayKey, todayKeyInZone } from './dateKeys.js'
+import { DUE_AHEAD, DUE_BUFFER, DUE_TODAY, dueDayLabel, dueDayState } from './windowLabels.js'
 
 /**
  * Visible assignment names, including the unassigned state.
@@ -200,11 +201,12 @@ function dueDayOffset(roomTask, timezone) {
 }
 
 /**
- * Due-date badge class; "today" is bucketed in the house timezone
- * (CS-PLAN-057).
+ * Due class of a row, bucketed in the house timezone (CS-PLAN-057): missed,
+ * in the buffer after its due day, due today, later, or finished (ADR-023
+ * decision 2).
  * @param {object} roomTask Room task payload.
  * @param {string} timezone IANA timezone of the household.
- * @return {string}
+ * @return {string} `completed`, `overdue`, `buffer`, `today` or `upcoming`.
  */
 export function dueClass(roomTask, timezone) {
 	if (!roomTask.isActive) {
@@ -213,10 +215,24 @@ export function dueClass(roomTask, timezone) {
 	if (isOverdue(roomTask)) {
 		return 'overdue'
 	}
-	// House-local day bucketing (CS-PLAN-057): today — or a past planned day
-	// whose flex window is still open — is due, not overdue.
-	const days = dueDayOffset(roomTask, timezone)
-	return days !== null && days <= 0 ? 'today' : 'upcoming'
+	const dueKey = plannedDayKey(roomTask, timezone)
+	const state = dueDayState(dueKey, roomTask.cycle?.windowEndOn, todayKeyInZone(timezone))
+	if (state === DUE_BUFFER || state === DUE_TODAY) {
+		return state
+	}
+	// A past due day without an open window to read the buffer from keeps
+	// reading as due today, as its text does ({@link dueText}).
+	return state === DUE_AHEAD || !dueKey ? 'upcoming' : 'today'
+}
+
+/**
+ * Whether a row is due now: on its due day or in the buffer after it.
+ * @param {object} roomTask Room task payload.
+ * @param {string} timezone IANA timezone of the household.
+ * @return {boolean}
+ */
+export function isDueNow(roomTask, timezone) {
+	return ['today', 'buffer'].includes(dueClass(roomTask, timezone))
 }
 
 /**
@@ -231,8 +247,8 @@ export function asleepLabel(cycle) {
 }
 
 /**
- * Localized due-date text ("Overdue by …", "Due today", …) in house-local
- * days (CS-PLAN-084 D-084-08).
+ * Localized due-date text ("Overdue by …", "Due today", "Due Fri", the
+ * buffer …) in house-local days (CS-PLAN-084 D-084-08, ADR-023).
  * @param {object} roomTask Room task payload.
  * @param {string} timezone IANA timezone of the household.
  * @return {string}
@@ -259,13 +275,9 @@ export function dueText(roomTask, timezone) {
 			? t('chorestrike', 'Overdue by 1 day')
 			: t('chorestrike', 'Overdue by {days} days', { days: overdueDays })
 	}
-	if (days <= 0) {
-		return t('chorestrike', 'Due today')
-	}
-	if (days === 1) {
-		return t('chorestrike', 'Due tomorrow')
-	}
-	return t('chorestrike', 'Due in {days} days', { days })
+	// A past due day without a window to read the buffer from stays due today.
+	return dueDayLabel(plannedDayKey(roomTask, timezone), roomTask.cycle?.windowEndOn, todayKeyInZone(timezone))
+		|| t('chorestrike', 'Due today')
 }
 
 /**

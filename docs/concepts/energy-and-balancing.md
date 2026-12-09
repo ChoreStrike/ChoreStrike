@@ -105,9 +105,12 @@ The live suggestion that replaced the confirmed preview is described in
   last day as overload. Team tasks use the chosen person's budget only.
 - **Since `0.8.0-alpha.6` the due day bounds the day**
   ([ADR-023](../adr/ADR-023-due-day-as-the-target.md)): preferred days up to the
-  due day, then other days up to it, then preferred and other buffer days;
-  overload lands on the due day, or on the first available buffer day once it
-  has passed.
+  due day, then other days up to it, then preferred and other buffer days, in
+  the buffer the earliest day that fits; overload lands on the due day, or on
+  the first available buffer day once it has passed. Among several eligible
+  members the one with a fitting day up to the due day comes first, then one
+  whose fitting day lies in the buffer, then an overloaded one; the remaining
+  energy decides among equals.
 - A child's `maxDailyTasks` caps how many cycles are placed on the child's
   day; *Today* never offers more.
 - Overload goes to a member available in the window before one who has those

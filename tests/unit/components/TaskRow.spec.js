@@ -300,30 +300,44 @@ describe('TaskRow', () => {
 		})
 	})
 
-	// CS-PLAN-091 WP-C: the suggestion decides the day, so a row of Today
-	// names how long its window stays open instead of a planned day.
-	describe('the window of open work on Today', () => {
+	// CS-PLAN-092 WP-A (ADR-023): a row of Today names its due day, the
+	// target; the flex days after it read as a buffer, never as the red of
+	// a window that ended.
+	describe('the due day of open work on Today', () => {
 		const badge = (wrapper) => wrapper.find('[data-testid="today-window-11"]')
 
-		it('names the day the window ends for a suggested and for a possible row, and no planned day', () => {
+		it('names the due day ahead for a suggested and for a possible row, quietly and without a planned day', () => {
 			for (const variant of ['due', 'possible']) {
-				const wrapper = mountRow({ variant, item: item({ cycle: cycle(1, 2) }) })
+				const wrapper = mountRow({ variant, item: item({ cycle: cycle(3, 5) }) })
 
-				expect(badge(wrapper).text()).toMatch(/^until \S+$/)
+				expect(badge(wrapper).text()).toMatch(/^Due \S+$/)
+				expect(badge(wrapper).classes()).toEqual(['window-badge', 'ahead'])
 				expect(wrapper.find('.task-planned').exists()).toBe(false)
 				expect(wrapper.find('[data-testid="today-overdue-days"]').exists()).toBe(false)
 			}
+			expect(badge(mountRow({ item: item({ cycle: cycle(1, 2) }) })).text()).toBe('Due tomorrow')
+			expect(badge(mountRow({ item: item({ cycle: cycle(9, 11) }) })).text()).toMatch(/^Due .*\d/)
 		})
 
-		it('says "only today" on the last day of the window', () => {
-			expect(badge(mountRow({ item: item({ cycle: cycle(0) }) })).text()).toBe('only today')
-			expect(badge(mountRow({ variant: 'possible', item: item({ cycle: cycle(-1, 0) }) })).text()).toBe('only today')
+		it('emphasises the due day itself, whatever buffer follows it', () => {
+			for (const block of [cycle(0), cycle(0, 2)]) {
+				const wrapper = mountRow({ item: item({ cycle: block }) })
+
+				expect(badge(wrapper).text()).toBe('Due today')
+				expect(badge(wrapper).classes()).toEqual(['window-badge', 'today'])
+			}
 		})
 
-		it('names the date once the window ends a week or more from now', () => {
-			const text = badge(mountRow({ item: item({ cycle: cycle(0, 9) }) })).text()
+		it('shows the buffer after the due day as its own state, up to its last day', () => {
+			const buffer = mountRow({ item: item({ cycle: cycle(-2, 1) }) })
+			const lastDay = mountRow({ variant: 'possible', item: item({ cycle: cycle(-1, 0) }) })
 
-			expect(text).toMatch(/^until .*\d/)
+			expect(badge(buffer).text()).toMatch(/^Buffer until \S+$/)
+			expect(badge(buffer).classes()).toEqual(['window-badge', 'buffer'])
+			expect(badge(lastDay).text()).toBe('Last day')
+			expect(badge(lastDay).classes()).toEqual(['window-badge', 'buffer'])
+			// Red stays reserved for a window that has ended.
+			expect(buffer.get('.task-row-group').classes()).not.toContain('overdue')
 		})
 
 		it('shows no window on an overdue row, a list row or a completed row', () => {
@@ -333,6 +347,15 @@ describe('TaskRow', () => {
 			done.roomTask.isActive = false
 			expect(badge(mountRow({ item: done })).exists()).toBe(false)
 		})
+	})
+
+	it('marks the due text of a list row by its state: the buffer, the due day, later', () => {
+		const due = (block) => mountRow({ variant: 'list', item: item({ cycle: block }) }).get('.task-due')
+
+		expect(due(cycle(-1, 1)).classes()).toContain('buffer')
+		expect(due(cycle(-1, 1)).text()).toMatch(/^Buffer until \S+$/)
+		expect(due(cycle(0, 2)).classes()).toContain('today')
+		expect(due(cycle(2, 4)).classes()).toContain('upcoming')
 	})
 
 	it('shows the due text in the task list only', () => {

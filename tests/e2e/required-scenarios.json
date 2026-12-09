@@ -87,6 +87,7 @@
     "today-view.spec.ts > Release: Today view > shows seeded due-today rows and completes one with row state change",
     "today-view.spec.ts > Release: Today view > the mine filter hides other members tasks, everyone shows them",
     "today-view.spec.ts > Release: Today view > undo queue keeps two completions independently undoable (UX-015, CS-PLAN-064)",
+    "today-view.spec.ts > Release: the live suggestion on Today and in the calendar > Today and the calendar name the due day, and the days after it are a buffer",
     "today-view.spec.ts > Release: the live suggestion on Today and in the calendar > a preferred day chosen in the settings takes the work before a roomier day",
     "today-view.spec.ts > Release: the live suggestion on Today and in the calendar > the calendar shows the week's suggestion with the own energy, everyone's on request, and where it ends",
     "today-view.spec.ts > Release: the live suggestion on Today and in the calendar > today's suggestion stays when the energy changes during the day, and work created since joins"

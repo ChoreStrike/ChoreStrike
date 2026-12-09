@@ -115,7 +115,7 @@ class TodayRows {
 	 * @return list<array<string, mixed>>
 	 */
 	private function childRows(SuggestionView $view, HouseUser $viewer, array $dueRows, array $openWindow): array {
-		[$suggested, $others] = self::suggestedTo($viewer, $dueRows, $view->limitOf((int)$viewer->getId()));
+		[$suggested, $others] = self::suggestedTo($viewer, $dueRows, $view->limitOf((int)$viewer->getId()), $view->context->todayKey);
 		$assignees = $view->context->assignees;
 		$possible = [
 			...array_filter($others, static fn (array $row): bool => RoomTaskReadService::isOwn($row, $viewer, $assignees)),
@@ -130,12 +130,15 @@ class TodayRows {
 	/**
 	 * Today's rows split into the ones suggested to the child, at most
 	 * the limit, and every other one. Work that fits the day comes before
-	 * overload; without a limit nothing is cut.
+	 * overload, and inside both the work in its buffer before the work due
+	 * today and the work ahead of its due day (ADR-023 decision 2); without
+	 * a limit nothing is cut and nothing is reordered: *Today* orders what
+	 * it shows.
 	 *
 	 * @param list<array<string, mixed>> $dueRows
 	 * @return array{list<array<string, mixed>>, list<array<string, mixed>>}
 	 */
-	private static function suggestedTo(HouseUser $viewer, array $dueRows, ?int $limit): array {
+	private static function suggestedTo(HouseUser $viewer, array $dueRows, ?int $limit, string $todayKey): array {
 		$suggested = [];
 		$others = [];
 		foreach ($dueRows as $row) {
@@ -146,7 +149,9 @@ class TodayRows {
 			}
 		}
 		if ($limit !== null && count($suggested) > $limit) {
-			usort($suggested, static fn (array $a, array $b): int => $a['overload'] <=> $b['overload']);
+			// The due day against today: -1 in the buffer, 0 today, 1 ahead.
+			$rank = static fn (array $row): array => [$row['overload'], $row['cycle']['centreOn'] <=> $todayKey];
+			usort($suggested, static fn (array $a, array $b): int => $rank($a) <=> $rank($b));
 			$others = [...array_slice($suggested, $limit), ...$others];
 			$suggested = array_slice($suggested, 0, $limit);
 		}

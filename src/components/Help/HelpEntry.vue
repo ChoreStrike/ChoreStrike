@@ -132,7 +132,7 @@ export default {
 					// The trigger label renders inline next to Today's
 					// heading — the Coins line lives in the modal body only.
 					title: t('chorestrike', 'Progress, windows and rhythm'),
-					body: t('chorestrike', 'Each chore has a due window around its planned day; work done inside it, or earlier, is on time. A window that lies entirely inside your absence is neutral, and finishing an overdue chore clears it without counting as on time. Your contribution share is separate from your Coins: Coins are what you can spend or reserve.'),
+					body: t('chorestrike', 'Each chore has a due day with a window around it: aim for the due day, the days after it are a buffer. Work done inside the window, or earlier, is on time. A window that lies entirely inside your absence is neutral, and finishing an overdue chore clears it without counting as on time. Your contribution share is separate from your Coins: Coins are what you can spend or reserve.'),
 				},
 
 				catalog: {

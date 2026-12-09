@@ -45,8 +45,12 @@ scales towards 0 instead of flipping its room to dirty.
   an undo takes it back.
 - **Without a completion that anchors the current cycle** — a task never done,
   or a cycle anchored on a first date or a wake date (ADR-021 decision 2) —
-  *X1* is that cycle's unpostponed centre and *c* lies one rule step before it;
-  before *c* the value is 100.
+  *X1* is that cycle's unpostponed centre and *c* lies one rule step before it,
+  the step being the distance from *X1* to *X2*; before *c* the value is 100.
+  For a fixed rule that cycle is the first rule day from the anchor on, not the
+  latest one the window derivation has moved to: missed rule days do not start
+  the curve again, so a task that is never done falls to 0 and stays there, as
+  an after-completion task does (CS-PLAN-092 D-092-19).
 - **The last cycle of a bounded rule** has no cycle after it: *X2* then lies one
   rule step after *X1*, as if the rule continued (Q-092-08).
 - **Flex days do not enter the curve.** The buffer of ADR-023 lowers the value

@@ -491,8 +491,8 @@ describe('TodayView', () => {
 		await toggle.trigger('click')
 
 		expect(toggle.attributes('aria-expanded')).toBe('true')
-		// How long its window stays open, not a planned day: the suggestion decides the day.
-		expect(wrapper.get('[data-testid="today-window-41"]').text()).toContain('until')
+		// Its due day, the target (ADR-023): the suggestion decides the day of the work.
+		expect(wrapper.get('[data-testid="today-window-41"]').text()).toBe('Due tomorrow')
 		expect(wrapper.find('.task-planned').exists()).toBe(false)
 		await confirmHold(wrapper, '[data-testid="today-complete-button-41"]')
 		expect(mockRoomTasksStore.completeRoomTask).toHaveBeenCalledWith(41)
@@ -558,10 +558,10 @@ describe('TodayView', () => {
 			expect(wrapper.find('[data-testid="today-overload"]').exists()).toBe(false)
 		})
 
-		it('names how long the window of a suggested row stays open', async () => {
+		it('names the due day of a suggested row', async () => {
 			const wrapper = await mountView()
 
-			expect(wrapper.get('[data-testid="today-window-51"]').text()).toMatch(/^until /)
+			expect(wrapper.get('[data-testid="today-window-51"]').text()).toMatch(/^Due /)
 		})
 	})
 

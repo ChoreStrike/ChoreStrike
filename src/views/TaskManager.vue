@@ -206,6 +206,7 @@ export default {
 		dueHeadings() {
 			const labels = {
 				overdue: (count) => t('chorestrike', 'Overdue · {count}', { count }),
+				buffer: (count) => t('chorestrike', 'In the buffer · {count}', { count }),
 				today: (count) => t('chorestrike', 'Due today · {count}', { count }),
 				upcoming: (count) => t('chorestrike', 'Later · {count}', { count }),
 				completed: (count) => t('chorestrike', 'Completed · {count}', { count }),

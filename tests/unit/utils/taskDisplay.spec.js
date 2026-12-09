@@ -96,6 +96,10 @@ describe('taskDisplay utils (CS-PLAN-067 §3.4)', () => {
 		date.setUTCDate(date.getUTCDate() + offset)
 		return date.toISOString().slice(0, 10)
 	}
+	const weekdayOf = (key) => {
+		const [year, month, day] = key.split('-').map(Number)
+		return new Date(year, month - 1, day).toLocaleDateString(undefined, { weekday: 'short' })
+	}
 	/** A row as the lists deliver it: the cycle block and the projected end of its window. */
 	const withCycle = (state, centre, end = centre) => ({
 		isActive: true,
@@ -114,8 +118,10 @@ describe('taskDisplay utils (CS-PLAN-067 §3.4)', () => {
 			expect(dueClass(withCycle('overdue', -3), tz)).toBe('overdue')
 		})
 
-		it('keeps a past planned day inside an open flex window due today, not overdue', () => {
-			expect(dueClass(withCycle('open', -1, 1), tz)).toBe('today')
+		it('reads a past due day inside an open window as the buffer, not overdue and not due today (ADR-023)', () => {
+			expect(dueClass(withCycle('open', -1, 1), tz)).toBe('buffer')
+			// The last day of the window is still the buffer.
+			expect(dueClass(withCycle('open', -2, 0), tz)).toBe('buffer')
 		})
 
 		it('buckets a cycle planned for the current house-local day as today', () => {
@@ -130,6 +136,11 @@ describe('taskDisplay utils (CS-PLAN-067 §3.4)', () => {
 		it('treats a task without a window as upcoming', () => {
 			expect(dueClass({ isActive: true, nextDue: '2000-01-01T00:00:00Z', cycle: { state: 'bonus', expectedVersion: 0 } }, tz)).toBe('upcoming')
 			expect(dueClass({ isActive: true, nextDue: null, status: 'upcoming' }, tz)).toBe('upcoming')
+		})
+
+		it('keeps a row without a window due today on a past day: there is no buffer to read', () => {
+			expect(dueClass({ isActive: true, nextDue: '2000-01-01T00:00:00Z' }, tz)).toBe('today')
+			expect(dueText({ isActive: true, nextDue: '2000-01-01T00:00:00Z' }, tz)).toBe('Due today')
 		})
 
 		it('stays today for a row without a block whose 00:00 timestamp already passed (CS-PLAN-068 date-boundary regression)', () => {
@@ -162,15 +173,26 @@ describe('taskDisplay utils (CS-PLAN-067 §3.4)', () => {
 			expect(dueText(withCycle('overdue', 0), tz)).toBe('Overdue by 1 day')
 		})
 
-		it('labels today, tomorrow and the future by the planned day in house-local days', () => {
+		it('labels today, tomorrow and the future by the due day in house-local days', () => {
 			expect(dueText(withCycle('open', 0), tz)).toBe('Due today')
 			expect(dueText(withCycle('upcoming', 1), tz)).toBe('Due tomorrow')
-			expect(dueText(withCycle('upcoming', 5, 7), tz)).toBe('Due in 5 days')
+			expect(dueText(withCycle('upcoming', 5, 7), tz)).toBe(`Due ${weekdayOf(dayKey(5))}`)
+			expect(dueText(withCycle('upcoming', 9, 11), tz)).toMatch(/^Due .*\d/)
 		})
 
-		it('keeps an open flex window due today and labels a task without a window', () => {
-			expect(dueText(withCycle('open', -1, 1), tz)).toBe('Due today')
+		it('names the buffer after the due day and labels a task without a window (ADR-023)', () => {
+			expect(dueText(withCycle('open', -1, 1), tz)).toBe(`Buffer until ${weekdayOf(dayKey(1))}`)
+			expect(dueText(withCycle('open', -3, 2), tz)).toBe(`Buffer until ${weekdayOf(dayKey(2))}`)
+			expect(dueText(withCycle('open', -2, 0), tz)).toBe('Last day')
 			expect(dueText({ isActive: true, nextDue: null }, tz)).toBe('No due date')
+		})
+
+		// A page left open over midnight: the block still says `open`, its window has ended.
+		it('reads a row whose window ended before the server says so as due today, class and text alike', () => {
+			const stale = withCycle('open', -2, -1)
+
+			expect(dueClass(stale, tz)).toBe('today')
+			expect(dueText(stale, tz)).toBe('Due today')
 		})
 
 		it('names a bonus task and a sleeping one instead of a due day (ADR-021 decisions 7 and 8)', () => {

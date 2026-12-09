@@ -1274,7 +1274,9 @@ cycle (CR-084-03).
 The Today payload for the current user (CS-PLAN-057/061): every
 viewer-visible row whose cycle is `open`, in the read order
 `nextDue, createdAt, id`, each with its canonical `assignees` list
-(CS-PLAN-065 decision D4).
+(CS-PLAN-065 decision D4). The order in which *Today* shows them (the buffer,
+due today, ahead: ADR-023 decision 2) is the client's, from `cycle.centreOn`
+and `cycle.windowEndOn`.
 
 **Today's work is what the live suggestion places on today (ADR-022,
 CS-PLAN-091 WP-C).** Such a row carries `suggestedFor`, the user ids the
@@ -1289,7 +1291,8 @@ longer on today's list. They carry `openWindow: true` and neither
 
 **A child** reads nothing on a weekday it is not available on. Otherwise it
 reads the rows suggested to it, at most its owner-set daily limit (work that
-fits the day before overload), and as `openWindow` rows its own work above the
+fits the day before overload, and inside both the work in its buffer before
+the work due today and the work ahead of its due day), and as `openWindow` rows its own work above the
 limit and the open rows that are its own or unassigned (decision D4). The limit
 never hides what the child owes (BUG-UX-013). Unassigned work that today's
 suggestion places on someone else is not offered to the child.
@@ -1636,7 +1639,10 @@ day's first read (ADR-022 decision 3). The calendar reads it; *Today* reads `GET
   current cycle and `null` for a cycle the rule yields after it (a projection).
   `userIds` names whom it is suggested to: the member who carries it, then the
   other assignees of a team task (a task with several assignees). `overload`
-  is true when it fits no day of its window.
+  is true when it fits no day of its window. The middle day of
+  `windowStartOn`..`windowEndOn` is the cycle's due day, a postponement
+  included (ADR-023 decision 2): a window is its due day plus and minus the
+  flex days.
 - **`overdue`**: the cycles whose window ended, when the range starts today.
   They are not placed; they count against today's energy of the first member
   in `userIds`. While every candidate is absent today, unassigned work names

@@ -615,6 +615,23 @@ describe('TaskManager', () => {
 			expect([...list.props('roomTasks')].reverse().sort(list.props('compare')).map((item) => item.roomTask.id)).toEqual([2, 3, 1])
 		})
 
+		// CS-PLAN-092 WP-A (ADR-023): the flex days after the due day are a buffer, a class of its own.
+		it('puts work in the buffer under its own heading, between missed work and what is due today', async () => {
+			const day = (days) => daysFromToday(days).slice(0, 10)
+			mockRoomTasksStore.roomTasks = [...groupedRows(), {
+				id: 4, taskId: 101, roomId: 12, assignees: [], isActive: true, nextDue: daysFromToday(1),
+				cycle: { state: 'open', centreOn: day(-1), windowStartOn: day(-3), windowEndOn: day(1) },
+			}]
+			mockRoute = { query: { scope: 'all' } }
+			const wrapper = mountView()
+			await flushPromises()
+
+			const list = wrapper.findComponent({ name: 'TaskList' })
+			expect(list.props('roomTasks').map((item) => item.roomTask.id)).toEqual([2, 4, 3, 1])
+			expect(list.props('roomTasks').map((item) => list.props('sectionLabel')(item)))
+				.toEqual(['Overdue · 1', 'In the buffer · 1', 'Due today · 1', 'Later · 1'])
+		})
+
 		it('switches to rooms, shows everyone\'s tasks and mirrors the grouping in the URL', async () => {
 			const wrapper = mountView()
 			await flushPromises()

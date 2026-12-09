@@ -338,9 +338,11 @@ test.describe('Release: the live suggestion on Today and in the calendar', () =>
 		const { context, page } = await createUserContext(browser, 'mom')
 		try {
 			// The day holds 6: the seeded dishes (3) are today's, and a probe
-			// of 4 whose window is yesterday to tomorrow only fits tomorrow.
+			// of 4 does not fit beside them. Its window is open today and it is
+			// due tomorrow, so it waits there (ADR-023 decision 3: work that
+			// fits no day goes to its due day, never before it).
 			await setEnergy(page, everyDay(6))
-			const later = await createProbe(page, 'Suggestion Probe Tomorrow', 0, { energyCost: 4, flexDays: 1 })
+			const later = await createProbe(page, 'Suggestion Probe Tomorrow', 1, { energyCost: 4, flexDays: 1 })
 
 			const firstRead = page.waitForResponse((response) => response.url().includes('/room-tasks/filtered-daily'))
 			await openToday(page)
@@ -382,8 +384,10 @@ test.describe('Release: the live suggestion on Today and in the calendar', () =>
 		expect(seededData).not.toBeNull()
 		const { context, page } = await createUserContext(browser, 'mom')
 		try {
-			await setEnergy(page, everyDay(6))
-			await createProbe(page, 'Calendar Probe Tomorrow', 0, { energyCost: 4, flexDays: 1 })
+			// Today holds 6 and the dishes take 3 of it, so a probe of 4 that
+			// is due tomorrow goes there, where the day has room.
+			await setEnergy(page, { ...everyDay(20), [weekdayOf(day(0))]: 6 })
+			await createProbe(page, 'Calendar Probe Tomorrow', 1, { energyCost: 4, flexDays: 1 })
 
 			await openCalendarWeek(page)
 			const today = page.getByTestId(`calendar-agenda-day-${day(0)}`)
@@ -437,14 +441,88 @@ test.describe('Release: the live suggestion on Today and in the calendar', () =>
 			expect((await saved).ok()).toBe(true)
 			await expect(star).toHaveAttribute('aria-pressed', 'true')
 
-			// Its window reaches from yesterday to three days ahead.
-			await createProbe(page, 'Preferred Day Probe', 1, { flexDays: 2 })
+			// Its window reaches from today to four days ahead and the star
+			// lies on its due day: a preferred day counts up to the due day
+			// (ADR-023 decision 3).
+			await createProbe(page, 'Preferred Day Probe', 2, { flexDays: 2 })
 
 			await openCalendarWeek(page)
 			const section = await daySection(page, target)
 			await expect(section.getByTestId('calendar-agenda-entry').filter({ hasText: 'Preferred Day Probe' })).toBeVisible({ timeout: 15000 })
 			await expect(section.getByTestId('calendar-agenda-preferred')).toBeVisible()
 			await expect(page.getByTestId('calendar-agenda-entry').filter({ hasText: 'Preferred Day Probe' })).toHaveCount(1)
+		} finally {
+			await context.close()
+		}
+	})
+
+	// CS-PLAN-092 WP-A (ADR-023): the due day is the target. A row of Today
+	// names it, the flex days after it read as a buffer, and the suggestion
+	// keeps a preferred day in the buffer for work that fits nowhere before.
+	test('Today and the calendar name the due day, and the days after it are a buffer', async ({ browser, seededData }) => {
+		expect(seededData).not.toBeNull()
+		const { context, page } = await createUserContext(browser, 'mom')
+		try {
+			// The star lies in the buffer of the first probe; every day has room.
+			const preferences = await page.request.put(`${API}/scheduling/preferences`, {
+				data: { weekdayAvailability: everyDay(true), energyBudget: everyDay(20), preferredWeekdays: [weekdayOf(day(2))] },
+				headers: { Accept: 'application/json' },
+			})
+			expect(preferences.status(), await preferences.text()).toBe(200)
+			// Due tomorrow, window until the day after: placed up to the due day, not on the star.
+			const ahead = await createProbe(page, 'Due Day Probe Ahead', 1, { flexDays: 1 })
+			// Due today with a buffer until tomorrow.
+			const dueToday = await createProbe(page, 'Due Day Probe Today', 0, { flexDays: 1 })
+			// Due two days ago, today is the last day of its window.
+			const lastDay = await createProbe(page, 'Due Day Probe Last Day', -2, { flexDays: 2 })
+			// Due yesterday, the buffer lasts until the day after tomorrow.
+			const buffer = await createProbe(page, 'Due Day Probe Buffer', -1, { flexDays: 3 })
+
+			await openToday(page)
+			await expect(page.getByTestId(`today-complete-button-${lastDay}`)).toBeVisible({ timeout: 20000 })
+			await expect(page.getByTestId(`today-window-${lastDay}`)).toHaveText('Last day')
+			await expect(page.getByTestId(`today-window-${lastDay}`)).toHaveClass(/buffer/)
+			await expect(page.getByTestId(`today-window-${dueToday}`)).toHaveText('Due today')
+			await expect(page.getByTestId(`today-window-${dueToday}`)).toHaveClass(/today/)
+			// Work in its buffer comes before work due today.
+			const probes = await page.getByTestId('today-task-item').filter({ hasText: 'Due Day Probe' }).allInnerTexts()
+			const place = (name: string) => probes.findIndex((text) => text.includes(name))
+			expect(place('Due Day Probe Last Day')).toBeLessThan(place('Due Day Probe Today'))
+			// What the day does not suggest waits behind one line.
+			const possible = page.getByTestId('today-section-open-window')
+			if (await possible.count() > 0 && await possible.getAttribute('aria-expanded') === 'false') {
+				await possible.click()
+			}
+			await expect(page.getByTestId(`today-window-${buffer}`)).toHaveText(/^Buffer until \S+$/)
+			await expect(page.getByTestId(`today-window-${buffer}`)).toHaveClass(/buffer/)
+			await expect(page.getByTestId(`today-window-${ahead}`)).toHaveText('Due tomorrow')
+			await expect(page.getByTestId(`today-window-${ahead}`)).toHaveClass(/ahead/)
+			// The buffer is no red entry (ADR-021: red is a window that ended).
+			await expect(page.locator('[data-testid="today-task-item"].overdue').filter({ hasText: 'Due Day Probe' })).toHaveCount(0)
+
+			// The task list reads the same states and groups the buffer on its own.
+			await page.goto('/apps/chorestrike/#/tasks')
+			const bufferRow = page.getByTestId('task-item').filter({ hasText: 'Due Day Probe Buffer' })
+			await expect(bufferRow.locator('.task-due')).toHaveText(/^Buffer until \S+$/, { timeout: 20000 })
+			await expect(bufferRow.locator('.task-due')).toHaveClass(/buffer/)
+			await expect(page.getByText(/^In the buffer · \d+$/)).toBeVisible()
+
+			// The calendar marks an entry on its due day and one placed in the buffer.
+			await openCalendarWeek(page)
+			const today = page.getByTestId(`calendar-agenda-day-${day(0)}`)
+			await expect(today.getByTestId('calendar-agenda-entry').filter({ hasText: 'Due Day Probe Today' })).toHaveClass(/due-day/, { timeout: 15000 })
+			await expect(today.getByTestId('calendar-agenda-entry').filter({ hasText: 'Due Day Probe Last Day' })).toHaveClass(/buffer/)
+			await expect(today.getByTestId('calendar-agenda-entry').filter({ hasText: 'Due Day Probe Today' }).locator('.entry-note')).toHaveText(/^due \S+ · \S+–\S+$/)
+
+			// The first probe stays up to its due day although the star lies after it;
+			// the buffer probe, which has no day left before its due day, takes the star.
+			const suggestion = await page.request.get(`${API}/scheduling/suggestion?from=${day(0)}&to=${day(2)}`, { headers: { Accept: 'application/json' } })
+			expect(suggestion.status()).toBe(200)
+			const days = (await suggestion.json()).data.days as Array<{ day: string, entries: Array<{ roomTaskId: number, cycleKey: string | null }> }>
+			const placedOn = (roomTaskId: number): string | undefined => days
+				.find((entry) => entry.entries.some((placed) => placed.roomTaskId === roomTaskId && placed.cycleKey !== null))?.day
+			expect([day(0), day(1)]).toContain(placedOn(ahead))
+			expect(placedOn(buffer)).toBe(day(2))
 		} finally {
 			await context.close()
 		}

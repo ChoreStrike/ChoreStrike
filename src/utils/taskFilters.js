@@ -10,7 +10,7 @@
  */
 
 import { DEFAULT_CATEGORY_LIST, resolveCategory } from './taskCategories.js'
-import { dueClass, isOverdue, matchesEnergyFilter, taskEnergy } from './taskDisplay.js'
+import { isDueNow, isOverdue, matchesEnergyFilter, taskEnergy } from './taskDisplay.js'
 import { groupingFromQuery } from './taskGrouping.js'
 
 // Status filter values a `/tasks?status=` link may preset.
@@ -145,12 +145,12 @@ export function filterTaskItems(items, filters, context) {
 		if (status === 'active' && !roomTask.isActive) {
 			return false
 		}
-		// The row badge's rules: missed work, and due today or an open flex
-		// window in the house timezone (D-084-08).
+		// The row badge's rules: missed work, and due today or in the buffer
+		// after its due day in the house timezone (D-084-08, ADR-023).
 		if (status === 'overdue' && !isOverdue(roomTask)) {
 			return false
 		}
-		if (status === 'due-today' && !(roomTask.nextDue && dueClass(roomTask, context.timezone) === 'today')) {
+		if (status === 'due-today' && !(roomTask.nextDue && isDueNow(roomTask, context.timezone))) {
 			return false
 		}
 		if (priority !== 'all' && task.priority !== PRIORITIES[priority]) {

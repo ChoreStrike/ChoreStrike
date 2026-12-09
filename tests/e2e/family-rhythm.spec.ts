@@ -128,7 +128,7 @@ test.describe('Family rhythm — derived cycles', () => {
 				const id = (await created.json()).data.roomTask.id
 				await page.goto('/apps/chorestrike/#/tasks')
 				// The one form names the kind of rhythm, the fixed rule day and
-				// the read-only next window (CS-PLAN-091 WP-B6).
+				// the read-only next due day with its window (CS-PLAN-091 WP-B6, ADR-023).
 				const row = page.getByTestId('task-item').filter({ hasText: name })
 				await openEditForm(page, row)
 				await expect(page.getByTestId(`task-rhythm-${mode === 'static' ? 'fixed' : 'after'}`)).toHaveAttribute('aria-pressed', 'true')
@@ -136,7 +136,7 @@ test.describe('Family rhythm — derived cycles', () => {
 				if (mode === 'static') {
 					await expect(page.getByTestId(`task-weekday-${weekday}`)).toHaveAttribute('aria-pressed', 'true')
 				}
-				await expect(page.getByTestId('task-next-window')).toContainText('Next window')
+				await expect(page.getByTestId('task-next-window')).toContainText('Next due day')
 				await page.getByTestId('task-cancel-button').click()
 				await expect(page.getByTestId('task-form')).toHaveCount(0)
 				await page.goto('/apps/chorestrike/#/today')
@@ -421,8 +421,8 @@ test.describe('Family rhythm — derived cycles', () => {
 			await expect(possible).toHaveAttribute('aria-expanded', 'false', { timeout: 20000 })
 			await expect(page.getByTestId(`today-complete-button-${roomTaskId}`)).toHaveCount(0)
 			await possible.click()
-			// The row names how long its window stays open, not a planned day.
-			await expect(page.getByTestId(`today-window-${roomTaskId}`)).toBeVisible()
+			// The row names its due day, the target (ADR-023).
+			await expect(page.getByTestId(`today-window-${roomTaskId}`)).toHaveText('Due tomorrow')
 			const completed = page.waitForResponse((response) => response.url().endsWith(`/room-tasks/${roomTaskId}/complete`))
 			await holdToConfirm(page.getByTestId(`today-complete-button-${roomTaskId}`))
 			const response = await completed

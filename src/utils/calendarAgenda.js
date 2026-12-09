@@ -4,6 +4,7 @@
  */
 
 import { namesViewer } from './taskDisplay.js'
+import { DUE_BUFFER, DUE_TODAY, dueDayState, windowDueKey } from './windowLabels.js'
 
 /**
  * A suggestion entry as the agenda shows it.
@@ -18,6 +19,7 @@ function suggestedEntry(entry) {
 		energy: entry.energy,
 		windowStartOn: entry.windowStartOn,
 		windowEndOn: entry.windowEndOn,
+		dueOn: windowDueKey(entry.windowStartOn, entry.windowEndOn),
 		overload: entry.overload === true,
 		userIds: entry.userIds ?? [],
 	}
@@ -37,9 +39,22 @@ function dueEntry(item) {
 		energy: item.task.energyCost ?? 0,
 		windowStartOn: item.windowStartOn ?? item.dueDate,
 		windowEndOn: item.windowEndOn ?? item.dueDate,
+		dueOn: item.dueDate,
 		overload: false,
 		userIds: item.assignees ?? [],
 	}
+}
+
+/**
+ * An entry on the day the agenda shows it on: whether that is its due day
+ * or a day of its buffer (ADR-023 decision 2).
+ * @param {object} entry An entry with `dueOn` and `windowEndOn`.
+ * @param {string} day The house-local day it is shown on.
+ * @return {object}
+ */
+function placedOn(entry, day) {
+	const state = dueDayState(entry.dueOn, entry.windowEndOn, day)
+	return { ...entry, onDueDay: state === DUE_TODAY, inBuffer: state === DUE_BUFFER }
 }
 
 /**
@@ -88,6 +103,7 @@ export function buildAgendaDays({ days, todayKey, suggestion, rangeByDay, userId
 		} else if (beyond) {
 			entries = range.scheduled.filter((item) => shown(item.assignees)).map(dueEntry)
 		}
+		entries = entries.map((entry) => placedOn(entry, day))
 		return {
 			day,
 			isToday: day === todayKey,

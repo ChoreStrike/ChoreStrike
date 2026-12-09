@@ -10,16 +10,20 @@ namespace OCA\ChoreStrike\Service;
 
 /**
  * The placement rules of the live suggestion (ADR-022 decision 2,
- * D-091-11). Pure: the same inputs always yield the same plan.
+ * D-091-11, amended by ADR-023 decision 3). Pure: the same inputs always
+ * yield the same plan.
  *
  * Cycles are placed in the order of their window end (ties: higher
- * energy, then room-task id). Each goes to the member with the most
- * remaining energy on a day of its window: a preferred day first, else any
- * available day, else the last day of the window as overload. Overload
- * goes to a member available in the window before one who has those days
- * off, and past a child at its daily limit. A team task is carried by one
- * assignee's budget. A child's daily limit is a second budget. An overdue
- * cycle is not placed; it counts against today.
+ * energy, then room-task id). The due day is the target: each cycle goes
+ * to a day up to it first — a preferred day, else any day it fits — and to
+ * a buffer day after it only when nothing before fits. Among the members
+ * the one whose day is up to the due day leads, then the most remaining
+ * energy. A cycle that fits no day is overload on the due day, or on the
+ * first buffer day once the due day has passed. Overload goes to a member
+ * available in the window before one who has those days off, and past a
+ * child at its daily limit. A team task is carried by one assignee's
+ * budget. A child's daily limit is a second budget. An overdue cycle is
+ * not placed; it counts against today.
  *
  * After a cycle the planner places the one its rule yields next, as if
  * the work were done on the suggested day, so the later days of the
@@ -116,7 +120,7 @@ class SuggestionPlanner {
 
 	/**
 	 * @param list<string> $window
-	 * @return array{memberId: int, day: string, fits: bool, available: bool, limited: bool, remaining: int}|null
+	 * @return array{memberId: int, day: string, fits: bool, early: bool, available: bool, limited: bool, remaining: int}|null
 	 */
 	private function chooseIn(SuggestionLedger $ledger, SuggestionJob $job, array $window): ?array {
 		return $window === [] ? null : $this->choose($ledger, $job, $window);
@@ -137,20 +141,23 @@ class SuggestionPlanner {
 	}
 
 	/**
-	 * Who carries the job and on which day: the candidate whose day has
-	 * the most remaining energy, a day that fits before an overloaded one;
-	 * ties go to the lower house-user id. When it fits nobody, a candidate
-	 * available on a day of the window comes before one who has those days
-	 * off, and one below a child's daily limit before one at it (decision
-	 * 2, rules 2 and 5). Null when every candidate is absent on every day.
+	 * Who carries the job and on which day: a candidate with a fitting
+	 * day up to the due day before one whose fitting day lies in the
+	 * buffer, both before an overloaded one; then the day with the most
+	 * remaining energy, ties to the lower house-user id. When it fits
+	 * nobody, a candidate available on a day of the window comes before
+	 * one who has those days off, and one below a child's daily limit
+	 * before one at it (decision 2, rules 2 and 5; ADR-023 decision 3).
+	 * Null when every candidate is absent on every day.
 	 *
 	 * @param list<string> $window
-	 * @return array{memberId: int, day: string, fits: bool, available: bool, limited: bool, remaining: int}|null
+	 * @return array{memberId: int, day: string, fits: bool, early: bool, available: bool, limited: bool, remaining: int}|null
 	 */
 	private function choose(SuggestionLedger $ledger, SuggestionJob $job, array $window): ?array {
 		$best = null;
+		$dueOn = $job->cycle->plannedOn();
 		foreach ($job->candidates as $memberId) {
-			$choice = $ledger->knows($memberId) ? $this->dayFor($ledger, $memberId, $job->energy, $window) : null;
+			$choice = $ledger->knows($memberId) ? $this->dayFor($ledger, $memberId, $job->energy, $window, $dueOn) : null;
 			if ($choice !== null && ($best === null || self::rank($choice) > self::rank($best))) {
 				$best = $choice;
 			}
@@ -159,46 +166,78 @@ class SuggestionPlanner {
 	}
 
 	/**
-	 * The order of choices: fits, then available, then below the limit,
-	 * then the most remaining energy. Arrays compare element by element.
+	 * The order of choices: fits up to the due day, fits in the buffer,
+	 * then available, then below the limit, then the most remaining
+	 * energy. Arrays compare element by element.
 	 *
-	 * @param array{fits: bool, available: bool, limited: bool, remaining: int} $choice
+	 * @param array{fits: bool, early: bool, available: bool, limited: bool, remaining: int} $choice
 	 * @return list<int>
 	 */
 	private static function rank(array $choice): array {
-		return [(int)$choice['fits'], (int)$choice['available'], (int)!$choice['limited'], $choice['remaining']];
+		return [(int)$choice['fits'] + (int)$choice['early'], (int)$choice['available'], (int)!$choice['limited'], $choice['remaining']];
 	}
 
 	/**
-	 * The member's day for a job (decision 2, rule 3): the preferred day
-	 * with the most remaining energy, else any day it fits with the most
-	 * remaining energy, else the last available day as overload. Days of
-	 * an absence are never suggested.
+	 * The member's day for a job (decision 2, rule 3; ADR-023 decision
+	 * 3): a day it fits ({@see fittingDay()}), else overload on the last
+	 * available day up to the due day, or on the first available buffer
+	 * day when none is left. Days of an absence are never suggested.
 	 *
 	 * @param list<string> $window
-	 * @return array{memberId: int, day: string, fits: bool, available: bool, limited: bool, remaining: int}|null
+	 * @param string $dueOn The cycle's due day: its centre, a postponement included
+	 * @return array{memberId: int, day: string, fits: bool, early: bool, available: bool, limited: bool, remaining: int}|null
 	 */
-	private function dayFor(SuggestionLedger $ledger, int $memberId, int $energy, array $window): ?array {
+	private function dayFor(SuggestionLedger $ledger, int $memberId, int $energy, array $window, string $dueOn): ?array {
 		$present = array_values(array_filter($window, static fn (string $day): bool => !$ledger->isAbsent($memberId, $day)));
 		if ($present === []) {
 			return null;
 		}
 		$fitting = array_values(array_filter($present, static fn (string $day): bool => $ledger->fits($memberId, $day, $energy)));
-		$preferred = array_values(array_filter($fitting, static fn (string $day): bool => $ledger->isPreferred($memberId, $day)));
-		$day = self::roomiest($ledger, $memberId, $preferred) ?? self::roomiest($ledger, $memberId, $fitting);
+		$day = self::fittingDay($ledger, $memberId, $fitting, $dueOn);
 		$fits = $day !== null;
 		$available = array_values(array_filter($present, static fn (string $candidate): bool => $ledger->isAvailable($memberId, $candidate)));
 		if (!$fits) {
-			$day = $available !== [] ? $available[count($available) - 1] : $present[count($present) - 1];
+			$day = self::overloadDay($available !== [] ? $available : $present, $dueOn);
 		}
 		return [
 			'memberId' => $memberId,
 			'day' => $day,
 			'fits' => $fits,
+			'early' => $fits && $day <= $dueOn,
 			'available' => $available !== [],
 			'limited' => $ledger->atLimit($memberId, $day),
 			'remaining' => $ledger->remainingMinor($memberId, $day),
 		];
+	}
+
+	/**
+	 * The day a job fits best: a preferred day up to the due day, else
+	 * any day up to it, each time the one with the most remaining energy;
+	 * else a preferred buffer day, else any buffer day, each time the
+	 * earliest: past its due day the work is late already.
+	 *
+	 * @param list<string> $fitting The days the job fits, ascending
+	 */
+	private static function fittingDay(SuggestionLedger $ledger, int $memberId, array $fitting, string $dueOn): ?string {
+		$preferred = static fn (string $day): bool => $ledger->isPreferred($memberId, $day);
+		$early = array_values(array_filter($fitting, static fn (string $day): bool => $day <= $dueOn));
+		$buffer = array_values(array_filter($fitting, static fn (string $day): bool => $day > $dueOn));
+		return self::roomiest($ledger, $memberId, array_values(array_filter($early, $preferred)))
+			?? self::roomiest($ledger, $memberId, $early)
+			?? array_values(array_filter($buffer, $preferred))[0]
+			?? $buffer[0]
+			?? null;
+	}
+
+	/**
+	 * The day of a job that fits no day: the last day up to the due day,
+	 * else the first buffer day — today once the due day has passed.
+	 *
+	 * @param non-empty-list<string> $days Ascending
+	 */
+	private static function overloadDay(array $days, string $dueOn): string {
+		$early = array_values(array_filter($days, static fn (string $day): bool => $day <= $dueOn));
+		return $early !== [] ? $early[count($early) - 1] : $days[0];
 	}
 
 	/**

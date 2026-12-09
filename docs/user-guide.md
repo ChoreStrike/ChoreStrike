@@ -73,15 +73,22 @@ goal, how many days in a row you confirmed, and your Coins. Below it:
   there once, however many rounds it missed; a task on fixed days leaves the
   block when its next window opens.
 - **Suggested for today** — what ChoreStrike suggests you do today. Each task
-  names how long its window stays open (*only today*, *until Wed*).
+  names when it is due (*Due today*, *Due tomorrow*, *Due Wed*). After its due
+  day it shows its buffer in a warm colour (*Buffer until Fri*, on the last day
+  *Last day*). Tasks in their buffer come first, then those due today, then
+  those that are due later.
 - **Also possible today** — one line that opens the other tasks whose window
   is open today; Done counts them on time.
 - **Bonus** — voluntary tasks that are always there and never overdue, such as
   cooking; each counts once per person and day. While bonus days run, a line at
   the top says so.
 
-ChoreStrike suggests a day inside its window for every task: one of your
-**preferred days** first, else the day you have the most energy left. The
+ChoreStrike suggests a day for every task, up to its **due day** where it
+fits: one of your **preferred days** first, else the day you have the most
+energy left. It suggests a day in the buffer after the due day only when
+nothing before fits, and then the earliest one, a preferred day first. Work
+that fits no day is shown on its due day, or today once the due day has
+passed. The
 suggestion adapts when something is done, postponed or changed, but what it
 suggested for today stays on today's list, so the list does not jump during
 the day; a task created during the day joins when its window includes today.
@@ -109,8 +116,8 @@ the room (one button: a floor opens its rooms), who does it, the energy, how oft
 once — with its flex days, and its sub-tasks. **From template** fills it with a suggestion
 for the room; you can change everything before saving. **More** holds the description,
 instructions, priority, category and visibility. Until a task is done for the first time,
-its **First date** decides when it is first due; after that the form shows the next window,
-which follows from the last completion. A **Bonus task** is voluntary, always available and
+its **First date** decides when it is first due; after that the form shows the next due day
+with its window, which follows from the last completion. A **Bonus task** is voluntary, always available and
 never overdue. **Sleeping** rests a task, for example over the winter, until it is woken: by
 its wake date, by **Wake up** in the opened task or by completing it.
 When several rooms share a task, saving asks whether the change is for this room only or for
@@ -132,6 +139,14 @@ Every task shows the same facts on *Today* and in **Tasks**: below its
 name stand the floor and room, then its energy, how often it repeats and who
 does it. *Every 3 days ±2* means every three days, with two flex days either
 way.
+
+**Due day and buffer.** Every task has a due day: the day to be done by, and
+earlier is welcome. Its flex days reach both ways: the days before the due day
+are early days, the days after it a buffer in which the task is slowly becoming
+overdue. Work in the buffer still counts as on time, and the task list keeps
+such tasks under *In the buffer*, between the overdue ones and those due today.
+Only when the buffer is over is the task overdue. The opened task names its due
+day and its window.
 
 **Completing a task.** Press and hold **Done** (on *Today* the round check
 button) for 0.6 seconds until the ring is full (with a keyboard: hold Enter or
@@ -177,8 +192,10 @@ what is due follows from each task's rhythm and from when it was last done,
 and the suggestion spreads it over the days.
 
 The **Calendar** shows the week as a list of days, for the next 14 days with
-the suggestion: each task with its window, and next to the day how much energy
-is suggested against the energy you have that day. **My tasks** and
+the suggestion: each task with its due day and window, and next to the day how
+much energy is suggested against the energy you have that day. A task on its
+due day stands out, and one suggested in the buffer after it is marked in the
+warm colour of the buffer. **My tasks** and
 **Everyone** switch between your suggestion and the household's. A task that
 fits no day of its window is marked *does not fit*, and a day with more than
 it holds is highlighted. A full day refuses nothing; work can always be

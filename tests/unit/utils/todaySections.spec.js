@@ -29,7 +29,7 @@ const row = (id, roomTask = {}, rest = {}) => ({
 /** A row whose window is open although today's suggestion does not hold it. */
 const open = (id, rest = {}) => row(id, {}, { openWindow: true, suggestedFor: undefined, cycle: cycle(1, 2), ...rest })
 const ids = (rows) => rows.map((item) => item.roomTask.id)
-const build = (input) => buildTodaySections({ daily: [], overdue: [], isVisible: () => true, ...input })
+const build = (input) => buildTodaySections({ daily: [], overdue: [], isVisible: () => true, todayKey: dayKey(0), ...input })
 
 describe('todaySections (CS-PLAN-090 WP-B, CS-PLAN-091 WP-C)', () => {
 	describe('isSuggestedToday', () => {
@@ -77,6 +77,36 @@ describe('todaySections (CS-PLAN-090 WP-B, CS-PLAN-091 WP-C)', () => {
 			expect(ids(sections.due)).toEqual([1, 3])
 			expect(ids(sections.possible)).toEqual([2])
 			expect(sections.overdue).toEqual([])
+		})
+
+		// ADR-023 decision 2, the operator's GUI review of CS-PLAN-092 WP-A.
+		it('orders both sections by due state: the buffer, due today, ahead; the read\'s order inside a state', () => {
+			const sections = build({
+				daily: [
+					row(1, {}, { cycle: cycle(1, 2) }),
+					row(2),
+					row(3, {}, { cycle: cycle(-1, 1) }),
+					row(4, {}, { cycle: cycle(-2, 0) }),
+					row(5),
+					open(6),
+					open(7, { cycle: cycle(0, 1) }),
+					open(8, { cycle: cycle(-1, 2) }),
+				],
+			})
+
+			expect(ids(sections.due)).toEqual([3, 4, 2, 5, 1])
+			expect(ids(sections.possible)).toEqual([8, 7, 6])
+		})
+
+		it('orders what is possible across the rows the filter moved there and the open windows', () => {
+			// Row 1 is ahead and suggested to someone the filter does not show; row 2 is the viewer's own buffer work.
+			const sections = build({
+				daily: [row(1, {}, { suggestedFor: ['dad'], cycle: cycle(1, 2) }), open(2, { cycle: cycle(-1, 1) })],
+				isSuggested: (item) => item.suggestedFor.includes('mom'),
+			})
+
+			expect(sections.due).toEqual([])
+			expect(ids(sections.possible)).toEqual([2, 1])
 		})
 
 		it('keeps a completed one-time row for its undo and drops a recurring row that moved on', () => {

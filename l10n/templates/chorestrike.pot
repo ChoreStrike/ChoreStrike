@@ -110,7 +110,7 @@ msgstr ""
 msgid "A summary time is required while a summary is enabled"
 msgstr ""
 
-msgid "A task is overdue once its window has ended. It shows as one red entry until it is done; on a fixed day, until the next window opens. Missed rounds do not pile up."
+msgid "A task is overdue once its window has ended, that is after the last day of its buffer. It shows as one red entry until it is done; on a fixed day, until the next window opens. Missed rounds do not pile up."
 msgstr ""
 
 msgid "A task takes at most %1$d sub-tasks"
@@ -449,6 +449,9 @@ msgstr ""
 msgid "Budget Analysis"
 msgstr ""
 
+msgid "Buffer until {day}"
+msgstr ""
+
 msgid "By due date"
 msgstr ""
 
@@ -536,7 +539,7 @@ msgstr ""
 msgid "Choose on which days you are available for tasks"
 msgstr ""
 
-msgid "ChoreStrike suggests a day inside its window for every task: one of your preferred days first, else the day you have the most energy left. The suggestion adapts when something is done, postponed or changed; what it suggested for today stays on today's list. It is advice — you may do any task on any day."
+msgid "ChoreStrike suggests a day for every task, up to its due day where it fits: one of your preferred days first, else the day you have the most energy left. It suggests a buffer day only when nothing before fits. The suggestion adapts when something is done, postponed or changed; what it suggested for today stays on today's list. It is advice — you may do any task on any day."
 msgstr ""
 
 msgid "Clean"
@@ -914,7 +917,10 @@ msgstr ""
 msgid "Due Today"
 msgstr ""
 
-msgid "Due in {days} days"
+msgid "Due day"
+msgstr ""
+
+msgid "Due day and buffer"
 msgstr ""
 
 msgid "Due today"
@@ -926,7 +932,7 @@ msgstr ""
 msgid "Due tomorrow"
 msgstr ""
 
-msgid "Due window"
+msgid "Due {day}"
 msgstr ""
 
 msgid "Duplicate"
@@ -983,7 +989,7 @@ msgstr ""
 msgid "Each category needs a name of 1 to %1$s characters."
 msgstr ""
 
-msgid "Each chore has a due window around its planned day; work done inside it, or earlier, is on time. A window that lies entirely inside your absence is neutral, and finishing an overdue chore clears it without counting as on time. Your contribution share is separate from your Coins: Coins are what you can spend or reserve."
+msgid "Each chore has a due day with a window around it: aim for the due day, the days after it are a buffer. Work done inside the window, or earlier, is on time. A window that lies entirely inside your absence is neutral, and finishing an overdue chore clears it without counting as on time. Your contribution share is separate from your Coins: Coins are what you can spend or reserve."
 msgstr ""
 
 msgid "Each game needs a threshold from 0 to %1$s finished chores."
@@ -1100,7 +1106,7 @@ msgstr ""
 msgid "Every person — including a child — needs their own existing Nextcloud account; creating accounts and signing in belongs to Nextcloud. Wizard invites add members, and an owner sets the child role in the member settings. On a shared device everyone uses their own sign-in — there are no local child profiles."
 msgstr ""
 
-msgid "Every task has a window instead of a single due day: its planned day plus and minus its flex days. Work done inside the window, or earlier, is on time."
+msgid "Every task has a due day: the day to be done by, and earlier is welcome. The flex days after it are a buffer in which the task is slowly becoming overdue. The due day plus and minus the flex days is the task's window; work done inside it, or earlier, is on time."
 msgstr ""
 
 msgid "Every {n} days"
@@ -1223,10 +1229,10 @@ msgstr ""
 msgid "First day"
 msgstr ""
 
-msgid "First window: {from}"
+msgid "First due day: {due}"
 msgstr ""
 
-msgid "First window: {from} – {to}"
+msgid "First due day: {due} · window {from} – {to}"
 msgstr ""
 
 msgid "Fixed day"
@@ -1439,6 +1445,9 @@ msgstr ""
 msgid "I attest that this reward was never delivered."
 msgstr ""
 
+msgid "In the buffer · {count}"
+msgstr ""
+
 msgid "Insights"
 msgstr ""
 
@@ -1545,6 +1554,9 @@ msgid "Kitchen"
 msgstr ""
 
 msgid "Last cleaned: {date}"
+msgstr ""
+
+msgid "Last day"
 msgstr ""
 
 msgid "Last done"
@@ -1802,10 +1814,10 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-msgid "Next window: {from}"
+msgid "Next due day: {due}"
 msgstr ""
 
-msgid "Next window: {from} – {to}"
+msgid "Next due day: {due} · window {from} – {to}"
 msgstr ""
 
 msgid "No Members Found"
@@ -2939,9 +2951,6 @@ msgstr ""
 msgid "The first date only changes until the task is done for the first time"
 msgstr ""
 
-msgid "The first window is around this day until the task is done for the first time."
-msgstr ""
-
 msgid "The game could not be loaded."
 msgstr ""
 
@@ -3084,6 +3093,9 @@ msgid "The supplied settlement reference does not match this request"
 msgstr ""
 
 msgid "The task changed since it was displayed. Reload and try again."
+msgstr ""
+
+msgid "The task is first due on this day, until it is done for the first time."
 msgstr ""
 
 msgid "The thresholds could not be saved. Please try again."
@@ -3248,7 +3260,7 @@ msgstr ""
 msgid "Title (required)"
 msgstr ""
 
-msgid "To move the next window, change the date of the latest entry in the history."
+msgid "To move the next due day, change the date of the latest entry in the history."
 msgstr ""
 
 msgid "Today"
@@ -3674,6 +3686,9 @@ msgstr ""
 msgid "done"
 msgstr ""
 
+msgid "due {day} · {from}–{to}"
+msgstr ""
+
 msgid "e.g. 12.50"
 msgstr ""
 
@@ -3717,9 +3732,6 @@ msgid "of the month (a shorter month uses its last day)"
 msgstr ""
 
 msgid "on day"
-msgstr ""
-
-msgid "only today"
 msgstr ""
 
 msgid "only {day}"
@@ -3804,9 +3816,6 @@ msgid "today pending"
 msgstr ""
 
 msgid "total energy/week"
-msgstr ""
-
-msgid "until {day}"
 msgstr ""
 
 msgid "week"

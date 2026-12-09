@@ -326,6 +326,7 @@ export default {
 				isVisible,
 				isSuggested,
 				held,
+				todayKey: this.todayKey,
 			})
 		},
 

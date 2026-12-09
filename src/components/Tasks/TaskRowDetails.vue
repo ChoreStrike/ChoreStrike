@@ -8,6 +8,10 @@
 		<dl class="facts">
 			<dt>{{ t('chorestrike', 'Rhythm') }}</dt>
 			<dd>{{ rhythm }}</dd>
+			<dt>{{ t('chorestrike', 'Due day') }}</dt>
+			<dd data-testid="task-row-due-day">
+				{{ dueDay }}
+			</dd>
 			<dt>{{ t('chorestrike', 'Window') }}</dt>
 			<dd data-testid="task-row-window">
 				{{ windowLabel }}
@@ -95,6 +99,9 @@ const lastDone = computed(() => (props.roomTask.lastCompleted
 const assigned = computed(() => (props.assignees.length > 0 ? memberNames(props.assignees, userStore.houseUsers) : t('chorestrike', 'Unassigned')))
 // Household text: the template renders it as plain escaped text.
 const text = computed(() => [props.task.description, props.task.instructions].filter(Boolean).join('\n\n'))
+
+/** The due day of the current cycle, the target inside its window (ADR-023). */
+const dueDay = computed(() => (props.cycle?.centreOn ? formatDayKey(props.cycle.centreOn) : '—'))
 
 const windowLabel = computed(() => {
 	if (props.cycle?.state === 'asleep') {

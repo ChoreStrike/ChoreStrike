@@ -44,7 +44,7 @@
 				<li v-for="entry in day.entries"
 					:key="entry.key"
 					class="entry"
-					:class="{ overload: entry.overload }"
+					:class="{ overload: entry.overload, 'due-day': entry.onDueDay, buffer: entry.inBuffer }"
 					data-testid="calendar-agenda-entry">
 					<span class="entry-name">
 						{{ entry.name }}
@@ -52,7 +52,7 @@
 					</span>
 					<span class="entry-energy"><Icon name="Zap" :size="14" /> {{ entry.energy }}</span>
 					<span class="entry-note">
-						{{ entry.overload ? t('chorestrike', 'does not fit') : windowRangeLabel(entry.windowStartOn, entry.windowEndOn) }}
+						{{ entry.overload ? t('chorestrike', 'does not fit') : windowRangeLabel(entry.windowStartOn, entry.windowEndOn, entry.dueOn) }}
 					</span>
 				</li>
 				<li v-for="entry in day.completed"
@@ -83,7 +83,9 @@ import { windowRangeLabel } from '../../utils/windowLabels.js'
 
 /**
  * The week of the calendar as a list of days (CS-PLAN-091 WP-C, ADR-022):
- * what the live suggestion places on each day with the window it lies in,
+ * what the live suggestion places on each day with its due day and the
+ * window around it (an entry on its due day or in the buffer after it is
+ * marked, ADR-023),
  * the viewer's placed energy against the day's energy, the overdue work on
  * today and what was done. Presentation only; {@link buildAgendaDays}
  * prepares the days.
@@ -265,8 +267,15 @@ function loadLabel(load) {
 	font-weight: 600;
 }
 
-.entry.overload .entry-note {
+.entry.overload .entry-note,
+.entry.due-day .entry-note {
 	color: var(--color-main-text);
+	font-weight: 600;
+}
+
+/* Placed in the buffer after its due day: the warm accent of the rows of Today. */
+.entry.buffer:not(.overload) .entry-note {
+	color: var(--color-warning-text);
 	font-weight: 600;
 }
 

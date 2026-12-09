@@ -92,7 +92,7 @@ describe('TaskWindowNote (D-091-19)', () => {
 	it('takes the first date of a new task and shows its first window, from tomorrow without one', async () => {
 		const wrapper = mountNote()
 		expect(wrapper.text()).toContain('Leave empty to start tomorrow')
-		expect(window(wrapper).text()).toContain(`First window: ${formatDayKey('2026-11-18')} – ${formatDayKey('2026-11-20')}`)
+		expect(window(wrapper).text()).toContain(`First due day: ${formatDayKey('2026-11-19')} · window ${formatDayKey('2026-11-18')} – ${formatDayKey('2026-11-20')}`)
 		// Only the window itself is announced, not the explanation under it.
 		expect(window(wrapper).get('strong').attributes('role')).toBe('status')
 		expect(window(wrapper).attributes('role')).toBeUndefined()
@@ -101,36 +101,36 @@ describe('TaskWindowNote (D-091-19)', () => {
 		expect(wrapper.emitted('update:firstDate')).toEqual([['2026-12-01']])
 
 		await wrapper.setProps({ firstDate: '2026-12-01', rhythm: { ...rhythm, flexDays: 0 } })
-		expect(window(wrapper).text()).toContain(`First window: ${formatDayKey('2026-12-01')}`)
+		expect(window(wrapper).text()).toContain(`First due day: ${formatDayKey('2026-12-01')}`)
 		expect(window(wrapper).text()).not.toContain('–')
 	})
 
 	it('shows the next window of a task not yet done, whose first date still moves it', async () => {
-		const roomTask = { id: 11, anchorOn: '2026-11-21', cycle: { state: 'upcoming', windowStartOn: '2026-11-21', windowEndOn: '2026-11-23' } }
+		const roomTask = { id: 11, anchorOn: '2026-11-21', cycle: { state: 'upcoming', centreOn: '2026-11-22', windowStartOn: '2026-11-21', windowEndOn: '2026-11-23' } }
 		const wrapper = mountNote({ roomTask, firstDate: '2026-11-21', storedRhythm: rhythm })
 
 		expect(wrapper.get('[data-testid="task-next-due-input"]').element.value).toBe('2026-11-21')
-		expect(wrapper.text()).toContain('The first window is around this day until the task is done for the first time.')
-		// The saved window, a postponement included.
-		expect(window(wrapper).text()).toContain(`Next window: ${formatDayKey('2026-11-21')} – ${formatDayKey('2026-11-23')}`)
+		expect(wrapper.text()).toContain('The task is first due on this day, until it is done for the first time.')
+		// The saved due day and its window, a postponement included.
+		expect(window(wrapper).text()).toContain(`Next due day: ${formatDayKey('2026-11-22')} · window ${formatDayKey('2026-11-21')} – ${formatDayKey('2026-11-23')}`)
 
 		// An edited first date shows the window it will give.
 		await wrapper.setProps({ firstDate: '2026-11-25' })
-		expect(window(wrapper).text()).toContain(`First window: ${formatDayKey('2026-11-24')} – ${formatDayKey('2026-11-26')}`)
+		expect(window(wrapper).text()).toContain(`First due day: ${formatDayKey('2026-11-25')} · window ${formatDayKey('2026-11-24')} – ${formatDayKey('2026-11-26')}`)
 
 		// So does edited flex.
 		await wrapper.setProps({ firstDate: '2026-11-21', rhythm: { ...rhythm, flexDays: 0 } })
-		expect(window(wrapper).text()).toContain(`First window: ${formatDayKey('2026-11-21')}`)
+		expect(window(wrapper).text()).toContain(`First due day: ${formatDayKey('2026-11-21')}`)
 		expect(window(wrapper).text()).not.toContain('–')
 	})
 
 	it('names the last completion of a done task instead of a first date', () => {
-		const roomTask = { id: 11, lastCompleted: '2026-11-15T09:00:00Z', cycle: { state: 'upcoming', windowStartOn: '2026-11-22', windowEndOn: '2026-11-22' } }
+		const roomTask = { id: 11, lastCompleted: '2026-11-15T09:00:00Z', cycle: { state: 'upcoming', centreOn: '2026-11-22', windowStartOn: '2026-11-22', windowEndOn: '2026-11-22' } }
 		const wrapper = mountNote({ roomTask, locked: true })
 
 		expect(wrapper.find('[data-testid="task-next-due-input"]').exists()).toBe(false)
 		expect(wrapper.get('[data-testid="task-last-done"]').text()).toContain(`Last done: ${formatDayKey('2026-11-15')}`)
-		expect(window(wrapper).text()).toContain(`Next window: ${formatDayKey('2026-11-22')}`)
+		expect(window(wrapper).text()).toContain(`Next due day: ${formatDayKey('2026-11-22')}`)
 	})
 
 	it('says that a sleeping task sleeps', () => {

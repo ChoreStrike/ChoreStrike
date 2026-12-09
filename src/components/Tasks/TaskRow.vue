@@ -40,7 +40,10 @@
 					<span v-if="overdueDays > 0" class="overdue-badge" data-testid="today-overdue-days">
 						{{ daysLabel(overdueDays) }}
 					</span>
-					<span v-if="windowLabel" class="window-badge" :data-testid="`today-window-${id}`">
+					<span v-if="windowLabel"
+						class="window-badge"
+						:class="dueState"
+						:data-testid="`today-window-${id}`">
 						{{ windowLabel }}
 					</span>
 				</span>
@@ -51,8 +54,8 @@
 				<p v-if="plannedLabel" class="task-planned" data-testid="catchup-planned">
 					{{ plannedLabel }}
 				</p>
-				<p v-if="variant === 'list'" class="task-due" :class="dueClass(dueRoomTask, houseStore.timezone)">
-					{{ dueText(dueRoomTask, houseStore.timezone) }}
+				<p v-if="variant === 'list'" class="task-due" :class="listDueClass">
+					{{ listDueText }}
 				</p>
 			</div>
 
@@ -106,7 +109,7 @@ import { useRoomTasksStore } from '../../store/roomTasks.js'
 import { useUserStore } from '../../store/user.js'
 import { daysBetweenKeys, formatDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
 import { assignmentLabel, cycleOf, daysLabel, dueClass, dueText, locationLabel, recurrenceLabel, taskEnergy } from '../../utils/taskDisplay.js'
-import { windowEndLabel } from '../../utils/windowLabels.js'
+import { dueDayLabel, dueDayState } from '../../utils/windowLabels.js'
 
 /**
  * The one task row (CS-PLAN-091 WP-B6, FEAT-UX-040): the same row on
@@ -146,7 +149,10 @@ const justCompleted = computed(() => roomTasksStore.wasJustCompleted(id.value))
 const done = computed(() => !roomTask.value.isActive || justCompleted.value)
 // The list marks the row as its due text reads it: the cycle, else the stored status.
 const dueRoomTask = computed(() => ({ ...roomTask.value, cycle: cycle.value }))
-const overdueRow = computed(() => props.variant === 'overdue' || (props.variant === 'list' && dueClass(dueRoomTask.value, houseStore.timezone) === 'overdue'))
+const listDueClass = computed(() => (props.variant === 'list' ? dueClass(dueRoomTask.value, houseStore.timezone) : ''))
+const listDueText = computed(() => (props.variant === 'list' ? dueText(dueRoomTask.value, houseStore.timezone) : ''))
+const overdueRow = computed(() => props.variant === 'overdue' || listDueClass.value === 'overdue')
+const todayKey = computed(() => todayKeyInZone(houseStore.timezone))
 /** The form edits the room task with what the row knows of it. */
 const formItem = computed(() => ({ task: task.value, roomTask: { ...roomTask.value, assignees: assignees.value, cycle: cycle.value } }))
 
@@ -172,9 +178,14 @@ const plannedLabel = computed(() => {
 		: t('chorestrike', 'planned {date}', { date })
 })
 
-/** How long the window of open work on Today stays open: the suggestion is a day inside it. */
-const windowLabel = computed(() => (['due', 'possible'].includes(props.variant) && !done.value
-	? windowEndLabel(cycle.value?.windowEndOn, todayKeyInZone(houseStore.timezone))
+/** Where today lies against the due day of open work on Today (ADR-023 decision 2); '' for any other row. */
+const dueState = computed(() => (['due', 'possible'].includes(props.variant) && !done.value
+	? dueDayState(cycle.value?.centreOn, cycle.value?.windowEndOn, todayKey.value)
+	: ''))
+
+/** When open work on Today is due, and in the buffer how long that lasts. */
+const windowLabel = computed(() => (dueState.value
+	? dueDayLabel(cycle.value.centreOn, cycle.value.windowEndOn, todayKey.value)
 	: ''))
 
 /** Whole house-local days since the window ended; 0 on the same day. */
@@ -182,7 +193,7 @@ const overdueDays = computed(() => {
 	if (props.variant !== 'overdue' || !cycle.value?.windowEndOn) {
 		return 0
 	}
-	return daysBetweenKeys(cycle.value.windowEndOn, todayKeyInZone(houseStore.timezone)) ?? 0
+	return daysBetweenKeys(cycle.value.windowEndOn, todayKey.value) ?? 0
 })
 
 function completeAs(split) {
@@ -207,7 +218,7 @@ function completeAs(split) {
 	padding: 0.5rem 0.75rem;
 }
 
-/* How long the window stays open: quiet, next to the name. */
+/* When the work is due: quiet ahead of the due day, next to the name. */
 .window-badge {
 	flex: none;
 	margin-inline-start: auto;
@@ -218,6 +229,19 @@ function completeAs(split) {
 	font-size: 0.75rem;
 	font-weight: 600;
 	white-space: nowrap;
+}
+
+/* The due day is the target (ADR-023): emphasised on it. */
+.window-badge.today {
+	background: var(--color-primary-element);
+	color: var(--color-primary-element-text);
+}
+
+/* The buffer after it: a warm accent, never the red of a window that ended. */
+.window-badge.buffer {
+	border: 1px solid var(--color-warning-text);
+	background: var(--color-main-background);
+	color: var(--color-warning-text);
 }
 
 .task-row-group.open {
@@ -258,8 +282,10 @@ function completeAs(split) {
 
 .task-title {
 	display: flex;
+	/* A long badge moves below the name instead of squeezing it. */
+	flex-wrap: wrap;
 	align-items: baseline;
-	gap: 0.5rem;
+	gap: 0.1rem 0.5rem;
 }
 
 .task-name {
@@ -293,6 +319,14 @@ function completeAs(split) {
 
 .task-due.overdue {
 	color: var(--color-error-text);
+}
+
+.task-due.buffer {
+	color: var(--color-warning-text);
+}
+
+.task-due.today {
+	font-weight: 600;
 }
 
 .expand-toggle {

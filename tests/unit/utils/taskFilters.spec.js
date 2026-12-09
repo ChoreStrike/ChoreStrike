@@ -187,7 +187,7 @@ describe('taskFilters', () => {
 				row(2, due(0)),
 				row(3, { isActive: false, cycle: null }),
 				row(4),
-				// Planned yesterday, the flex window still open: due, not missed.
+				// Due yesterday, the window still open: in the buffer, which is still due (ADR-023).
 				row(5, due(-1, 1)),
 			]
 

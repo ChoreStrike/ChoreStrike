@@ -43,7 +43,7 @@ jest.mock('../../../src/components/Tasks/TaskHistory.vue', () => ({
 
 const roomTask = (over = {}) => ({ id: 11, taskId: 1, roomId: 1, isActive: true, lastCompleted: null, ...over })
 const task = (over = {}) => ({ id: 1, name: 'Do the dishes', frequencyType: 'daily', frequencyValue: 3, flexDays: 2, ...over })
-const open = { cycleKey: 'c9', expectedVersion: 2, state: 'open', windowStartOn: '2026-11-18', windowEndOn: '2026-11-20' }
+const open = { cycleKey: 'c9', expectedVersion: 2, state: 'open', centreOn: '2026-11-19', windowStartOn: '2026-11-18', windowEndOn: '2026-11-20' }
 
 /**
  * The opened part of the one task row (CS-PLAN-091 WP-B6, FEAT-UX-050):
@@ -80,10 +80,12 @@ describe('TaskRowDetails', () => {
 	}
 
 	describe('facts', () => {
-		it('shows rhythm, window, last done and the assigned people', async () => {
+		it('shows rhythm, due day, window, last done and the assigned people', async () => {
 			const wrapper = await mountDetails({ roomTask: roomTask({ lastCompleted: '2026-11-15T09:00:00Z' }) })
 
 			expect(fact(wrapper, 'Rhythm')).toBe('Every 3 days ±2')
+			// The due day is the target inside the window (ADR-023).
+			expect(wrapper.get('[data-testid="task-row-due-day"]').text()).toMatch(/19/)
 			expect(wrapper.get('[data-testid="task-row-window"]').text()).toMatch(/18.* – .*20/)
 			expect(fact(wrapper, 'Last done')).toMatch(/15/)
 			expect(fact(wrapper, 'Assigned')).toBe('Parent')
@@ -92,6 +94,7 @@ describe('TaskRowDetails', () => {
 		it('says what is not there yet', async () => {
 			const wrapper = await mountDetails({ cycle: null, assignees: [] })
 
+			expect(wrapper.get('[data-testid="task-row-due-day"]').text()).toBe('—')
 			expect(wrapper.get('[data-testid="task-row-window"]').text()).toBe('—')
 			expect(fact(wrapper, 'Last done')).toBe('Not done yet')
 			expect(fact(wrapper, 'Assigned')).toBe('Unassigned')

@@ -10,7 +10,9 @@
  * axe measures text only, every view also runs the non-text probe (WCAG
  * 1.4.11, BUG-UX-006): icons, bar tracks and bar fills need 3:1. Every
  * colour scheme (CS-PLAN-090 WP-K, D-090-67) is measured on two views per
- * theme; the full view set runs on *Standard*.
+ * theme; the full view set runs on *Standard*. The measured member gets a
+ * row in every due state first (CS-PLAN-092 WP-A, ADR-023), so the
+ * emphasised due day and the warm buffer accent are measured too.
  *
  * Requires: Docker test environment with the `family` database profile.
  */
@@ -22,6 +24,7 @@ import { setArcadeGate } from './fixtures/arcade-gate.ts'
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { COLOR_SCHEMES, setColorScheme } from './fixtures/color-scheme.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
+import { houseDateOffset } from './fixtures/house-clock.js'
 import { nonTextContrastViolations } from './fixtures/non-text-contrast.ts'
 import { useTheme } from './fixtures/theme.ts'
 
@@ -34,6 +37,50 @@ async function firstRoomId(page: Page): Promise<number> {
 	const rooms = ((await response.json()).data as Array<{ rooms: Array<{ id: number }> }>).flatMap((floor) => floor.rooms)
 	expect(rooms.length, 'the family seed provides rooms').toBeGreaterThan(0)
 	return rooms[0].id
+}
+
+/**
+ * Give the measured member work that is due today, on the last day of its
+ * buffer and inside its buffer: Today, the task list and the calendar then
+ * show the due-day states.
+ * @param page - Page of the measured member.
+ * @param ids - Receives the room task id of every probe as it is created, for {@link removeDueStateProbes}.
+ */
+async function createDueStateProbes(page: Page, ids: number[]): Promise<void> {
+	const roomId = await firstRoomId(page)
+	for (const [name, firstOffset, flexDays] of [['Contrast due today', 0, 1], ['Contrast last day', -2, 2], ['Contrast buffer', -1, 3]] as const) {
+		const created = await page.request.post('/apps/chorestrike/api/v1/room-tasks', {
+			data: {
+				roomId,
+				assigneeUserIds: [USER],
+				firstDate: houseDateOffset(firstOffset, 'UTC'),
+				task: { name, description: '', priority: 2, energyCost: 1, frequencyType: 'weekly', frequencyValue: 1, flexDays },
+			},
+			headers: { Accept: 'application/json' },
+		})
+		expect(created.status(), await created.text()).toBe(200)
+		ids.push((await created.json()).data.roomTask.id as number)
+	}
+}
+
+/**
+ * Remove the probes of a test, whatever its outcome. The pool shares one
+ * database and the task list shows 20 rows a page, so rows left behind push
+ * those of other specs off the first page. Never throws: it runs in a
+ * `finally`, where a throw would hide the test's own failure.
+ * @param page - Page of the member who created them.
+ * @param ids - Room task ids of {@link createDueStateProbes}.
+ * @return The ids that could not be removed.
+ */
+async function removeDueStateProbes(page: Page, ids: number[]): Promise<number[]> {
+	const left: number[] = []
+	for (const id of ids) {
+		const status = await page.request.delete(`/apps/chorestrike/api/v1/room-tasks/${id}`).then((removed) => removed.status(), () => 0)
+		if (status !== 200) {
+			left.push(id)
+		}
+	}
+	return left
 }
 
 /**
@@ -74,7 +121,7 @@ function contrastProbe(page: Page) {
 // Two views with the most accent: buttons, the active navigation entry, the
 // swatches and the status line.
 const SCHEME_VIEWS = [
-	{ name: 'Today', path: '#/today', ready: 'today-view' },
+	{ name: 'Today', path: '#/today', ready: 'today-view', accent: '.window-badge.buffer' },
 	{ name: 'Settings', path: '#/settings?category=appearance', ready: 'appearance-settings' },
 ]
 
@@ -87,16 +134,19 @@ test.describe('Color contrast (light/dark Nextcloud themes)', () => {
 		test(`main views have no color-contrast violations in the ${theme} theme`, async ({ browser }) => {
 			test.setTimeout(240000)
 			const { context, page } = await createUserContext(browser, USER)
+			const probes: number[] = []
 			try {
 				await useTheme(page, theme)
-				const views = [
-					{ name: 'Today', path: '#/today', ready: 'today-view' },
-					{ name: 'Tasks', path: '#/tasks', ready: 'task-manager-view' },
+				await createDueStateProbes(page, probes)
+				// `accent`: what the view must show of the due-day states before it is measured.
+				const views: Array<{ name: string, path: string, ready: string, accent?: string }> = [
+					{ name: 'Today', path: '#/today', ready: 'today-view', accent: '.window-badge.buffer' },
+					{ name: 'Tasks', path: '#/tasks', ready: 'task-manager-view', accent: '.task-due.buffer' },
 					{ name: 'Tasks by room', path: `#/tasks?group=room&room=${await firstRoomId(page)}`, ready: 'room-task-list' },
 					{ name: 'Insights', path: '#/insights', ready: 'ranking-panel' },
 					// CS-PLAN-091 WP-C: the week with the suggestion (today's highlight, the load, the
 					// badges) and the planning settings with the preferred-day stars; the weekly plan's page is gone.
-					{ name: 'Calendar', path: '#/calendar', ready: 'calendar-agenda' },
+					{ name: 'Calendar', path: '#/calendar', ready: 'calendar-agenda', accent: '.entry.buffer' },
 					{ name: 'Planning', path: '#/settings?category=planning', ready: 'energy-budget-settings' },
 					{ name: 'Settings', path: '#/settings?category=notifications', ready: 'notification-preferences' },
 				]
@@ -105,6 +155,9 @@ test.describe('Color contrast (light/dark Nextcloud themes)', () => {
 					await openView(view.path)
 					await expect(page.locator('body')).toHaveAttribute(`data-theme-${theme}`, '')
 					await expect(page.getByTestId(view.ready)).toBeVisible({ timeout: 20000 })
+					if (view.accent) {
+						await expect(page.locator(view.accent).first()).toBeVisible({ timeout: 20000 })
+					}
 					await collect(view.name)
 				}
 				// CS-PLAN-086: the arcade catalog and an open game on its start overlay
@@ -118,6 +171,7 @@ test.describe('Color contrast (light/dark Nextcloud themes)', () => {
 				await collect('Arcade game')
 				expect(violations, violations.join('\n')).toEqual([])
 			} finally {
+				expect.soft(await removeDueStateProbes(page, probes), 'the due-state probes are removed').toEqual([])
 				await useTheme(page, 'default').catch(() => {})
 				await context.close()
 			}
@@ -126,8 +180,10 @@ test.describe('Color contrast (light/dark Nextcloud themes)', () => {
 		test(`every colour scheme keeps contrast on Today and in Settings in the ${theme} theme`, async ({ browser }) => {
 			test.setTimeout(300000)
 			const { context, page } = await createUserContext(browser, USER)
+			const probes: number[] = []
 			try {
 				await useTheme(page, theme)
+				await createDueStateProbes(page, probes)
 				const { violations, openView, collect } = contrastProbe(page)
 				for (const scheme of COLOR_SCHEMES) {
 					await setColorScheme(page, scheme)
@@ -136,11 +192,15 @@ test.describe('Color contrast (light/dark Nextcloud themes)', () => {
 						await expect(page.locator('body')).toHaveAttribute(`data-theme-${theme}`, '')
 						await expect(page.locator('body')).toHaveAttribute('data-cs-scheme', scheme)
 						await expect(page.getByTestId(view.ready)).toBeVisible({ timeout: 20000 })
+						if ('accent' in view) {
+							await expect(page.locator(view.accent).first()).toBeVisible({ timeout: 20000 })
+						}
 						await collect(`${scheme} ${view.name}`)
 					}
 				}
 				expect(violations, violations.join('\n')).toEqual([])
 			} finally {
+				expect.soft(await removeDueStateProbes(page, probes), 'the due-state probes are removed').toEqual([])
 				await setColorScheme(page, 'standard').catch(() => {})
 				await useTheme(page, 'default').catch(() => {})
 				await context.close()

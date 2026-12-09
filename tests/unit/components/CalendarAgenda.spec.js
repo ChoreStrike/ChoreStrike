@@ -29,6 +29,7 @@ const entry = (over = {}) => ({
 	energy: 2,
 	windowStartOn: '2026-11-25',
 	windowEndOn: '2026-11-27',
+	dueOn: '2026-11-26',
 	overload: false,
 	userIds: ['mom'],
 	...over,
@@ -49,14 +50,25 @@ describe('CalendarAgenda (CS-PLAN-091 WP-C)', () => {
 		expect(sections[1].get('.today-badge').text()).toBe('Today')
 	})
 
-	it('shows an entry with its energy and the days of its window', () => {
-		const wrapper = mountAgenda([day({ entries: [entry(), entry({ key: 's-2', name: 'Bins', windowEndOn: '2026-11-25' })] })])
+	it('shows an entry with its energy, its due day and the days of its window', () => {
+		const wrapper = mountAgenda([day({ entries: [entry(), entry({ key: 's-2', name: 'Bins', windowEndOn: '2026-11-25', dueOn: '2026-11-25' })] })])
 
 		const rows = wrapper.findAll('[data-testid="calendar-agenda-entry"]')
 		expect(rows[0].text()).toContain('Vacuum')
 		expect(rows[0].get('.entry-energy').text()).toContain('2')
-		expect(rows[0].get('.entry-note').text()).toMatch(/^\S+–\S+$/)
+		expect(rows[0].get('.entry-note').text()).toMatch(/^due \S+ · \S+–\S+$/)
 		expect(rows[1].get('.entry-note').text()).toMatch(/^only \S+$/)
+	})
+
+	// CS-PLAN-092 WP-A (ADR-023): the due day is the target, the days after it a buffer.
+	it('marks an entry on its due day and one placed in the buffer after it, and no entry before it', () => {
+		// `buildAgendaDays` says where an entry stands against its due day.
+		const classes = (marks) => mountAgenda([day({ entries: [entry(marks)] })])
+			.get('[data-testid="calendar-agenda-entry"]').classes()
+
+		expect(classes({})).toEqual(['entry'])
+		expect(classes({ onDueDay: true })).toEqual(['entry', 'due-day'])
+		expect(classes({ inBuffer: true })).toEqual(['entry', 'buffer'])
 	})
 
 	it('names the other people of an entry, never the viewer alone', () => {

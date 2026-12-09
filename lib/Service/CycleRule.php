@@ -45,6 +45,11 @@ final class CycleRule {
 	) {
 	}
 
+	/** The same rule without its last day: the days it would yield if it went on. */
+	public function withoutEnd(): self {
+		return new self($this->fixed, $this->once, $this->bonus, $this->unit, $this->interval, $this->weekdays, $this->monthDay, $this->flexDays, $this->activeFrom, null);
+	}
+
 	/** The rule of a definition as it stands now; active bounds are calendar days. */
 	public static function fromTask(Task $task): self {
 		$type = (string)$task->getFrequencyType();

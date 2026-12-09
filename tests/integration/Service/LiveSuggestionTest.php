@@ -219,11 +219,26 @@ class LiveSuggestionTest extends IntegrationTestCase {
 		self::assertSame([$first => $this->day(0), $second => $this->day(1), $later => $this->day(5)], $this->daysOf());
 	}
 
-	public function testView_PreferredDay_IsFilledFirst(): void {
+	public function testView_PreferredDay_IsFilledFirstUpToTheDueDay(): void {
+		$week = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+		$this->setPreferences(self::OWNER, [
+			'preferredWeekdays' => [$this->weekdayOf(1), $this->weekdayOf(3)],
+			// The preferred day in the buffer is the roomier one: only the due-day bound keeps the work off it.
+			'energyBudget' => [$this->weekdayOf(3) => 12] + array_fill_keys($week, 6),
+		]);
+		$roomTaskId = $this->task('Windows', [self::OWNER], 2, 2);
+
+		// Due in two days, window from today to day 4: the preferred day before the due day, not the one in the buffer.
+		self::assertSame([$roomTaskId => $this->day(1)], $this->daysOf());
+	}
+
+	// CS-PLAN-092 WP-A (ADR-023 decision 3): the due day is the target of the suggestion.
+	public function testView_DueDay_IsTheBoundBeforeAPreferredBufferDay(): void {
 		$this->setPreferences(self::OWNER, ['preferredWeekdays' => [$this->weekdayOf(2)]]);
 		$roomTaskId = $this->task('Windows', [self::OWNER], 1, 2);
 
-		self::assertSame([$roomTaskId => $this->day(2)], $this->daysOf());
+		// Due tomorrow, window until day 3: today and tomorrow come before the preferred day in the buffer.
+		self::assertSame([$roomTaskId => $this->day(0)], $this->daysOf());
 	}
 
 	public function testView_UnavailableWeekdayAndAbsence_GetNothingSuggested(): void {

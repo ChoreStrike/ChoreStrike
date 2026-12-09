@@ -55,6 +55,8 @@ class TodayRowsTest extends TestCase {
 	private array $assignees = [];
 	/** @var array<int, string> Room tasks without an open window today: `late` or `none`. */
 	private array $closed = [];
+	/** @var array<int, int> Room tasks whose due day is not today: its distance from today in days, -1 or 1. */
+	private array $dueIn = [];
 	/** @var array<int, array{cycleKey: string, userIds: list<string>, overload: bool}> Today's suggestion by room task. */
 	private array $suggested = [];
 	/** @var array<int, HouseUser> The members the suggestion read. */
@@ -67,7 +69,7 @@ class TodayRowsTest extends TestCase {
 	private array $planned = [];
 
 	protected function setUp(): void {
-		$this->roomTasks = $this->tasks = $this->assignees = $this->closed = $this->suggested = $this->members = $this->planned = [];
+		$this->roomTasks = $this->tasks = $this->assignees = $this->closed = $this->dueIn = $this->suggested = $this->members = $this->planned = [];
 		$this->roomMapper = $this->createMock(RoomMapper::class);
 		$this->checklistItemMapper = $this->createMock(\OCA\ChoreStrike\Db\TaskChecklistItemMapper::class);
 
@@ -131,7 +133,7 @@ class TodayRowsTest extends TestCase {
 			$cycle = match ($this->closed[$id] ?? null) {
 				'late' => new CurrentCycle('d2026-03-04', '2026-03-04', '2026-03-04', '2026-03-04'),
 				'none' => null,
-				default => new CurrentCycle(self::key(), self::DATE, '2026-03-06', '2026-03-08'),
+				default => self::cycleDueIn($this->dueIn[$id] ?? 0),
 			};
 			if ($cycle !== null) {
 				$jobs[$id] = new SuggestionJob($id, 1, [], false, false, $cycle);
@@ -150,6 +152,12 @@ class TodayRowsTest extends TestCase {
 			);
 		}, $this->members));
 		return new SuggestionContext(1, new \DateTimeZone('UTC'), self::DATE, $this->members, $plannerMembers, [], [self::VIEWER_ID => 250], $this->roomTasks, $this->tasks, $this->assignees, $jobs);
+	}
+
+	/** Today's cycle with a flex day on either side of its due day, which lies the given days from today. */
+	private static function cycleDueIn(int $days): CurrentCycle {
+		$day = static fn (int $offset): string => (new \DateTimeImmutable(self::DATE))->modify(sprintf('%+d days', $days + $offset))->format('Y-m-d');
+		return new CurrentCycle(self::key(), $day(0), $day(-1), $day(1));
 	}
 
 	/**
@@ -224,6 +232,34 @@ class TodayRowsTest extends TestCase {
 		$this->assertTrue($result[1]['overload']);
 		$this->assertTrue($result[2]['openWindow']);
 		$this->assertArrayNotHasKey('suggestedFor', $result[2]);
+	}
+
+	/**
+	 * ADR-023 decision 2 (operator's GUI review of CS-PLAN-092 WP-A): a
+	 * child's limit keeps the work in its buffer before the work due today
+	 * and the work ahead, after the rule that fitting work comes before
+	 * overload. The read itself is not reordered: *Today* orders its rows.
+	 */
+	public function testDaily_ChildLimit_KeepsFittingWorkThenTheBufferFirst(): void {
+		$this->wireHouse(4, [1 => ['teen'], 2 => ['teen'], 3 => ['teen'], 4 => ['teen']]);
+		$this->dueIn = [1 => 1, 3 => -1, 4 => -1];
+		$this->suggest([1 => ['teen'], 2 => ['teen'], 3 => ['teen'], 4 => ['teen']], [4]);
+		$viewer = $this->viewer('teen', 'child');
+		$this->planned[self::VIEWER_ID] = ['limit' => 2];
+
+		$result = $this->rows($viewer);
+
+		// 3 is in its buffer, 2 due today; 1 is ahead and 4, though in its buffer, fits no day.
+		$this->assertSame([3, 2, 1, 4], self::ids($result));
+		$this->assertSame([3, 2], self::ids(array_filter($result, static fn (array $item): bool => isset($item['suggestedFor']))));
+	}
+
+	public function testDaily_Adult_TheReadKeepsItsOrderWhateverTheDueState(): void {
+		$this->wireHouse(3);
+		$this->dueIn = [1 => 1, 3 => -1];
+		$this->suggest([1 => ['mom'], 2 => ['mom'], 3 => ['mom']]);
+
+		$this->assertSame([1, 2, 3], self::ids($this->rows($this->viewer('mom', 'owner'))));
 	}
 
 	public function testDaily_EntryOfAnotherCycle_IsNoSuggestionForTheRow(): void {

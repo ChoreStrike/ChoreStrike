@@ -83,6 +83,23 @@ describe('calendarAgenda (CS-PLAN-091 WP-C)', () => {
 		])
 	})
 
+	it('names the due day of an entry: the middle of its window (ADR-023)', () => {
+		expect(byDay(build())['2026-11-25'].entries[1]).toMatchObject({ windowStartOn: '2026-11-25', windowEndOn: '2026-11-27', dueOn: '2026-11-26' })
+	})
+
+	it('says whether an entry stands on its due day or in the buffer after it (ADR-023)', () => {
+		const days = byDay(build({
+			suggestion: suggestion({
+				days: { '2026-11-25': [entry(1, ['mom'])], '2026-11-26': [entry(4, ['mom'])], '2026-11-27': [entry(5, ['mom'])] },
+			}),
+		}))
+		const marks = (day) => [days[day].entries[0].onDueDay, days[day].entries[0].inBuffer]
+
+		expect(marks('2026-11-25')).toEqual([false, false])
+		expect(marks('2026-11-26')).toEqual([true, false])
+		expect(marks('2026-11-27')).toEqual([false, true])
+	})
+
 	it('shows the viewer what the suggestion places on them, with the window and the overload', () => {
 		const days = byDay(build())
 
@@ -147,9 +164,9 @@ describe('calendarAgenda (CS-PLAN-091 WP-C)', () => {
 		const [day] = build({ days: ['2026-12-09'], rangeByDay })
 
 		expect(names(day.entries)).toEqual(['Mine', 'Unassigned'])
-		expect(day.entries[0]).toMatchObject({ energy: 3, room: 'Hall', windowStartOn: '2026-12-08', windowEndOn: '2026-12-10', overload: false })
-		// Without a window in the read the entry stands on its planned day.
-		expect(day.entries[1]).toMatchObject({ room: '', windowStartOn: '2026-12-09', windowEndOn: '2026-12-09' })
+		expect(day.entries[0]).toMatchObject({ energy: 3, room: 'Hall', windowStartOn: '2026-12-08', windowEndOn: '2026-12-10', dueOn: '2026-12-09', overload: false })
+		// Without a window in the read the entry stands on its due day.
+		expect(day.entries[1]).toMatchObject({ room: '', windowStartOn: '2026-12-09', windowEndOn: '2026-12-09', dueOn: '2026-12-09' })
 	})
 
 	it('shows every entry while the viewer is not known yet', () => {

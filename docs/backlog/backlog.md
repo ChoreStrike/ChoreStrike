@@ -204,6 +204,25 @@ missed (D-091-174).
 
 ---
 
+### [P4] BUG-UX-019 — A task created in the second of the day's first suggestion read is not suggested for today
+**Status**: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: daily execution
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Preparing the GUI review of CS-PLAN-092 WP-A, 2026-12-09
+
+Today's stored list (ADR-022 decision 3) lets a room task join when it was created after the
+day was stored: `SuggestionService::todaysList()` compares `createdAt > storedAt`, and both
+values are whole seconds. A room task created after the day's first read loaded its inputs,
+but in the second that read began, is neither in the stored list nor a joiner. The suggestion
+then places it from tomorrow on; it still shows under *Also possible today* and can be done.
+Seen when a script created tasks while *Today* loaded for the first time that day. `>=` is no
+fix: it would force work onto today that the first read placed on a later day.
+
+- [ ] A room task the day's stored list could not know joins today, whatever the second it
+  was created in.
+- [ ] An integration test creates the task in the second of the day's first read.
+
+---
+
 ### [P3] BUG-SEC-004 — Command receipts keep a hash derived from an erased member's user ID
 **Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -566,7 +585,7 @@ Open points for the concept (first assessment, 2026-11-21):
 ---
 
 ### [P2] FEAT-UX-072 — *Today* names the due day; the flex days after it are a buffer
-**Status**: In Progress (CS-PLAN-092 WP-A, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: daily execution
+**Status**: In Progress (CS-PLAN-092 WP-A: implemented, accepted in the operator's GUI review and reviewed 2026-12-09, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: daily execution
 **Owning**: CS-PLAN-092 WP-A · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Operator feedback on `0.8.0-alpha.5` (2026-12-08)
 
@@ -578,11 +597,11 @@ task drifts towards "every interval plus the flex days". Operator intent: finish
 earlier is welcome; the flex days after it are a buffer in which the task is slowly becoming
 overdue.
 
-- [ ] *Today*, the task list, the calendar and the form name the due day and show the buffer as
+- [x] *Today*, the task list, the calendar and the form name the due day and show the buffer as
       its own state; red stays reserved for a window that has ended.
-- [ ] The suggestion fills the days up to the due day first, before preferred buffer days (CS-PLAN-092
+- [x] The suggestion fills the days up to the due day first, before preferred buffer days (CS-PLAN-092
       Q-092-02, operator 2026-12-08).
-- [ ] Label, planner and browser tests; the buffer state passes the contrast check in both themes.
+- [x] Label, planner and browser tests; the buffer state passes the contrast check in both themes.
 
 ---
 
@@ -667,7 +686,7 @@ inventory does not name.
 
 ### [P3] TECH-TRANSPORT-001 — Attribute intermittent browser API connection termination
 **Status**: Backlog · **Effort**: S · **Layer**: tooling · **Journey stage**: test-runtime reliability
-**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: 2026-10-11 core-feedback gate fixture-seed connection closures; 2026-10-14 CS-PLAN-084 WP-B/WP-E/WP-F/WP-C focused-run closures; 2026-10-15 CS-PLAN-084 full-gate closures with access-log correlation; 2026-10-18 CS-PLAN-087 interim gates (NC 35 seed `fetch failed` under foreign host load, NC 34 AIO `socket hang up` on `GET /api/v1/users` in `family-rewards`, no Apache error; both passed in isolation); 2026-10-18 CS-PLAN-086 WP-F staged row: one failure of `arcade-games` "a crafted score for a locked game is refused" (a seed and one POST, no WP-F code on its path; the error text was not captured, so it stays unattributed), green in three later runs; 2026-10-20 CS-PLAN-088 WP-B gates: three full primary-row gates and one AIO-row gate each lost one to three required scenarios (`settings`, `mobile-core` handover, `calm-core-ui`, `release-task-lifecycle`) to seed/API `fetch failed` before any assertion, with no Apache error, OOM or restart and a foreign Testcontainers run active on the shared Docker host; every one passes in isolation. Two non-transport scenarios failed once and passed in isolation too (`mobile-core` webkit navigation to Settings, `arcade-mobile` Crumb Snake reaching *over* before the steer), also unattributed; 2026-11-10 CS-PLAN-090 WP-A interim gate `run-YXOhYK` (primary row): `mobile-core` webkit "dashboard tiles lead to their targets" did not see Today within 5 s of the tile tap, while the failure screenshot shows Today rendered; `mobile-chromium` passed the same scenario, no WP-A code is on its path, and the next complete gate `run-G53HP8` passed, so it stays unattributed; 2026-11-11 CS-PLAN-090 WP-C full gate `run-B7GTOA`: seed POST of `validation.spec.ts` closed ("other side closed") before any assertion, eight tests skipped behind it, the other four projects passed (see the review findings of CS-PLAN-090); 2026-11-12 CS-PLAN-090 RF-090-12 runtime requalification, AIO row (Nextcloud 35.0.2, Redis 8.10.3): `run-F2Vfj0` lost one scenario of `workflow-state-reconciliation.spec.ts` and `run-6OZBYh` four of `mobile-core.spec.ts` on `mobile-webkit`; three of the five are seed requests closed ("other side closed") before any assertion that never reached the server's access log, two are timeouts within the same five minutes. A foreign Testcontainers run started during the first failure window and the later part of the second, while the two closures at the start of the second have no such record. The next complete gates passed on both rows (`run-zBcjiF`, `run-RwKd3N`), each started after a quiet host; 2026-11-13 CS-PLAN-090 interim review of WP-H and WP-I, AIO row (`run-cyYpmo`, started after three quiet minutes): the test's own `apiRequestContext` GET `/floors/with-rooms` in `task-completion-full-flow.spec.ts` ended in `socket hang up` before any assertion and is absent from the server's access log, where the page's own GET of the same second and all 325 requests of that window answered 200. The other failure of that run was an application race, fixed as RF-090-37 of CS-PLAN-090. After that fix the AIO row passed (`run-8xxQBQ`), and the primary row (`run-mvRorq`, canonical stack, started after three quiet minutes) lost `arcade-games.spec.ts` "Sock Match saves a round of found pairs to its own board" the same way: the test's own GET `/minigames/spots/personal-best` ended in `socket hang up` after the score POST and is absent from the access log, whose 413 requests of that 20-second window all answered 2xx or 3xx. The same scenario passed on both rows earlier in that session (`run-yV6aya`, `run-8xxQBQ`); the symptom again spans both rows and both containers; 2026-11-15 CS-PLAN-090 interim review of WP-K, AIO row (`run-O6eNGi`): in `task-manager.spec.ts` "User can open add task modal from Task Manager" *Add task* stayed disabled for 14 s, because the page's three room-task reads waited 14.2 s on the server and answered 200 together; in the same window the staged PostgreSQL's checkpoint spent 14.7 s in fsync for 137 buffers, with no error in the logs and no foreign container. A stall of the Docker host's disk, not of the transport or the app; the complete rerun passed (`run-x6gdyU`); 2026-11-22 CS-PLAN-091 interim review of WP-C, canonical stack (`run-DRAuF0`, no foreign container): the test's own GET `/house` in `family-reward-api.spec.ts` and POST `/setup/apply` in `setup-wizard-journey.spec.ts` ended in `socket hang up` before any assertion, one test skipped behind the second; the POST is absent from the access log. No WP-C code is on either path; the complete rerun passed (`run-ULfOXm`)
+**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: 2026-10-11 core-feedback gate fixture-seed connection closures; 2026-10-14 CS-PLAN-084 WP-B/WP-E/WP-F/WP-C focused-run closures; 2026-10-15 CS-PLAN-084 full-gate closures with access-log correlation; 2026-10-18 CS-PLAN-087 interim gates (NC 35 seed `fetch failed` under foreign host load, NC 34 AIO `socket hang up` on `GET /api/v1/users` in `family-rewards`, no Apache error; both passed in isolation); 2026-10-18 CS-PLAN-086 WP-F staged row: one failure of `arcade-games` "a crafted score for a locked game is refused" (a seed and one POST, no WP-F code on its path; the error text was not captured, so it stays unattributed), green in three later runs; 2026-10-20 CS-PLAN-088 WP-B gates: three full primary-row gates and one AIO-row gate each lost one to three required scenarios (`settings`, `mobile-core` handover, `calm-core-ui`, `release-task-lifecycle`) to seed/API `fetch failed` before any assertion, with no Apache error, OOM or restart and a foreign Testcontainers run active on the shared Docker host; every one passes in isolation. Two non-transport scenarios failed once and passed in isolation too (`mobile-core` webkit navigation to Settings, `arcade-mobile` Crumb Snake reaching *over* before the steer), also unattributed; 2026-11-10 CS-PLAN-090 WP-A interim gate `run-YXOhYK` (primary row): `mobile-core` webkit "dashboard tiles lead to their targets" did not see Today within 5 s of the tile tap, while the failure screenshot shows Today rendered; `mobile-chromium` passed the same scenario, no WP-A code is on its path, and the next complete gate `run-G53HP8` passed, so it stays unattributed; 2026-11-11 CS-PLAN-090 WP-C full gate `run-B7GTOA`: seed POST of `validation.spec.ts` closed ("other side closed") before any assertion, eight tests skipped behind it, the other four projects passed (see the review findings of CS-PLAN-090); 2026-11-12 CS-PLAN-090 RF-090-12 runtime requalification, AIO row (Nextcloud 35.0.2, Redis 8.10.3): `run-F2Vfj0` lost one scenario of `workflow-state-reconciliation.spec.ts` and `run-6OZBYh` four of `mobile-core.spec.ts` on `mobile-webkit`; three of the five are seed requests closed ("other side closed") before any assertion that never reached the server's access log, two are timeouts within the same five minutes. A foreign Testcontainers run started during the first failure window and the later part of the second, while the two closures at the start of the second have no such record. The next complete gates passed on both rows (`run-zBcjiF`, `run-RwKd3N`), each started after a quiet host; 2026-11-13 CS-PLAN-090 interim review of WP-H and WP-I, AIO row (`run-cyYpmo`, started after three quiet minutes): the test's own `apiRequestContext` GET `/floors/with-rooms` in `task-completion-full-flow.spec.ts` ended in `socket hang up` before any assertion and is absent from the server's access log, where the page's own GET of the same second and all 325 requests of that window answered 200. The other failure of that run was an application race, fixed as RF-090-37 of CS-PLAN-090. After that fix the AIO row passed (`run-8xxQBQ`), and the primary row (`run-mvRorq`, canonical stack, started after three quiet minutes) lost `arcade-games.spec.ts` "Sock Match saves a round of found pairs to its own board" the same way: the test's own GET `/minigames/spots/personal-best` ended in `socket hang up` after the score POST and is absent from the access log, whose 413 requests of that 20-second window all answered 2xx or 3xx. The same scenario passed on both rows earlier in that session (`run-yV6aya`, `run-8xxQBQ`); the symptom again spans both rows and both containers; 2026-11-15 CS-PLAN-090 interim review of WP-K, AIO row (`run-O6eNGi`): in `task-manager.spec.ts` "User can open add task modal from Task Manager" *Add task* stayed disabled for 14 s, because the page's three room-task reads waited 14.2 s on the server and answered 200 together; in the same window the staged PostgreSQL's checkpoint spent 14.7 s in fsync for 137 buffers, with no error in the logs and no foreign container. A stall of the Docker host's disk, not of the transport or the app; the complete rerun passed (`run-x6gdyU`); 2026-11-22 CS-PLAN-091 interim review of WP-C, canonical stack (`run-DRAuF0`, no foreign container): the test's own GET `/house` in `family-reward-api.spec.ts` and POST `/setup/apply` in `setup-wizard-journey.spec.ts` ended in `socket hang up` before any assertion, one test skipped behind the second; the POST is absent from the access log. No WP-C code is on either path; the complete rerun passed (`run-ULfOXm`); 2026-12-09 CS-PLAN-092 interim review of WP-A, canonical stack (`run-n8euAS`, no foreign container): the test's own GET `/users/current` in `core-household-journey.spec.ts` ended in `socket hang up` before its assertion and is absent from the access log, while the page's requests of the same second answered 200; the complete rerun passed (`run-LK1ecM`)
 **Source**: installation follow-up qualification, 2026-10-09 (`run-J0ndFy`; sanitized summary in [the handoff](../testing/install-preparation-2026-10-08.md#diagnostic-boundaries))
 
 An NC35 browser API GET terminated before any HTTP response during parallel
@@ -1043,6 +1062,23 @@ or a step leaves a real difference, is not established.
 - [ ] The proofs assert that the schema check names no ChoreStrike table on every provider, with
   a named exception for a provider limitation; a real difference gets a new ordered step
   (applied steps stay unchanged).
+
+---
+
+### [P3] TECH-TEST-017 — The date budget of `CycleCommandQueryBudgetTest` depends on the weekday
+**Status**: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: testing
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Review of CS-PLAN-092 WP-A (interim Full review, 2026-12-09)
+
+The date correction of the fixture reads the shares of the answer's closed cycles in one more
+statement while the corrected cycle ends in the current week, which is the case from Wednesday
+to Sunday. `DATE_BUDGET` is an upper bound (83 since CS-PLAN-092 WP-A), so on Monday and
+Tuesday the path runs with 82 statements and a regression of one statement passes there. The
+batched read itself is correct; the test does not pin it on every day.
+
+- [ ] The fixture's dates are chosen against the house-local week (or the clock is pinned), so
+      the corrected cycle always ends in the current week.
+- [ ] The budget is exact on every weekday.
 
 ---
 

@@ -66,7 +66,7 @@ describe('taskGrouping (CS-PLAN-090 WP-C)', () => {
 			row(2, late),
 			row(3, due(0)),
 			row(4, { isActive: false, ...due(-9), cycle: null }),
-			// Planned in the past, its flex window still open: due, not missed.
+			// Due in the past, its window still open: the buffer, not missed (ADR-023).
 			row(5, due(-3, 1)),
 			// A task without a window (a bonus task).
 			row(6, { nextDue: null, cycle: { state: 'bonus', expectedVersion: 0 } }),
@@ -75,30 +75,31 @@ describe('taskGrouping (CS-PLAN-090 WP-C)', () => {
 		it('groups by due class in list order and leaves out an empty class', () => {
 			const groups = groupByDue(rows, 'UTC')
 
-			expect(groups.map((group) => group.key)).toEqual(['overdue', 'today', 'upcoming', 'completed'])
+			expect(groups.map((group) => group.key)).toEqual(['overdue', 'buffer', 'today', 'upcoming', 'completed'])
 			// Within a class the window that ends first comes first.
-			expect(groups.map((group) => ids(group.items))).toEqual([[2], [3, 5], [1, 6], [4]])
+			expect(groups.map((group) => ids(group.items))).toEqual([[2], [5], [3], [1, 6], [4]])
 			expect(groupByDue([row(1)], 'UTC').map((group) => group.key)).toEqual(['upcoming'])
 			expect(groupByDue([], 'UTC')).toEqual([])
 		})
 
 		it('counts open and overdue rows per group', () => {
-			const [overdue, today, , completed] = groupByDue(rows, 'UTC')
+			const [overdue, buffer, today, , completed] = groupByDue(rows, 'UTC')
 
 			expect(overdue).toMatchObject({ open: 1, overdue: 1 })
-			expect(today).toMatchObject({ open: 2, overdue: 0 })
+			expect(buffer).toMatchObject({ open: 1, overdue: 0 })
+			expect(today).toMatchObject({ open: 1, overdue: 0 })
 			expect(completed).toMatchObject({ open: 0, overdue: 0 })
 		})
 
 		it('orders a paged list by due class first, so a class is never split by an earlier date', () => {
-			// Row 5 is planned before the missed row 2 and still comes after it.
-			expect(ids([...rows].sort(compareByDueGroup('UTC')))).toEqual([2, 3, 5, 1, 6, 4])
+			// Row 5 is due before the missed row 2 and still comes after it; the buffer comes before what is due today.
+			expect(ids([...rows].sort(compareByDueGroup('UTC')))).toEqual([2, 5, 3, 1, 6, 4])
 		})
 
 		it('sorts a whole list into the same order without touching its input', () => {
 			const input = [...rows]
 
-			expect(ids(sortByDueGroup(input, 'UTC'))).toEqual([2, 3, 5, 1, 6, 4])
+			expect(ids(sortByDueGroup(input, 'UTC'))).toEqual([2, 5, 3, 1, 6, 4])
 			expect(ids(input)).toEqual([1, 2, 3, 4, 5, 6])
 			expect(sortByDueGroup([], 'UTC')).toEqual([])
 		})

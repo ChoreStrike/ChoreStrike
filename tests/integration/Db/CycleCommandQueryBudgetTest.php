@@ -55,8 +55,11 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 	private const POSTPONE_BUDGET = 20;
 	// A correction aggregate without a ledger effect: the entry and its
 	// neighbours, the audit row, the room journal replay, the closed cycle
-	// and the cycle that follows, the rhythm and the answer.
-	private const DATE_BUDGET = 82;
+	// and the cycle that follows, the rhythm and the answer. The answer's
+	// week reads the shares of its closed cycles in one statement, which
+	// runs only while the corrected cycle ends in the current week
+	// (Wednesday to Sunday for this fixture); the budget is that case.
+	private const DATE_BUDGET = 83;
 	// Completions, their count, the task events (receipts and audit rows),
 	// one membership read, one visibility decision for both lists (room
 	// tasks, definitions, assignees), the rooms, the shares, the latest

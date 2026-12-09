@@ -185,8 +185,9 @@ ChoreStrike/
 │   └── utils/                  # currentUser, dateKeys, icons, roomIcons, logger,
 │                               #   confetti, sound, energyBudgets, todaySections (the
 │                               #   sections of Today as pure functions), calendarAgenda (the
-│                               #   days of the calendar's week), windowLabels (how Today
-│                               #   and the calendar name a window), taskGrouping and
+│                               #   days of the calendar's week), windowLabels (how Today,
+│                               #   the task list and the calendar name a due day and its
+│                               #   buffer, ADR-023), taskGrouping and
 │                               #   taskFilters (the groups and filters of the task list),
 │                               #   taskCategories (category names and options),
 │                               #   colorSchemes (the scheme list and its initial state),
@@ -1392,9 +1393,15 @@ read, and only today's list is kept for the day.
   not see it. The result is a `SuggestionContext`.
 - **`SuggestionPlanner`** holds the placement rules and is pure: the same
   inputs yield the same plan. Cycles leave a `SuggestionQueue` in the order of
-  their window end (ties: higher energy, room-task id); each goes to the
-  candidate whose day has the most remaining energy — a preferred day first,
-  else a day it fits, else the last available day of the window as overload.
+  their window end (ties: higher energy, room-task id). The due day bounds the
+  day (ADR-023 decision 3): a candidate's day is a preferred day up to the due
+  day, else another day up to it, each time the one with the most remaining
+  energy; else a preferred buffer day, else another buffer day, each time the
+  earliest; else overload on the last available day up to the due day, or on
+  the first available buffer day once that has passed. The cycle goes to the
+  candidate with a fitting day up to the due day before one whose fitting day
+  lies in the buffer, both before an overloaded one, then to the one with the
+  most remaining energy.
   A `SuggestionLedger` keeps the budgets in energy hundredths, the unit of the
   work shares, with the child's limit as a count per day. An overdue cycle is
   not placed and takes today's energy. After a cycle the planner queues the one
@@ -1431,8 +1438,12 @@ read, and only today's list is kept for the day.
 - **Consumers.** `TodayRows` builds the daily read of *Today* from one view:
   the rows from the inputs the suggestion already read, marked when they are on
   today's list (`suggestedFor`, `overload`), and the viewer's load of the day.
-  A child gets at most its limit of suggested rows, and its own work above the
-  limit stays visible as also possible; on a day the plan has it unavailable
+  A child gets at most its limit of suggested rows — fitting work before
+  overload, and inside both the buffer before due today before ahead (ADR-023
+  decision 2) — and its own work above the limit stays visible as also
+  possible. The read keeps its order; `todaySections.js` orders the sections
+  of *Today* by due state, after the viewer's filter has sorted the rows into
+  them; on a day the plan has it unavailable
   it gets nothing, before any room is read. The House comes from the
   controller. `DigestService` shares one view per house among the summaries of
   a pass: the first slot that needs it builds it under its own house lock, and

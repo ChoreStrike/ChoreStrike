@@ -19,8 +19,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The placement rules of the live suggestion (CS-PLAN-091 WP-C, ADR-022
- * decision 2, D-091-11). Today is Monday 2026-11-23; the expected days are
- * frozen regression data.
+ * decision 2, D-091-11; the due-day bound of CS-PLAN-092 WP-A, ADR-023
+ * decision 3). Today is Monday 2026-11-23; the expected days are frozen
+ * regression data.
  */
 class SuggestionPlannerTest extends TestCase {
 	private const TODAY = '2026-11-23';
@@ -50,13 +51,15 @@ class SuggestionPlannerTest extends TestCase {
 	}
 
 	/**
-	 * A job whose window runs from one day offset to another.
+	 * A job whose window runs from one day offset to another. Its due day
+	 * is the window's last day unless `due` names an offset, so a test of
+	 * another rule has no buffer.
 	 *
 	 * @param list<int> $candidates
-	 * @param array{assigned?: bool, team?: bool, notBefore?: string} $options
+	 * @param array{assigned?: bool, team?: bool, notBefore?: string, due?: int} $options
 	 */
 	private function job(int $roomTaskId, int $energy, array $candidates, int $from, int $to, array $options = []): SuggestionJob {
-		$cycle = new CurrentCycle('d' . self::day($from), self::day($from), self::day($from), self::day($to));
+		$cycle = new CurrentCycle('d' . self::day($from), self::day($options['due'] ?? $to), self::day($from), self::day($to));
 		return new SuggestionJob($roomTaskId, $energy, $candidates, $options['assigned'] ?? true, $options['team'] ?? false, $cycle, $options['notBefore'] ?? null);
 	}
 
@@ -135,12 +138,83 @@ class SuggestionPlannerTest extends TestCase {
 		self::assertSame([], $plan->placements());
 	}
 
-	public function testPlan_NoDayFits_LastDayOfTheWindowAsOverload(): void {
-		$plan = $this->plan([$this->member(1, ['budget' => 5, 'off' => ['wednesday']])], [$this->job(1, 8, [1], 0, 2)]);
+	public function testPlan_DueDay_DaysUpToItAreFilledBeforeTheBuffer(): void {
+		$jobs = array_map(fn (int $id): SuggestionJob => $this->job($id, 3, [1], 0, 4, ['due' => 2]), range(1, 4));
+		$plan = $this->plan([$this->member(1, ['budget' => 5])], $jobs);
 
-		// The last day the member is available on, never an earlier one.
-		self::assertSame([1 => self::day(1)], self::daysOf($plan));
+		// Monday to Wednesday take one each; only the fourth, which fits none of them, goes to the buffer.
+		self::assertSame([1 => self::day(0), 2 => self::day(1), 3 => self::day(2), 4 => self::day(3)], self::daysOf($plan));
+		self::assertSame([false, false, false, false], array_column($plan->placements(), 'overload'));
+	}
+
+	public function testPlan_DueDay_RanksAbovePreferredDays(): void {
+		$job = $this->job(1, 3, [1], 0, 4, ['due' => 2]);
+
+		// A preferred day in the buffer loses against any fitting day up to the due day.
+		self::assertSame([1 => self::day(0)], self::daysOf($this->plan([$this->member(1, ['preferred' => ['friday']])], [$job])));
+		// Up to the due day the preferred day leads.
+		self::assertSame([1 => self::day(1)], self::daysOf($this->plan([$this->member(1, ['preferred' => ['tuesday']])], [$job])));
+	}
+
+	public function testPlan_NothingFitsUpToTheDueDay_PreferredBufferDayFirst(): void {
+		$full = ['monday' => 1, 'tuesday' => 1, 'wednesday' => 1];
+		$job = $this->job(1, 3, [1], 0, 4, ['due' => 2]);
+
+		$plain = $this->plan([$this->member(1, ['budget' => $full])], [$job]);
+		self::assertSame([1 => self::day(3)], self::daysOf($plain), 'the earliest of the equally free buffer days');
+		self::assertFalse($plain->placements()[0]->overload);
+
+		$preferring = $this->plan([$this->member(1, ['budget' => $full, 'preferred' => ['friday']])], [$job]);
+		self::assertSame([1 => self::day(4)], self::daysOf($preferring));
+	}
+
+	public function testPlan_Buffer_TheEarliestFittingDayBeforeARoomierOne(): void {
+		// Nothing fits up to the due day (Wednesday); Friday has more room than Thursday.
+		$budget = ['monday' => 1, 'tuesday' => 1, 'wednesday' => 1, 'thursday' => 5, 'friday' => 10];
+		$job = $this->job(1, 3, [1], 0, 4, ['due' => 2]);
+
+		$plan = $this->plan([$this->member(1, ['budget' => $budget])], [$job]);
+		self::assertSame([1 => self::day(3)], self::daysOf($plan), 'late work takes the first day it fits');
+		self::assertFalse($plan->placements()[0]->overload);
+
+		// Up to the due day the roomiest day still wins.
+		$early = $this->plan([$this->member(1, ['budget' => ['monday' => 5, 'tuesday' => 10, 'wednesday' => 5]])], [$job]);
+		self::assertSame([1 => self::day(1)], self::daysOf($early));
+	}
+
+	public function testPlan_NoDayFits_OverloadGoesToTheDueDay(): void {
+		$job = $this->job(1, 8, [1], 0, 4, ['due' => 2]);
+
+		$plan = $this->plan([$this->member(1, ['budget' => 5])], [$job]);
+		self::assertSame([1 => self::day(2)], self::daysOf($plan), 'not the last day of the window');
 		self::assertTrue($plan->placements()[0]->overload);
+
+		// The due day off: the last day before it the member is available on, never a buffer day.
+		$off = $this->plan([$this->member(1, ['budget' => 5, 'off' => ['wednesday']])], [$job]);
+		self::assertSame([1 => self::day(1)], self::daysOf($off));
+		self::assertTrue($off->placements()[0]->overload);
+	}
+
+	public function testPlan_NoDayFitsAfterTheDueDay_OverloadGoesToTheFirstAvailableBufferDay(): void {
+		$job = $this->job(1, 8, [1], -3, 1, ['due' => -1]);
+
+		$plan = $this->plan([$this->member(1, ['budget' => 5])], [$job]);
+		self::assertSame([1 => self::day(0)], self::daysOf($plan), 'today, once the due day has passed');
+		self::assertTrue($plan->placements()[0]->overload);
+
+		self::assertSame([1 => self::day(1)], self::daysOf($this->plan([$this->member(1, ['budget' => 5, 'off' => ['monday']])], [$job])));
+	}
+
+	public function testPlan_Who_AFittingDayUpToTheDueDayComesBeforeOneInTheBuffer(): void {
+		// Member 1 has far more energy, but only after the due day.
+		$members = [
+			$this->member(1, ['budget' => ['monday' => 1, 'tuesday' => 1, 'wednesday' => 1, 'thursday' => 20, 'friday' => 20]]),
+			$this->member(2, ['budget' => 4]),
+		];
+		$plan = $this->plan($members, [$this->job(1, 3, [1, 2], 0, 4, ['assigned' => false, 'due' => 2])]);
+
+		self::assertSame([[2]], array_column($plan->placements(), 'memberIds'));
+		self::assertSame([1 => self::day(0)], self::daysOf($plan));
 	}
 
 	public function testPlan_Unassigned_GoesToTheMemberWithTheMostRemainingEnergyTiesByLowerId(): void {

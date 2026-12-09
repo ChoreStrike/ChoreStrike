@@ -364,7 +364,7 @@ class WindowService {
 	 * cutover because it had a valid completion) falls back to the day it
 	 * was created.
 	 */
-	private function anchorKey(RoomTask $roomTask, \DateTimeZone $timeZone): string {
+	public function anchorKey(RoomTask $roomTask, \DateTimeZone $timeZone): string {
 		$anchor = $roomTask->getAnchorOn();
 		if ($anchor !== null) {
 			return $anchor->format('Y-m-d');

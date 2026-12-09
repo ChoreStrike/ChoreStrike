@@ -1521,7 +1521,12 @@ fixtures or lock choreography elsewhere:
   when the energy changes during the day and that work created since joins,
   the calendar's week with the own energy and everyone's work on request, and
   a preferred day chosen in the settings taking the work before a roomier
-  day; `insights-flow.spec.ts` shows an overloaded day on *Today* and in the
+  day, and (CS-PLAN-092 WP-A, ADR-023) the due-day states of *Today*, the
+  task list's buffer group and the calendar's marks with the buffer before
+  the work due today. The due-day bound of the placement is pinned in
+  `SuggestionPlannerTest` and `LiveSuggestionTest`, a child's limit keeping
+  the buffer work in `TodayRowsTest`, the labels and the order of the
+  sections in `windowLabels.spec.js` and `todaySections.spec.js`; `insights-flow.spec.ts` shows an overloaded day on *Today* and in the
   calendar instead of refused work; `mobile-core.spec.ts` hands work due
   today to another member, who finds it on their list at once, and fits the
   week on both phones; `family-core-ux.spec.ts` pins that unassigned work is
