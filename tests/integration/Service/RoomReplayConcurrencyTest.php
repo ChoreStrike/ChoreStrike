@@ -9,11 +9,8 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Integration\Service;
 
-use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Service\CompletionService;
-use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\RoomReplayService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
 use OCA\ChoreStrike\Tests\Integration\Support\QueryCounter;
@@ -22,14 +19,16 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 
 /**
  * Real-DB room journal/replay proofs (CS-PLAN-070 WP3 §3.5; CR-SVC-63):
- * completion effects, retained manual deltas and the house reset fold
- * through the journaled REQUESTED values with clamps; undo invalidates
- * exactly its own completion effect (the correction time never becomes
- * last_cleaned); the command-UUID identity of the reset makes a replayed
- * command a stable no-op that never re-resets over later work.
+ * completion effects, retained manual deltas and retained house resets
+ * fold through the journaled REQUESTED values with clamps; undo
+ * invalidates exactly its own completion effect (the correction time
+ * never becomes last_cleaned).
  *
- * The quick clean that wrote manual deltas is retired (CS-PLAN-091 WP-B7):
- * its entries are seeded as stored rows and keep replaying.
+ * The journal maintains the stored room cache and `last_cleaned`; the
+ * cleanliness the payloads show is derived (ADR-024) and is not read
+ * from it. The quick clean that wrote manual deltas (CS-PLAN-091 WP-B7)
+ * and the house reset (CS-PLAN-092 WP-B) are retired: their entries are
+ * seeded as stored rows and keep replaying.
  */
 class RoomReplayConcurrencyTest extends IntegrationTestCase {
 	use StoredTimelineFixtures;
@@ -161,22 +160,19 @@ class RoomReplayConcurrencyTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * Reset_AbsoluteValuesAndCommandReplayPreservesLaterWork
+	 * RetainedReset_StaysAnAbsoluteCheckpointUnderLaterWork
 	 *
-	 * The production reset journals one absolute event per room
-	 * (cleanliness 100, monsters 0, last_cleaned NULL); replaying the same
-	 * reset command afterwards is a no-op — it never re-resets over the
-	 * later work.
+	 * Nothing writes a reset any more (ADR-024 decision 5). A retained one
+	 * keeps replaying as an absolute checkpoint (cleanliness 100, monsters
+	 * 0, last_cleaned NULL) that leaves earlier entries behind and that
+	 * later work folds onto.
 	 */
-	public function testReset_CommandReplayPreservesLaterWork(): void {
+	public function testRetainedReset_StaysAnAbsoluteCheckpointUnderLaterWork(): void {
 		$f = $this->seedRoomFixture();
-		$this->actingAs('rr_owner');
+		$this->insertStoredManualDelta($f['roomId'], -20, '2025-01-01 00:00:00');
+		$this->insertStoredReset($f['roomId']);
 
-		$houseService = \OC::$server->get(HouseService::class);
-		$commandId = $this->uuid();
-		$houseService->resetHouse($f['houseId'], $commandId);
-
-		$room = $this->roomRow($f['roomId']);
+		$room = $this->resyncRoom($f['roomId']);
 		self::assertSame(100, (int)$room['cleanliness']);
 		self::assertSame(0, (int)$room['monster_count']);
 		self::assertNull($room['last_cleaned']);
@@ -184,73 +180,20 @@ class RoomReplayConcurrencyTest extends IntegrationTestCase {
 		// Later work lands after the reset: a retained -30 and a completion.
 		$this->insertStoredManualDelta($f['roomId'], -30);
 		$this->completeOccurrence(\OC::$server->get(CompletionService::class), $f['houseId'], 'rr_owner', $f['roomTaskA']);
-		self::assertSame(90, (int)$this->roomRow($f['roomId'])['cleanliness'], 'reset 100, -30, then the completion\'s +20');
-		$this->actingAs('rr_owner');
 
-		// The SAME reset command replays (retried request): the idempotent
-		// identity must not re-run the reset over the later work.
-		$houseService->resetHouse($f['houseId'], $commandId);
 		$room = $this->roomRow($f['roomId']);
-		self::assertSame(90, (int)$room['cleanliness'], 'the replayed reset never re-resets over later work');
-		self::assertNotNull($room['last_cleaned'], 'the completion after the reset stays the room\'s last cleaning');
-
-		$events = $this->roomEvents($f['roomId'], 'reset');
-		self::assertCount(1, $events, 'one reset event per command identity');
-	}
-
-	public function testReset_ReplayCannotResetRoomAddedAfterOriginalCommandOrRewriteHealth(): void {
-		$f = $this->seedRoomFixture();
-		$this->actingAs('rr_owner');
-		$houses = \OC::$server->get(HouseMapper::class);
-		$service = \OC::$server->get(HouseService::class);
-		$uuid = $this->uuid();
-		$original = $houses->find($f['houseId'])->getStateVersion();
-		$service->resetHouse($f['houseId'], $uuid, $original);
-
-		$newRoomId = $this->createRoom($f['houseId'], $this->roomFloorId($f['roomId']), 'Later room');
-		$this->cleanupRoomIds[] = $newRoomId;
-		\OC::$server->get(RoomReplayService::class)->recordBaseline(\OC::$server->get(RoomMapper::class)->find($newRoomId));
-		$this->insertStoredManualDelta($f['roomId'], -30);
-		$this->insertStoredManualDelta($newRoomId, -10);
-		$this->resyncRoom($f['roomId']);
-		$this->resyncRoom($newRoomId);
-		// The reset stored 100; any other stored value would show a second write.
-		$qb = $this->db->getQueryBuilder();
-		$qb->update('chorestrike_houses')
-			->set('house_health', $qb->createNamedParameter(37, IQueryBuilder::PARAM_INT))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($f['houseId'], IQueryBuilder::PARAM_INT)))
-			->executeStatement();
-		$version = $houses->find($f['houseId'])->getStateVersion();
-
-		$service->resetHouse($f['houseId'], $uuid, $original);
-		self::assertSame(70, (int)$this->roomRow($f['roomId'])['cleanliness']);
-		self::assertSame(40, (int)$this->roomRow($newRoomId)['cleanliness']);
-		self::assertSame(0, $this->countRoomEvents($newRoomId, 'reset'));
-		self::assertSame(37, $houses->find($f['houseId'])->getHouseHealth(), 'the replayed reset does not write the house again');
-		self::assertSame(55, $service->getHouseStats($f['houseId'])['stats']['houseHealth'], 'the statistics report the mean of the two rooms');
-		self::assertSame($version, $houses->find($f['houseId'])->getStateVersion());
-	}
-
-	public function testReset_UuidReusedWithChangedVersionConflicts(): void {
-		$f = $this->seedRoomFixture();
-		$this->actingAs('rr_owner');
-		$service = \OC::$server->get(HouseService::class);
-		$uuid = $this->uuid();
-		$version = \OC::$server->get(HouseMapper::class)->find($f['houseId'])->getStateVersion();
-		$service->resetHouse($f['houseId'], $uuid, $version);
-
-		$this->expectException(ConflictException::class);
-		$service->resetHouse($f['houseId'], $uuid, $version + 1);
+		self::assertSame(90, (int)$room['cleanliness'], 'reset 100, -30, then the completion\'s +20');
+		self::assertNotNull($room['last_cleaned'], 'the completion after the reset is the room\'s last cleaning');
+		self::assertCount(1, $this->roomEvents($f['roomId'], 'reset'));
 	}
 
 	public function testReplay_LatestResetBoundsHistoryReadDespiteOldEvents(): void {
 		$f = $this->seedRoomFixture();
-		$this->actingAs('rr_owner');
 		$replay = \OC::$server->get(RoomReplayService::class);
 		for ($i = 0; $i < 80; $i++) {
 			$this->insertStoredManualDelta($f['roomId'], 1, '2025-01-01 00:00:00');
 		}
-		\OC::$server->get(HouseService::class)->resetHouse($f['houseId'], $this->uuid());
+		$this->insertStoredReset($f['roomId']);
 		$this->insertStoredManualDelta($f['roomId'], -10);
 
 		$counter = QueryCounter::attach($this->db);
@@ -287,8 +230,7 @@ class RoomReplayConcurrencyTest extends IntegrationTestCase {
 		$this->completeOccurrence($service, $f['houseId'], 'rr_owner', $f['roomTaskA']);
 		$this->undoLatestForRoomTask($service, $f['houseId'], 'rr_owner', $f['roomTaskA']);
 
-		$this->actingAs('rr_owner');
-		\OC::$server->get(HouseService::class)->resetHouse($f['houseId'], $this->uuid());
+		$this->insertStoredReset($f['roomId']);
 		$this->insertStoredManualDelta($f['roomId'], -5);
 
 		$room = $this->resyncRoom($f['roomId']);

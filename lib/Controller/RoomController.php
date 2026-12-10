@@ -13,6 +13,7 @@ use OCA\ChoreStrike\Exception\NotFoundException;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\HouseService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomService;
 use OCA\ChoreStrike\Service\TemplateService;
 use OCP\AppFramework\Controller;
@@ -33,6 +34,7 @@ class RoomController extends Controller {
 	private HouseService $houseService;
 	private AuthorizationService $authService;
 	private TemplateService $templateService;
+	private RoomCleanliness $roomCleanliness;
 	private IL10N $l;
 
 	public function __construct(
@@ -41,6 +43,7 @@ class RoomController extends Controller {
 		HouseService $houseService,
 		AuthorizationService $authService,
 		TemplateService $templateService,
+		RoomCleanliness $roomCleanliness,
 		IL10N $l,
 		AppLogger $appLogger,
 	) {
@@ -49,6 +52,7 @@ class RoomController extends Controller {
 		$this->houseService = $houseService;
 		$this->authService = $authService;
 		$this->templateService = $templateService;
+		$this->roomCleanliness = $roomCleanliness;
 		$this->l = $l;
 		$this->initializeControllerLogger($appLogger);
 	}
@@ -139,7 +143,7 @@ class RoomController extends Controller {
 
 			return new JSONResponse([
 				'success' => true,
-				'data' => $room->jsonSerialize()
+				'data' => $this->roomCleanliness->payloadOf($house, $room)
 			]);
 		} catch (ForbiddenException $e) {
 			return ControllerErrorFormatter::forbiddenResponse($e);
@@ -252,7 +256,7 @@ class RoomController extends Controller {
 
 			return new JSONResponse([
 				'success' => true,
-				'data' => $room->jsonSerialize()
+				'data' => $this->roomCleanliness->payloadOf($house, $room)
 			]);
 		} catch (NotFoundException $e) {
 			return ControllerErrorFormatter::notFoundResponse($e);

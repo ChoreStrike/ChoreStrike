@@ -266,7 +266,7 @@ class RoomTaskController extends Controller {
 			$data = [
 				// First run and replay both carry the fresh cycle block.
 				'roomTask' => $this->roomTaskReadService->roomTaskPayload($result['roomTask'], $this->timeZoneOf($house), $result['cycle'] ?? null),
-				'room' => $result['room']?->jsonSerialize(),
+				'room' => $result['room'],
 				'task' => $result['task']->jsonSerialize(),
 				'rewards' => $result['rewards'],
 				'completionId' => $result['completionId'],

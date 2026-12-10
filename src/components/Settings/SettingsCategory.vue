@@ -4,7 +4,7 @@
 -->
 
 <template>
-	<section class="settings-category" :class="{ open, danger }" :data-testid="testid">
+	<section class="settings-category" :class="{ open }" :data-testid="testid">
 		<h2 class="category-heading">
 			<button type="button"
 				class="category-toggle"
@@ -57,12 +57,6 @@ export default {
 			type: String,
 			default: null,
 		},
-
-		/** Marks the danger zone. */
-		danger: {
-			type: Boolean,
-			default: false,
-		},
 	},
 
 	emits: ['toggle'],
@@ -104,10 +98,6 @@ export default {
 
 .settings-category.open > .category-heading .category-toggle {
 	background: var(--color-primary-element-light);
-}
-
-.settings-category.danger .category-toggle {
-	color: var(--color-error-text);
 }
 
 .category-panel {

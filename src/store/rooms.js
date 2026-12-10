@@ -49,12 +49,6 @@ export const useRoomsStore = defineStore('rooms', {
 		getFloorById: (state) => (floorId) => {
 			return state.floors.find((floor) => floor.id === floorId)
 		},
-
-		totalRooms: (state) => state.rooms.length,
-
-		cleanRooms: (state) => state.rooms.filter((room) => room.cleanliness >= 60).length,
-
-		dirtyRooms: (state) => state.rooms.filter((room) => room.cleanliness < 60).length,
 	},
 
 	actions: {
@@ -254,8 +248,9 @@ export const useRoomsStore = defineStore('rooms', {
 		/**
 		 * Reconcile a cached room from an authoritative completion/undo
 		 * payload (CS-PLAN-064 §3.5, decision D10): the aggregate response
-		 * carries the LOCKED, post-mutation room row — cleanliness and
-		 * lastCleaned included — so the cached entry is replaced as-is.
+		 * carries the room after the mutation — its derived cleanliness
+		 * (ADR-024) and lastCleaned included — so the cached entry is
+		 * replaced as-is.
 		 * Unknown rooms stay absent; their views own a separate source.
 		 * @param {object} room Serialized room from `{roomTask, room, task, rewards}`.
 		 */

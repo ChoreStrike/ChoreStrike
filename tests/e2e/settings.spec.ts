@@ -1,9 +1,8 @@
 import type { APIResponse, Locator } from '@playwright/test'
 
 import { userStatePath } from './fixtures/auth-contexts.ts'
-import { completeRoomTaskViaApi, newCommandId, resolveCycleReceipt } from './fixtures/completion-api.ts'
+import { newCommandId } from './fixtures/completion-api.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
-import { houseDateOffset } from './fixtures/house-clock.js'
 import { openSettings, openSettingsCategory } from './fixtures/settings.ts'
 import { openFormMore, putRoomTask } from './fixtures/task-form.ts'
 
@@ -16,10 +15,10 @@ async function dataOf(response: APIResponse) {
 
 /**
  * E2E test: Settings - house and floor management
- * Tests house name editing, floor management, and reset functionality
+ * Tests house name editing and floor management
  *
  * CS-PLAN-015b: auth via project-level storageState (no loginAsUser).
- * CS-PLAN-042: house/floors/danger sections are OWNER-only, so this spec
+ * CS-PLAN-042: the house and floor sections are OWNER-only, so this spec
  * runs as `mom` (seeded family-house owner) — the default `admin` identity
  * is a plain member under the family profile.
  */
@@ -60,7 +59,7 @@ test.describe('Settings', () => {
 
 		// The owner's household area sits behind the switch, closed as well.
 		await page.getByTestId('settings-tab-household').click()
-		for (const category of ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade', 'danger']) {
+		for (const category of ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade']) {
 			await expect(page.getByTestId(`settings-category-${category}`)).toHaveAttribute('aria-expanded', 'false')
 		}
 		await expect(page.getByTestId('house-name-input')).toHaveCount(0)
@@ -354,168 +353,21 @@ test.describe('Settings', () => {
 		await expect(page.getByTestId(`floor-rooms-${kitchen.floorId}`)).toContainText('Scullery')
 	})
 
-	test('Settings page has danger zone section', async ({ page }) => {
-		await openSettingsCategory(page, 'danger')
-
-		await expect(page.getByTestId('danger-zone')).toBeVisible()
-		await expect(page.getByTestId('danger-zone').locator('.danger-button')).toBeVisible()
-	})
-
 	/**
-	 * CS-PLAN-081 H4/H-T8: the danger-zone reset restores rooms and house
-	 * health only — setup, structure, tasks, planning, history, finances,
-	 * reward requests and achievements all survive. The wording must say so
-	 * and the retained facts must still be there after the action.
+	 * ADR-024 (CS-PLAN-092 WP-B): cleanliness is derived from the work, so
+	 * nothing is left to reset. The danger zone held only the reset and went
+	 * with it, and so did the route.
 	 */
-	test('Reset keeps setup, structure, tasks and history (CS-PLAN-081 H4)', async ({ page }) => {
-		test.setTimeout(180000)
+	test('The house reset and its danger zone are gone (ADR-024)', async ({ page }) => {
+		await expect(page.getByTestId('settings-category-house')).toBeVisible()
+		await expect(page.getByTestId('settings-category-danger')).toHaveCount(0)
+		await expect(page.getByTestId('danger-zone')).toHaveCount(0)
+
 		const token = await page.evaluate(() => (window as unknown as { OC: { requestToken: string } }).OC.requestToken)
-		await page.context().setExtraHTTPHeaders({ requesttoken: token })
-		// The dedicated serial pool owns this richer seed, including linked
-		// historical weekly recognition; ordinary APIs create the other facts.
-		await dataOf(await page.request.post(`${API}/test/seed/family?closedWeekEvidence=1`))
-		const floors = await dataOf(await page.request.get(`${API}/floors/with-rooms`))
-		const roomId = floors[0].rooms[0].id
-		const probe = await dataOf(await page.request.post(`${API}/room-tasks`, {
-			data: {
-				roomId,
-				assigneeUserIds: ['mom'],
-				firstDate: houseDateOffset(0, 'UTC'),
-				task: { name: 'Retained cycle probe', energyCost: 1, frequencyType: 'daily', frequencyValue: 1 },
-			},
-		}))
-		const roomTaskId = probe.roomTask.id as number
-		const receipt = await resolveCycleReceipt(page, roomTaskId)
-		expect(receipt).toEqual({ cycleKey: `d${houseDateOffset(0, 'UTC')}`, expectedVersion: expect.any(Number) })
-		const rows = await dataOf(await page.request.get(`${API}/room-tasks`))
-		const earningTask = rows.find((row: { id: number, assignees: string[], cycle?: object | null }) => row.id !== roomTaskId && row.assignees.includes('mom') && row.cycle)
-		expect(earningTask).toBeTruthy()
-		const completion = await dataOf(await completeRoomTaskViaApi(page, earningTask.id))
-		const house = await dataOf(await page.request.get(`${API}/house`))
-		await dataOf(await page.request.put(`${API}/house/catalog`, {
-			data: {
-				catalogEnabled: true,
-				expectedVersion: house.stateVersion,
-				commandId: newCommandId(),
-			},
-		}))
-		const item = await dataOf(await page.request.post(`${API}/rewards`, {
-			data: {
-				title: 'Retained reservation',
-				priceMinor: 100,
-				commandId: newCommandId(),
-			},
-		}))
-		const rewardRequest = await dataOf(await page.request.post(`${API}/reward-requests`, {
-			data: {
-				itemId: item.id,
-				itemVersion: item.version,
-				priceMinor: 100,
-				commandId: newCommandId(),
-			},
-		}))
-		expect(rewardRequest.wallet.reservedMinor).toBe(100)
-		expect(rewardRequest.wallet.bookedMinor).toBeGreaterThanOrEqual(100)
-		await dataOf(await page.request.post(`${API}/game/check-medals`))
-
-		const snapshot = async () => {
-			const structure = await dataOf(await page.request.get(`${API}/floors/with-rooms`))
-			const taskRows = await dataOf(await page.request.get(`${API}/room-tasks`))
-			const currentHouse = await dataOf(await page.request.get(`${API}/house`))
-			return {
-				setup: {
-					id: currentHouse.id,
-					name: currentHouse.name,
-					timezone: currentHouse.timezone,
-					catalogEnabled: currentHouse.catalogEnabled,
-				},
-				structure: structure.map((entry: { floor: { id: number, name: string, sortOrder: number }, rooms: Array<{ id: number, floorId: number, name: string, icon: string, roomType: string }> }) => ({
-					id: entry.floor.id,
-					name: entry.floor.name,
-					sortOrder: entry.floor.sortOrder,
-					// The room query has no ORDER BY: retained facts, not physical row order, are the contract.
-					rooms: entry.rooms.map((room) => ({ id: room.id, floorId: room.floorId, name: room.name, icon: room.icon, roomType: room.roomType })).sort((a, b) => a.id - b.id),
-				})),
-				tasks: await dataOf(await page.request.get(`${API}/tasks`)),
-				planning: taskRows.map((row: { id: number, roomId: number, taskId: number, assignees: string[], cycle?: { cycleKey?: string, expectedVersion: number, state: string, centreOn?: string } | null }) => ({
-					id: row.id,
-					roomId: row.roomId,
-					taskId: row.taskId,
-					assignees: row.assignees,
-					cycle: row.cycle ? { cycleKey: row.cycle.cycleKey, expectedVersion: row.cycle.expectedVersion, state: row.cycle.state, centreOn: row.cycle.centreOn } : null,
-				})),
-				history: await dataOf(await page.request.get(`${API}/completions/${completion.completionId}`)),
-				member: await dataOf(await page.request.get(`${API}/users/current`)),
-				catalog: await dataOf(await page.request.get(`${API}/rewards?scope=admin`)),
-				request: await dataOf(await page.request.get(`${API}/reward-requests/${rewardRequest.id}`)),
-				achievements: await dataOf(await page.request.get(`${API}/game/medals`)),
-			}
-		}
-		const before = await snapshot()
-		expect(before.structure.length).toBeGreaterThan(0)
-		for (const floor of before.structure) {
-			expect(floor).toEqual(expect.objectContaining({ id: expect.any(Number), name: expect.any(String), sortOrder: expect.any(Number) }))
-		}
-		expect(before.history.id).toBe(completion.completionId)
-		expect(before.history.allocation.length).toBeGreaterThan(0)
-		expect(before.achievements.length).toBeGreaterThan(0)
-		expect(before.planning.find((row) => row.id === roomTaskId)?.cycle).toMatchObject({ cycleKey: receipt!.cycleKey, expectedVersion: receipt!.expectedVersion })
-		await openSettings(page, 'danger')
-		await page.reload()
-		await expect(page.getByTestId('settings-view')).toBeVisible()
-		await openSettingsCategory(page, 'danger')
-		const dangerZone = page.locator('[data-testid="danger-zone"]')
-		await expect(dangerZone).toBeVisible()
-		await expect(dangerZone).toContainText(/house health/i)
-		await expect(dangerZone).toContainText(/achievements are kept/i)
-
-		await page.locator('[data-testid="danger-zone"] .danger-button').click()
-		const modal = page.locator('.modal-overlay')
-		await expect(modal).toBeVisible()
-		await expect(modal).toContainText(/house health is restored/i)
-		await expect(modal).toContainText(/completion history/i)
-
-		// Invalid confirmation and cancellation never send a mutation.
-		await modal.locator('input[placeholder="RESET"]').fill('reset')
-		await expect(modal.locator('.danger-button')).toBeDisabled()
-		let resetCalls = 0
-		page.on('request', (request) => {
-			if (request.url().endsWith('/house/reset')) {
-				resetCalls++
-			}
+		const response = await page.request.post(`${API}/house/reset`, {
+			headers: { requesttoken: token },
+			data: { expectedVersion: 1, commandId: newCommandId() },
 		})
-		await modal.locator('.secondary-button').click()
-		expect(resetCalls).toBe(0)
-		expect(await snapshot()).toEqual(before)
-		await page.locator('[data-testid="danger-zone"] .danger-button').click()
-		await modal.locator('input[placeholder="RESET"]').fill('RESET')
-		// A transport/server failure leaves the modal and retained facts intact;
-		// the user's retry is exercised in the same populated installation.
-		await page.route(`**${API}/house/reset`, (route) => route.fulfill({
-			status: 503,
-			contentType: 'application/json',
-			body: JSON.stringify({ success: false, error: { code: 'RESET_ERROR', message: 'Synthetic test failure' } }),
-		}), { times: 1 })
-		await modal.locator('.danger-button').click()
-		await expect(page.locator('body')).toContainText('Failed to reset house')
-		await expect(modal).toBeVisible()
-		expect(await snapshot()).toEqual(before)
-		const requestPromise = page.waitForRequest((request) => request.url().endsWith('/house/reset') && request.method() === 'POST')
-		await modal.locator('.danger-button').click()
-		const resetRequest = await requestPromise
-		await expect(page.locator('body')).toContainText('Rooms and house health were reset', { timeout: 15000 })
-		await expect(modal).not.toBeVisible()
-		expect(await snapshot()).toEqual(before)
-		const resetHouse = await dataOf(await page.request.get(`${API}/house`))
-		expect(resetHouse.houseHealth).toBe(100)
-		const cleanFloors = await dataOf(await page.request.get(`${API}/floors/with-rooms`))
-		for (const room of cleanFloors.flatMap((floor: { rooms: Array<{ cleanliness: number, monsterCount: number }> }) => floor.rooms)) {
-			expect(room.cleanliness).toBe(100)
-			expect(room.monsterCount).toBe(0)
-		}
-		// Repeating the successful receipt must not reset anything a second time.
-		await dataOf(await page.request.post(`${API}/house/reset`, { data: resetRequest.postDataJSON() }))
-		expect(await dataOf(await page.request.get(`${API}/floors/with-rooms`))).toEqual(cleanFloors)
-		expect(await snapshot()).toEqual(before)
+		expect(response.status()).toBe(404)
 	})
 })

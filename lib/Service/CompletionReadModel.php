@@ -41,6 +41,7 @@ class CompletionReadModel {
 		private WalletService $walletService,
 		private RoomTaskReadService $roomTaskReads,
 		private CalendarService $calendar,
+		private RoomCleanliness $roomCleanliness,
 		private IL10N $l10n,
 	) {
 	}
@@ -152,7 +153,8 @@ class CompletionReadModel {
 
 		return [
 			'roomTask' => $roomTask,
-			'room' => $room,
+			// The room as the client stores it, with the cleanliness the write left it with (ADR-024 decision 5).
+			'room' => $room !== null ? $this->roomCleanliness->payloadOf($house, $room) : null,
 			'task' => $task,
 			'rewards' => [
 				'completion' => [
@@ -167,9 +169,6 @@ class CompletionReadModel {
 				'participants' => $undone ? [] : $this->allocation($completion, $membersById, false),
 				'wallet' => $wallet !== null ? $this->walletService->serializeOwnWallet($wallet) : null,
 				'contributionMinor' => $viewer?->getContributionMinor(),
-				// The requested journal delta of THIS completion (the client
-				// renders the observed cleanliness from the room block).
-				'cleanlinessChange' => ($undone ? -1 : 1) * $completion->getTotalEnergy() * 10,
 				'energyCost' => $task->getEnergyCost(),
 				'priority' => $task->getPriority(),
 			],

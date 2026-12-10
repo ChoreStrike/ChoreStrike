@@ -61,7 +61,7 @@ const REQUIRED_SPECS = [
 	{ file: 'core-household-journey.spec.ts', project: 'chromium-serial-db', scenarios: ['canonical household journey'], minTests: 1 },
 	// Seed/reset-owned serial pool.
 	{ file: 'setup-wizard-journey.spec.ts', project: 'chromium-serial-db', scenarios: ['owner completes the wizard through the ui', 'six-floor house cap', 'six-floor apartment cap'], minTests: 5 },
-	{ file: 'task-completion-full-flow.spec.ts', project: 'chromium-serial-db', scenarios: ['undo restores the exact state'], minTests: 5 },
+	{ file: 'task-completion-full-flow.spec.ts', project: 'chromium-serial-db', scenarios: ['undo restores the exact state', 'a completion raises the derived cleanliness of its room'], minTests: 5 },
 	{ file: 'insights-flow.spec.ts', project: 'chromium-serial-db', scenarios: ['an overloaded day shows on today and in the calendar', 'owner corrects a recorded work split'], minTests: 4 },
 	{ file: 'family-core-ux.spec.ts', project: 'chromium-serial-db', scenarios: ['child: my day hides manage controls and executes the checklist', 'core task filters show own and unassigned work'], minTests: 8 },
 	{ file: 'workflow-state-reconciliation.spec.ts', project: 'chromium-serial-db', scenarios: ['same-device logout and child login'], minTests: 4 },
@@ -80,7 +80,7 @@ const REQUIRED_SPECS = [
 	{ file: 'today-view.spec.ts', project: 'chromium-serial-db', scenarios: ['today is the landing page with the own status', 'a bonus day on today', 'suggestion stays when the energy changes during the day', 'the calendar shows the week', 'a preferred day chosen in the settings takes the work', 'today and the calendar name the due day'], minTests: 9 },
 	{ file: 'members-owner.spec.ts', project: 'chromium-serial-db', scenarios: [], minTests: 3 },
 	{ file: 'family-membership-hardening.spec.ts', project: 'chromium-serial-db', scenarios: ['invite enforces the approved 60/300 boundary', 'remove enforces the approved 60/300 boundary', 'updaterole enforces the approved 60/300 boundary'], minTests: 3 },
-	{ file: 'settings.spec.ts', project: 'chromium-serial-db', scenarios: ['a room in the list shows its tasks and can be renamed', 'every select shows its whole value', 'reset keeps setup, structure, tasks and history', 'owner timezone and populated floor controls remain reachable at 390px', 'owner timezone and populated floor controls remain reachable at 1440px', 'house drafts wait for the winning read', 'cold structure hydration survives room reconciliation'], minTests: 14 },
+	{ file: 'settings.spec.ts', project: 'chromium-serial-db', scenarios: ['a room in the list shows its tasks and can be renamed', 'every select shows its whole value', 'the house reset and its danger zone are gone', 'owner timezone and populated floor controls remain reachable at 390px', 'owner timezone and populated floor controls remain reachable at 1440px', 'house drafts wait for the winning read', 'cold structure hydration survives room reconciliation'], minTests: 14 },
 	{ file: 'room-management.spec.ts', project: 'chromium-serial-db', scenarios: [], minTests: 1 },
 	// The task list's address contract; successor of dashboard.spec.ts (CS-PLAN-090 WP-B).
 	{ file: 'task-deep-links.spec.ts', project: 'chromium-serial-db', scenarios: ['the private link scopes the task list', 'the overdue link presets the household task list'], minTests: 2 },

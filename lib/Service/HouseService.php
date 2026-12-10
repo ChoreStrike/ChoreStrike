@@ -17,7 +17,6 @@ use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\MemberPreferenceMapper;
-use OCA\ChoreStrike\Db\Room;
 use OCA\ChoreStrike\Db\RoomMapper;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
@@ -51,8 +50,7 @@ class HouseService {
 	private RewardConfigService $rewardConfigService;
 	private CycleProjection $cycleProjection;
 	private PauseService $pauseService;
-	private RoomReplayService $roomReplayService;
-	private CommandService $commandService;
+	private RoomCleanliness $roomCleanliness;
 	private WeeklyGoalService $weeklyGoalService;
 	private MemberPreferenceMapper $memberPreferenceMapper;
 	private DigestSlotMapper $digestSlotMapper;
@@ -81,8 +79,7 @@ class HouseService {
 		RewardConfigService $rewardConfigService,
 		CycleProjection $cycleProjection,
 		PauseService $pauseService,
-		RoomReplayService $roomReplayService,
-		CommandService $commandService,
+		RoomCleanliness $roomCleanliness,
 		WeeklyGoalService $weeklyGoalService,
 		MemberPreferenceMapper $memberPreferenceMapper,
 		DigestSlotMapper $digestSlotMapper,
@@ -110,8 +107,7 @@ class HouseService {
 		$this->rewardConfigService = $rewardConfigService;
 		$this->cycleProjection = $cycleProjection;
 		$this->pauseService = $pauseService;
-		$this->roomReplayService = $roomReplayService;
-		$this->commandService = $commandService;
+		$this->roomCleanliness = $roomCleanliness;
 		$this->weeklyGoalService = $weeklyGoalService;
 		$this->memberPreferenceMapper = $memberPreferenceMapper;
 		$this->digestSlotMapper = $digestSlotMapper;
@@ -563,115 +559,28 @@ class HouseService {
 	}
 
 	/**
-	 * Get house statistics
+	 * The statistics of a house
 	 *
-	 * Rooms come from one house-scoped fetch (CS-PLAN-036) instead of a
-	 * per-floor loop (1 + N_floors → 2 queries); the floors list stays in
-	 * the payload.
+	 * The rooms come from one house-scoped fetch (CS-PLAN-036). The
+	 * figures are derived on this read (ADR-024): the house health is the
+	 * mean of the rooms that have a value, and a room is clean from
+	 * {@see CleanlinessService::CLEAN_THRESHOLD} percent.
 	 *
-	 * @param int $houseId The house ID
+	 * @return array{totalRooms: int, cleanRooms: int, dirtyRooms: int, roomsNeedingCleaning: int, houseHealth: ?int}
 	 */
-	public function getHouseStats(int $houseId): array {
-		$house = $this->houseMapper->find($houseId);
-		$floors = $this->floorMapper->findByHouseId($houseId);
-		$rooms = $this->roomMapper->findByHouseId($houseId);
-
-		$roomCount = 0;
-		$cleanRooms = 0;
-		$dirtyRooms = 0;
-		$roomsNeedingCleaning = 0;
-		$cleanlinessSum = 0;
-
-		foreach ($rooms as $room) {
-			$roomCount++;
-			$cleanlinessSum += $room->getCleanliness();
-
-			if ($room->getCleanliness() >= 60) {
-				$cleanRooms++;
-			} else {
-				$dirtyRooms++;
-			}
-
-			if ($room->needsCleaning()) {
-				$roomsNeedingCleaning++;
-			}
-		}
+	public function getHouseStats(House $house): array {
+		$rooms = $this->roomMapper->findByHouseId((int)$house->getId());
+		$figures = RoomCleanliness::figures($rooms, $this->roomCleanliness->readingsOf($house));
 
 		return [
-			'house' => $house,
-			'floors' => $floors,
-			'stats' => [
-				'totalRooms' => $roomCount,
-				'cleanRooms' => $cleanRooms,
-				'dirtyRooms' => $dirtyRooms,
-				'roomsNeedingCleaning' => $roomsNeedingCleaning,
-				// The mean cleanliness of the rooms as they are now; a house
-				// without rooms is perfectly clean. The stored column holds
-				// its last written value (a reset writes 100), is no longer
-				// maintained and is not read here.
-				'houseHealth' => $roomCount > 0 ? (int)round($cleanlinessSum / $roomCount) : 100,
-			]
+			'totalRooms' => count($rooms),
+			'cleanRooms' => $figures['clean'],
+			'dirtyRooms' => $figures['dirty'],
+			// The rooms with a task past its due day, clean or not (D-092-27).
+			'roomsNeedingCleaning' => $figures['pastDue'],
+			// The mean of the rooms that have a value; null when none has one.
+			'houseHealth' => $figures['average'],
 		];
-	}
-
-	/**
-	 * Reset house to initial state
-	 *
-	 * Owner-only (ADR-006 service-side enforcement, RF-058-02): the
-	 * controller check stays as defense in depth, mirroring
-	 * {@see updateHouse()} — the most destructive house operation must not
-	 * depend on a single controller gate.
-	 *
-	 * CS-PLAN-071 WP0: the reset runs as one house-first transaction
-	 * (house row lock first). The contract is preserved: cleanliness 100,
-	 * monsters 0, `last_cleaned` null, health 100; NO work/finance
-	 * clearing — wallets and command receipts are financial identity, not
-	 * room state, and survive a production house reset. Tombstoned rooms
-	 * are not reset (they are gone from the active structure).
-	 *
-	 * CS-PLAN-070 WP3 (§3.5): the reset journals ONE absolute reset event
-	 * per live room (idempotent through the command UUID — a replayed
-	 * command never re-resets over later work) and rebuilds the room
-	 * caches by the chronological replay. A later reset remains
-	 * authoritative over earlier corrections.
-	 *
-	 * @param int $houseId The house ID
-	 * @param string $commandId Client idempotency UUID
-	 * @param int|null $expectedVersion Displayed house state version (stale → 409)
-	 * @throws \OCA\ChoreStrike\Exception\ForbiddenException if the caller is not the house owner
-	 * @throws \OCA\ChoreStrike\Exception\ConflictException on a stale state version
-	 */
-	public function resetHouse(int $houseId, string $commandId, ?int $expectedVersion = null): void {
-		$actor = $this->authorization->requireHouseOwner($houseId);
-		$command = $this->commandService->runCommand($houseId, (int)$actor->getId(), $commandId, 'house.reset', [
-			'expectedVersion' => $expectedVersion,
-		], function () use ($houseId, $commandId, $expectedVersion): array {
-			// The receipt holds the house lock; recheck role before any write.
-			$this->authorization->requireHouseOwner($houseId);
-			$house = $this->houseMapper->find($houseId);
-			if ($expectedVersion !== null && $house->getStateVersion() !== $expectedVersion) {
-				throw new ConflictException($this->l10n->t('The house state changed since it was displayed'));
-			}
-			$at = new \DateTime();
-			foreach ($this->roomMapper->findByHouseId($houseId) as $room) {
-				if ($room->getDeletedAt() !== null) {
-					continue;
-				}
-				$this->roomReplayService->recordReset((int)$room->getId(), $commandId, $at);
-				$this->roomReplayService->resyncRoomCache($room);
-			}
-
-			$house->setHouseHealth(100);
-			$house->setStateVersion($house->getStateVersion() + 1);
-			$house->touch();
-			$this->houseMapper->update($house);
-			return ['houseId' => $houseId];
-		}, function (int $lockedHouseId, int $actorId): void {
-			$owner = $this->authorization->requireHouseOwner($lockedHouseId);
-			if ((int)$owner->getId() !== $actorId) {
-				throw new ForbiddenException($this->l10n->t('Not a member of this house'));
-			}
-		}, audited: true);
 	}
 
 	/**

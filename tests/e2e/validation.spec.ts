@@ -11,6 +11,7 @@ import type { DatabaseProfile } from './fixtures/database-fixtures.ts'
 
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
+import { listRoomValues } from './fixtures/rooms.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -29,16 +30,21 @@ test.describe('Data Validation - Family Profile', () => {
 		})
 	})
 
-	test('all rooms have valid cleanliness', async ({ seededData }) => {
+	test('all rooms have valid cleanliness', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
-		expect(rooms.length).toBeGreaterThanOrEqual(1)
+		// ADR-024: derived on read, so the API's room payload holds it, not
+		// the seed answer; a room without counted tasks sends null.
+		const rooms = await listRoomValues(page)
+		expect(rooms).toHaveLength(seededData!.data.rooms!.length)
 
 		rooms.forEach((room) => {
 			expect(room.name).toBeTruthy()
-			expect(room.cleanliness).toBeGreaterThanOrEqual(0)
-			expect(room.cleanliness).toBeLessThanOrEqual(100)
+			if (room.cleanliness !== null) {
+				expect(room.cleanliness).toBeGreaterThanOrEqual(0)
+				expect(room.cleanliness).toBeLessThanOrEqual(100)
+			}
 		})
+		expect(rooms.some((room) => room.cleanliness !== null)).toBe(true)
 	})
 
 	test('all tasks have valid categories', async ({ seededData }) => {
@@ -127,11 +133,11 @@ test.describe('Minimal Profile Validation', () => {
 test.describe('Boundary Values', () => {
 	test.use({ databaseProfile: 'family' as DatabaseProfile })
 
-	test('cleanliness values are within valid range', async ({ seededData }) => {
+	test('cleanliness values are within valid range', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
 
-		const cleanlinessValues = rooms.map((r) => r.cleanliness)
+		const cleanlinessValues = (await listRoomValues(page)).map((r) => r.cleanliness).filter((value) => value !== null)
+		expect(cleanlinessValues.length).toBeGreaterThan(0)
 		const min = Math.min(...cleanlinessValues)
 		const max = Math.max(...cleanlinessValues)
 

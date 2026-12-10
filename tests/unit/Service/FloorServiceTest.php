@@ -14,6 +14,7 @@ use OCA\ChoreStrike\Exception\NotFoundException;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\FloorService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IDBConnection;
@@ -32,6 +33,7 @@ class FloorServiceTest extends TestCase {
 	private IDBConnection $db;
 	private AppLogger $appLogger;
 	private AuthorizationService $authorization;
+	private RoomCleanliness $roomCleanliness;
 
 	protected function setUp(): void {
 		$this->floorMapper = $this->createMock(FloorMapper::class);
@@ -41,6 +43,7 @@ class FloorServiceTest extends TestCase {
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->appLogger = $this->createMock(AppLogger::class);
 		$this->authorization = $this->createMock(AuthorizationService::class);
+		$this->roomCleanliness = $this->createMock(RoomCleanliness::class);
 		// Identity mock: message assertions match the wrapped source text.
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text) => $text);
@@ -59,7 +62,8 @@ class FloorServiceTest extends TestCase {
 			new \OCA\ChoreStrike\Db\TransactionExecutor($this->db),
 			$l10n,
 			$this->appLogger,
-			$this->authorization
+			$this->authorization,
+			$this->roomCleanliness
 		);
 	}
 
@@ -588,50 +592,71 @@ class FloorServiceTest extends TestCase {
 	}
 
 	/**
-	 * GetFloorsWithRooms_ReturnsAllFloorsWithRooms
+	 * GetFloorsWithRooms_ReturnsAllFloorsWithRoomsAndDerivedFigures
 	 *
 	 * CS-PLAN-036: rooms for all floors come from ONE house-scoped fetch
 	 * grouped by floor_id, instead of 2 queries per floor via
-	 * getFloorWithRooms.
+	 * getFloorWithRooms. CS-PLAN-092 WP-B (ADR-024 decisions 3 to 5): the
+	 * rooms come as their payload with the derived cleanliness, read once
+	 * for the house; a floor's average is the mean of its rooms that have
+	 * a value, and a floor without one has none.
 	 */
-	public function testGetFloorsWithRooms_ReturnsAllFloorsWithRooms(): void {
-		$houseId = 1;
+	public function testGetFloorsWithRooms_ReturnsAllFloorsWithRoomsAndDerivedFigures(): void {
+		$house = new \OCA\ChoreStrike\Db\House();
+		$house->setId(1);
 
-		$floor1 = new Floor();
-		$floor1->setId(1);
-		$floor1->setName('Ground Floor');
+		$floors = [];
+		foreach ([1 => 'Ground Floor', 2 => 'First Floor', 3 => 'Attic'] as $id => $name) {
+			$floor = new Floor();
+			$floor->setId($id);
+			$floor->setName($name);
+			$floors[] = $floor;
+		}
 
-		$floor2 = new Floor();
-		$floor2->setId(2);
-		$floor2->setName('First Floor');
-
-		$room = new Room();
-		$room->setId(1);
-		$room->setFloorId(1);
-		$room->setCleanliness(100);
+		// Two rooms on the ground floor, one without counted tasks upstairs, none in the attic.
+		$rooms = [];
+		foreach ([1 => 1, 2 => 1, 3 => 2] as $id => $floorId) {
+			$room = new Room();
+			$room->setId($id);
+			$room->setFloorId($floorId);
+			$room->setCleanliness(100);
+			$rooms[] = $room;
+		}
 
 		$this->floorMapper
 			->expects($this->once())
 			->method('findByHouseId')
-			->with($houseId)
-			->willReturn([$floor1, $floor2]);
+			->with(1)
+			->willReturn($floors);
 
 		// One batch fetch; rooms are grouped onto their floor in PHP.
 		$this->roomMapper
 			->expects($this->once())
 			->method('findByHouseId')
-			->with($houseId)
-			->willReturn([$room]);
+			->with(1)
+			->willReturn($rooms);
+
+		// One read of the derived values for the whole house; the clean
+		// room 1 has a task past its due day as well as the dirty room 2.
+		$this->roomCleanliness
+			->expects($this->once())
+			->method('readingsOf')
+			->with($house)
+			->willReturn(['values' => [1 => 80.0, 2 => 30.4], 'pastDue' => [1, 2]]);
 
 		// The plural path never re-fetches floors or per-floor rooms.
 		$this->floorMapper->expects($this->never())->method('find');
 		$this->roomMapper->expects($this->never())->method('findByFloorId');
 
-		$result = $this->service->getFloorsWithRooms($houseId);
+		$result = $this->service->getFloorsWithRooms($house);
 
-		$this->assertCount(2, $result);
+		$this->assertCount(3, $result);
 		$this->assertEquals('Ground Floor', $result[0]['floor']->getName());
-		$this->assertEquals(100, $result[0]['stats']['averageCleanliness']);
-		$this->assertEquals(100, $result[1]['stats']['averageCleanliness']); // Empty floor = 100
+		$this->assertSame([80, 30], array_column($result[0]['rooms'], 'cleanliness'), 'the derived values, not the stored 100');
+		$this->assertSame(['totalRooms' => 2, 'averageCleanliness' => 55, 'roomsNeedingCleaning' => 2], $result[0]['stats']);
+		$this->assertSame([null], array_column($result[1]['rooms'], 'cleanliness'), 'a room without counted tasks has no value');
+		$this->assertSame(['totalRooms' => 1, 'averageCleanliness' => null, 'roomsNeedingCleaning' => 0], $result[1]['stats']);
+		$this->assertSame([], $result[2]['rooms']);
+		$this->assertSame(['totalRooms' => 0, 'averageCleanliness' => null, 'roomsNeedingCleaning' => 0], $result[2]['stats']);
 	}
 }

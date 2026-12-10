@@ -15,7 +15,8 @@ use OCA\ChoreStrike\Db\Task;
  * Derived cleanliness (ADR-024). A task is 100 % on the day it is done,
  * 50 % on its next due day and 0 % on the due day after that. A room is
  * the mean of its counted tasks weighted by priority; a floor and the
- * house are the mean of their rooms. Every value is derived on read from
+ * house are the mean of their rooms. A room needs cleaning while one of
+ * its counted tasks is past its due day. Every value is derived on read from
  * the rule, the anchor and the last valid completion that the window
  * reads already hold. Flex days, postponements and absences do not enter
  * the curve, and nothing is stored.
@@ -31,54 +32,42 @@ class CleanlinessService {
 	}
 
 	/**
-	 * The unrounded value of a room task today, or null when it does not
-	 * count (decision 2): inactive, asleep, bonus, one-time, not visible
-	 * to the whole household, or without a next cycle.
-	 */
-	public function taskValue(RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTimeInterface $now): ?float {
-		$rule = CycleRule::fromTask($task);
-		if (!$roomTask->getIsActive() || $roomTask->getSleepingSince() !== null || $rule->bonus || $rule->once
-			|| $task->getVisibilityType() !== Task::VISIBILITY_PUBLIC) {
-			return null;
-		}
-		$history ??= new CycleHistory();
-		$points = $rule->fixed
-			? $this->fixedPoints($roomTask, $rule, $history, $timeZone)
-			: $this->afterCompletionPoints($roomTask, $task, $rule, $history, $timeZone, $now);
-		return $points === null ? null : self::curve(WindowService::todayKey($now, $timeZone), ...$points);
-	}
-
-	/**
-	 * The unrounded value of every room with counted tasks: their mean,
-	 * weighted by priority 1 to 3 (decision 3). Pure: it reads nothing.
-	 * A caller hands in one read of the room tasks, their definitions and
+	 * What one read of the rooms yields: the unrounded value of every
+	 * room with counted tasks, their mean weighted by priority 1 to 3
+	 * (decision 3), and the rooms that need cleaning, those with a counted
+	 * task past its due day *X1* (decision 4). Pure: it reads nothing. A
+	 * caller hands in one read of the room tasks, their definitions and
 	 * their histories ({@see WindowService::historiesFor()}) for the whole
 	 * house, never one per room or task.
 	 *
 	 * @param list<RoomTask> $roomTasks
 	 * @param array<int, Task> $tasks By task id
 	 * @param array<int, CycleHistory> $histories By room task id
-	 * @return array<int, float> By room id; a room without counted tasks is absent
+	 * @return array{values: array<int, float>, pastDue: list<int>} Values by room id, rooms without counted tasks absent; ids of the rooms with a task past its due day
 	 */
-	public function roomValues(array $roomTasks, array $tasks, array $histories, \DateTimeZone $timeZone, \DateTimeInterface $now): array {
+	public function roomReadings(array $roomTasks, array $tasks, array $histories, \DateTimeZone $timeZone, \DateTimeInterface $now): array {
+		$day = WindowService::todayKey($now, $timeZone);
 		$sums = [];
 		$weights = [];
+		$pastDue = [];
 		foreach ($roomTasks as $roomTask) {
 			$task = $tasks[(int)$roomTask->getTaskId()] ?? null;
-			$value = $task === null ? null : $this->taskValue($roomTask, $task, $histories[(int)$roomTask->getId()] ?? null, $timeZone, $now);
-			if ($task === null || $value === null) {
+			$points = $task === null ? null : $this->points($roomTask, $task, $histories[(int)$roomTask->getId()] ?? null, $timeZone, $now);
+			if ($task === null || $points === null) {
 				continue;
 			}
 			$weight = max(1, min(3, (int)$task->getPriority()));
 			$roomId = (int)$roomTask->getRoomId();
-			$sums[$roomId] = ($sums[$roomId] ?? 0.0) + $value * $weight;
+			$sums[$roomId] = ($sums[$roomId] ?? 0.0) + self::curve($day, ...$points) * $weight;
 			$weights[$roomId] = ($weights[$roomId] ?? 0) + $weight;
+			// After the due day the task is below 50 on the curve.
+			$pastDue[$roomId] = ($pastDue[$roomId] ?? false) || $day > $points[1];
 		}
 		$values = [];
 		foreach ($sums as $roomId => $sum) {
 			$values[$roomId] = $sum / $weights[$roomId];
 		}
-		return $values;
+		return ['values' => $values, 'pastDue' => array_keys(array_filter($pastDue))];
 	}
 
 	/**
@@ -126,6 +115,25 @@ class CleanlinessService {
 	}
 
 	/**
+	 * The points of a room task's curve, or null when the task does not
+	 * count (decision 2): inactive, asleep, bonus, one-time, not visible
+	 * to the whole household, or without a next cycle.
+	 *
+	 * @return array{string, string, string}|null *c*, *X1* and *X2*
+	 */
+	private function points(RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTimeInterface $now): ?array {
+		$rule = CycleRule::fromTask($task);
+		if (!$roomTask->getIsActive() || $roomTask->getSleepingSince() !== null || $rule->bonus || $rule->once
+			|| $task->getVisibilityType() !== Task::VISIBILITY_PUBLIC) {
+			return null;
+		}
+		$history ??= new CycleHistory();
+		return $rule->fixed
+			? $this->fixedPoints($roomTask, $rule, $history, $timeZone)
+			: $this->afterCompletionPoints($roomTask, $task, $rule, $history, $timeZone, $now);
+	}
+
+	/**
 	 * After completion: the current cycle is the one that follows the
 	 * last valid completion, or it hangs on a first date or a wake date.
 	 *
@@ -153,14 +161,14 @@ class CleanlinessService {
 	 */
 	private function fixedPoints(RoomTask $roomTask, CycleRule $rule, CycleHistory $history, \DateTimeZone $timeZone): ?array {
 		$anchor = $this->windows->anchorKey($roomTask, $timeZone);
-		$after = $history->fixedCentre !== null ? RecurrenceCalculator::dayAfter($history->fixedCentre) : null;
-		$x1 = $this->calculator->firstFixedDayOnOrAfter($rule, $anchor, max($anchor, $after ?? ''));
+		$x1 = $this->windows->firstOpenFixedDay($rule, $history, $anchor);
 		// The last cycle of a bounded rule: the due day after it as if the rule went on (Q-092-08).
 		$x2 = $x1 === null ? null : $this->calculator->firstFixedDayOnOrAfter($rule->withoutEnd(), $anchor, RecurrenceCalculator::dayAfter($x1));
 		if ($x1 === null || $x2 === null) {
 			return null;
 		}
-		$onADay = !$history->hasCompletion() || $after === null || $after < $anchor;
+		// A completion anchors the curve unless the anchor was set after the rule day it fulfilled.
+		$onADay = !$history->hasCompletion() || $history->fixedCentre === null || RecurrenceCalculator::dayAfter($history->fixedCentre) < $anchor;
 		return [$onADay ? self::stepBefore($x1, $x2) : (string)$history->latestWorkDay, $x1, $x2];
 	}
 

@@ -99,7 +99,7 @@ class CompletionConcurrencyTest extends IntegrationTestCase {
 
 			$row = $this->fetchRow('chorestrike_rooms', 'id', $roomId);
 			self::assertSame(
-				$baselineCleanliness + 20 + $result['rewards']['cleanlinessChange'],
+				$baselineCleanliness + 20 + $result['rewards']['completion']['totalEnergy'] * 10,
 				(int)$row['cleanliness'],
 				'the blocked completion must build on the winner\'s committed journal delta (sum of both), not clobber it'
 			);
@@ -114,7 +114,7 @@ class CompletionConcurrencyTest extends IntegrationTestCase {
 			// The requested delta is journal-visible as ONE completion event.
 			$events = $this->fetchRowsBy('chorestrike_room_events', 'source_completion_id', (int)$ledger[0]['id']);
 			self::assertCount(1, $events, 'exactly one journal effect per completion');
-			self::assertSame($result['rewards']['cleanlinessChange'], (int)$events[0]['delta_cleanliness'], 'the applied delta is journal-visible');
+			self::assertSame($result['rewards']['completion']['totalEnergy'] * 10, (int)$events[0]['delta_cleanliness'], 'the applied delta (10 per energy point) is journal-visible');
 		} finally {
 			$barrier->detach();
 			$this->terminateHelper($process, $pipes);

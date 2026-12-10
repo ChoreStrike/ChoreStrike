@@ -123,52 +123,6 @@ class RoomMapperTest extends TestCase {
 	}
 
 	/**
-	 * ResetByHouseId_BuildsSubqueryUpdateAndReturnsAffectedRows
-	 *
-	 * CS-PLAN-037: one UPDATE scoped by a floors-of-house subquery; the
-	 * house parameter placeholder is embedded into the subquery SQL and
-	 * the affected row count is passed through.
-	 */
-	public function testResetByHouseId_BuildsSubqueryUpdateAndReturnsAffectedRows(): void {
-		$capturedParams = [];
-		$capturedFunctions = [];
-		$this->qb->method('createNamedParameter')->willReturnCallback(
-			function ($value, $type) use (&$capturedParams) {
-				$capturedParams[] = ['value' => $value, 'type' => $type];
-				return 'param_' . count($capturedParams);
-			}
-		);
-		$this->qb->method('createFunction')->willReturnCallback(
-			function ($sql) use (&$capturedFunctions) {
-				$capturedFunctions[] = $sql;
-				return 'func_' . count($capturedFunctions);
-			}
-		);
-		$this->qb->method('getSQL')->willReturn('SELECT f.id FROM *PREFIX*chorestrike_floors f WHERE f.house_id = :param_1');
-		$this->qb->method('select')->willReturn($this->qb);
-		$this->qb->method('from')->willReturn($this->qb);
-		$this->qb->method('update')->willReturn($this->qb);
-		$this->qb->method('set')->willReturn($this->qb);
-		$this->qb->method('where')->willReturn($this->qb);
-		$this->qb->method('executeStatement')->willReturn(5);
-
-		$this->assertSame(5, $this->mapper->resetByHouseId(3));
-
-		// The WHERE carries the subquery SQL verbatim.
-		$this->assertCount(1, $capturedFunctions);
-		$this->assertStringContainsString('SELECT f.id FROM', $capturedFunctions[0]);
-		$this->assertStringContainsString('house_id = :param_1', $capturedFunctions[0]);
-
-		// Params in order: houseId, cleanliness 100, monsters 0, NULL.
-		$this->assertSame(3, $capturedParams[0]['value']);
-		$this->assertSame(IQueryBuilder::PARAM_INT, $capturedParams[0]['type']);
-		$this->assertSame(100, $capturedParams[1]['value']);
-		$this->assertSame(0, $capturedParams[2]['value']);
-		$this->assertNull($capturedParams[3]['value']);
-		$this->assertSame(IQueryBuilder::PARAM_NULL, $capturedParams[3]['type']);
-	}
-
-	/**
 	 * TombstoneByFloorId_BuildsFloorScopedTombstoneUpdate
 	 *
 	 * CS-PLAN-071 (Q-70-01): the former floor-scoped DELETE became a
@@ -195,38 +149,5 @@ class RoomMapperTest extends TestCase {
 		$this->assertSame($deletedAt, $capturedParams[0]['value']);
 		$this->assertSame(7, $capturedParams[1]['value']);
 		$this->assertSame(IQueryBuilder::PARAM_INT, $capturedParams[1]['type']);
-	}
-	/**
-	 * Room_GetCleanlinessLabel_ReturnsCorrectLabel
-	 */
-	public function testRoom_GetCleanlinessLabel_ReturnsCorrectLabel(): void {
-		$cleanRoom = new Room();
-		$cleanRoom->setCleanliness(80);
-		$this->assertEquals('clean', $cleanRoom->getCleanlinessLabel());
-
-		$moderateRoom = new Room();
-		$moderateRoom->setCleanliness(50);
-		$this->assertEquals('moderate', $moderateRoom->getCleanlinessLabel());
-
-		$dirtyRoom = new Room();
-		$dirtyRoom->setCleanliness(30);
-		$this->assertEquals('dirty', $dirtyRoom->getCleanlinessLabel());
-
-		$filthyRoom = new Room();
-		$filthyRoom->setCleanliness(10);
-		$this->assertEquals('filthy', $filthyRoom->getCleanlinessLabel());
-	}
-
-	/**
-	 * Room_NeedsCleaning_ReturnsCorrectBoolean
-	 */
-	public function testRoom_NeedsCleaning_ReturnsCorrectBoolean(): void {
-		$cleanRoom = new Room();
-		$cleanRoom->setCleanliness(80);
-		$this->assertFalse($cleanRoom->needsCleaning());
-
-		$dirtyRoom = new Room();
-		$dirtyRoom->setCleanliness(40);
-		$this->assertTrue($dirtyRoom->needsCleaning());
 	}
 }

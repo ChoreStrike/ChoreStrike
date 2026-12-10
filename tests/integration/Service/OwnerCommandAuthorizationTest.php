@@ -11,24 +11,12 @@ use OCA\ChoreStrike\Db\TransactionExecutor;
 use OCA\ChoreStrike\Exception\ForbiddenException;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\CommandService;
-use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\PauseService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 
 /** Real consumer/receipt proofs with an explicit two-connection lock barrier. */
 class OwnerCommandAuthorizationTest extends IntegrationTestCase {
-	/** @var int[] */
-	private array $resetRoomIds = [];
-
-	protected function tearDown(): void {
-		if ($this->resetRoomIds !== []) {
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete('chorestrike_room_events')->where($qb->expr()->in('room_id', $qb->createNamedParameter($this->resetRoomIds, IQueryBuilder::PARAM_INT_ARRAY)))->executeStatement();
-		}
-		parent::tearDown();
-	}
-
 	/** @dataProvider lostAuthorityProvider */
 	public function testCommand_AuthorityLostBehindHouseLock_DeniesExecutionAndReplay(string $action, string $loss, bool $replay): void {
 		[$houseId, $actorId, $service, $invoke] = $this->commandFixture($action);
@@ -55,8 +43,8 @@ class OwnerCommandAuthorizationTest extends IntegrationTestCase {
 
 	public static function lostAuthorityProvider(): array {
 		$cases = [];
-		foreach (['house', 'illness', 'approve', 'reject', 'delete', 'delete-house', 'reset'] as $action) {
-			foreach ($action === 'reset' ? ['demoted', 'departed', 'replaced'] : ['demoted', 'departed'] as $loss) {
+		foreach (['house', 'illness', 'approve', 'reject', 'delete', 'delete-house'] as $action) {
+			foreach ($action === 'house' ? ['demoted', 'departed', 'replaced'] : ['demoted', 'departed'] as $loss) {
 				foreach ([false, true] as $replay) {
 					$cases[$action . ' ' . $loss . ' replay=' . (int)$replay] = [$action, $loss, $replay];
 				}
@@ -74,34 +62,23 @@ class OwnerCommandAuthorizationTest extends IntegrationTestCase {
 		$uuid = sprintf('08100000-0000-4000-8000-%012x', random_int(0, 0xffffffffffff));
 		$payload = ['commandId' => $uuid, 'startDate' => $today,
 			'endDate' => (new \DateTime($today))->modify('+5 days')->format('Y-m-d'), 'reasonCode' => 'travel'];
-		if ($action === 'reset') {
-			$floor = $this->createFloor($houseId);
-			$this->resetRoomIds[] = $this->createRoom($houseId, $floor);
-			$this->actingAs('cmd_auth_owner');
-			$service = clone \OC::$server->get(HouseService::class);
-			$invoke = static function () use ($service, $houseId, $uuid): array {
-				$service->resetHouse($houseId, $uuid);
-				return ['houseId' => $houseId];
-			};
+		$service = clone \OC::$server->get(PauseService::class);
+		if (in_array($action, ['approve', 'reject'], true)) {
+			$pending = $this->seedPendingPauseRequest($houseId, 'cmd_auth_child', $payload['startDate'], $payload['endDate']);
+			$method = $action;
+			$invoke = static fn (): array => $service->$method($houseId, 'cmd_auth_owner', $pending['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pending['revision']]);
+		} elseif ($action === 'delete-house') {
+			// A household absence: ending it is the owner's alone.
+			$pause = $service->createHousePause($houseId, 'cmd_auth_owner', array_merge($payload, ['commandId' => $this->uuid()]));
+			$invoke = static fn (): array => $service->delete($houseId, 'cmd_auth_owner', $pause['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pause['revision']]);
+		} elseif ($action === 'delete') {
+			// Someone else's absence: only the owner may delete it.
+			$pause = $service->requestForSelf($houseId, 'cmd_auth_child', array_merge($payload, ['commandId' => $this->uuid()]));
+			$invoke = static fn (): array => $service->delete($houseId, 'cmd_auth_owner', $pause['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pause['revision']]);
+		} elseif ($action === 'illness') {
+			$invoke = static fn (): array => $service->recognizeIllness($houseId, 'cmd_auth_owner', array_merge($payload, ['subjectUserId' => 'cmd_auth_child']));
 		} else {
-			$service = clone \OC::$server->get(PauseService::class);
-			if (in_array($action, ['approve', 'reject'], true)) {
-				$pending = $this->seedPendingPauseRequest($houseId, 'cmd_auth_child', $payload['startDate'], $payload['endDate']);
-				$method = $action;
-				$invoke = static fn (): array => $service->$method($houseId, 'cmd_auth_owner', $pending['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pending['revision']]);
-			} elseif ($action === 'delete-house') {
-				// A household absence: ending it is the owner's alone.
-				$pause = $service->createHousePause($houseId, 'cmd_auth_owner', array_merge($payload, ['commandId' => $this->uuid()]));
-				$invoke = static fn (): array => $service->delete($houseId, 'cmd_auth_owner', $pause['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pause['revision']]);
-			} elseif ($action === 'delete') {
-				// Someone else's absence: only the owner may delete it.
-				$pause = $service->requestForSelf($houseId, 'cmd_auth_child', array_merge($payload, ['commandId' => $this->uuid()]));
-				$invoke = static fn (): array => $service->delete($houseId, 'cmd_auth_owner', $pause['pauseGroupId'], ['commandId' => $uuid, 'expectedRevision' => $pause['revision']]);
-			} elseif ($action === 'illness') {
-				$invoke = static fn (): array => $service->recognizeIllness($houseId, 'cmd_auth_owner', array_merge($payload, ['subjectUserId' => 'cmd_auth_child']));
-			} else {
-				$invoke = static fn (): array => $service->createHousePause($houseId, 'cmd_auth_owner', $payload);
-			}
+			$invoke = static fn (): array => $service->createHousePause($houseId, 'cmd_auth_owner', $payload);
 		}
 		return [$houseId, (int)$actor->getId(), $service, $invoke];
 	}
@@ -119,7 +96,7 @@ class OwnerCommandAuthorizationTest extends IntegrationTestCase {
 		});
 		$commands = new CommandService(new TransactionExecutor($this->db), $houses,
 			\OC::$server->get(CommandReceiptMapper::class), $logger, \OC::$server->getL10N('chorestrike'));
-		$property = new \ReflectionProperty($service, $service instanceof HouseService ? 'commandService' : 'commands');
+		$property = new \ReflectionProperty($service, 'commands');
 		$property->setAccessible(true);
 		$property->setValue($service, $commands);
 	}

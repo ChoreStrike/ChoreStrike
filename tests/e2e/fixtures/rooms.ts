@@ -14,6 +14,11 @@ export interface RoomRef {
 	name: string
 }
 
+/** A room with its derived cleanliness: a whole percent, or null without counted tasks (ADR-024). */
+export interface RoomValue extends RoomRef {
+	cleanliness: number | null
+}
+
 /**
  * Open Today, the landing page of every role, and wait for it.
  *
@@ -33,6 +38,17 @@ export async function openToday(page: Page): Promise<void> {
  * @param page - Page of a signed-in household member.
  */
 export async function listRooms(page: Page): Promise<RoomRef[]> {
+	return (await listRoomValues(page)).map((room) => ({ id: room.id, name: room.name }))
+}
+
+/**
+ * The rooms of `listRooms` with their derived cleanliness. The seed answer
+ * carries none: the value is derived on read and only a room payload of the
+ * API holds it.
+ *
+ * @param page - Page of a signed-in household member.
+ */
+export async function listRoomValues(page: Page): Promise<RoomValue[]> {
 	if (!page.url().includes('/apps/chorestrike/')) {
 		await openToday(page)
 	}
@@ -46,8 +62,8 @@ export async function listRooms(page: Page): Promise<RoomRef[]> {
 		return { status: response.status, body: await response.json() }
 	})
 	expect(result.status).toBe(200)
-	const floors = (result.body.data ?? []) as Array<{ rooms: RoomRef[] }>
-	return floors.flatMap((entry) => entry.rooms.map((room) => ({ id: room.id, name: room.name })))
+	const floors = (result.body.data ?? []) as Array<{ rooms: RoomValue[] }>
+	return floors.flatMap((entry) => entry.rooms.map((room) => ({ id: room.id, name: room.name, cleanliness: room.cleanliness })))
 }
 
 /**

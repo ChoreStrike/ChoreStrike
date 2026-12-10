@@ -324,13 +324,7 @@ class WindowService {
 	 * @return list<CurrentCycle> Empty when the rule has no cycle left
 	 */
 	private function fixedCycles(RoomTask $roomTask, CycleRule $rule, CycleHistory $history, string $anchor, string $today, ?string $afterCentre = null): array {
-		$from = $anchor;
-		foreach ([$history->fixedCentre, $afterCentre] as $done) {
-			if ($done !== null) {
-				$from = max($from, RecurrenceCalculator::dayAfter($done));
-			}
-		}
-		$centre = $this->calculator->firstFixedDayOnOrAfter($rule, $anchor, $from);
+		$centre = $this->firstOpenFixedDay($rule, $history, $anchor, $afterCentre);
 		$cycles = [];
 		while ($centre !== null && count($cycles) < self::MAX_STEPS) {
 			$cycle = $this->window(CurrentCycle::keyOn($centre), $centre, $rule->flexDays, $roomTask);
@@ -343,6 +337,26 @@ class WindowService {
 			$centre = $next;
 		}
 		return $cycles;
+	}
+
+	/**
+	 * The first rule day of a fixed rule that no valid completion has
+	 * fulfilled yet, whether or not its window has ended: where the walk
+	 * of the fixed cycles starts, and the due day the cleanliness curve
+	 * hangs on (ADR-024 decision 1).
+	 *
+	 * @param string $anchor Of {@see anchorKey()}
+	 * @param string|null $afterCentre A rule day the walk leaves behind as well (a cycle recorded but not completed)
+	 * @return string|null Null when the rule has no day left
+	 */
+	public function firstOpenFixedDay(CycleRule $rule, CycleHistory $history, string $anchor, ?string $afterCentre = null): ?string {
+		$from = $anchor;
+		foreach ([$history->fixedCentre, $afterCentre] as $done) {
+			if ($done !== null) {
+				$from = max($from, RecurrenceCalculator::dayAfter($done));
+			}
+		}
+		return $this->calculator->firstFixedDayOnOrAfter($rule, $anchor, $from);
 	}
 
 	/** The window of a cycle: its centre plus and minus the flex days, moved by its postponement. */
@@ -362,7 +376,8 @@ class WindowService {
 	/**
 	 * The stored anchor; a room task without one (never set by the
 	 * cutover because it had a valid completion) falls back to the day it
-	 * was created.
+	 * was created. Public for the cleanliness curve, which needs it for the
+	 * due day after the next and to tell a completion from before it.
 	 */
 	public function anchorKey(RoomTask $roomTask, \DateTimeZone $timeZone): string {
 		$anchor = $roomTask->getAnchorOn();

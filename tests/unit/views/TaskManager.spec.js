@@ -641,7 +641,8 @@ describe('TaskManager', () => {
 			expect(mockRouter.replace).toHaveBeenLastCalledWith({ query: { group: 'room' } })
 			expect(wrapper.get('[data-testid="tasks-filter-all"]').attributes('aria-pressed')).toBe('true')
 			const [floor] = groupList(wrapper).props('sections')
-			expect(floor).toMatchObject({ key: 1, label: 'Ground Floor', open: 3 })
+			// The floor's cleanliness is the mean of its rooms (ADR-024).
+			expect(floor).toMatchObject({ key: 1, label: 'Ground Floor', open: 3, cleanliness: 95 })
 			expect(floor.groups.map((group) => [group.label, group.open, group.overdue])).toEqual([['Kitchen', 2, 1], ['Hall', 1, 0]])
 			expect(groupList(wrapper).props('openKey')).toBeNull()
 			expect(groupList(wrapper).props('canAdd')).toBe(true)
@@ -702,6 +703,8 @@ describe('TaskManager', () => {
 			expect(groupKeys(wrapper)).toEqual([12, 13])
 			await filterByRoom(wrapper, 1, 13)
 			expect(groupKeys(wrapper)).toEqual([13])
+			// The floor keeps the value of all its rooms, not of the one shown.
+			expect(groupList(wrapper).props('sections')[0].cleanliness).toBe(95)
 			mockRoomsStore.floors = [{ id: 1, name: 'Ground Floor' }]
 		})
 

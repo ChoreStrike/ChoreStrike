@@ -323,15 +323,18 @@ class RouteMatrixTest extends TestCase {
 	 * health refresh → 92.
 	 * CS-PLAN-091 WP-C added the live suggestion (GET
 	 * /scheduling/suggestion, consumed by the calendar; ADR-022) → 93.
+	 * CS-PLAN-092 WP-B removed the owner's house reset (POST /house/reset):
+	 * the cleanliness is derived, nothing is left to reset (ADR-024
+	 * decision 5) → 92.
 	 * New routes must land with a consumer (see the prune guards above) —
 	 * the count only moves when an expose decision updates this pin
 	 * deliberately.
 	 */
 	public function testRouteCountIsPinned(): void {
 		$this->assertCount(
-			93,
+			92,
 			$this->routes['routes'],
-			'Route count drifted from the pin (93 after CS-PLAN-091 WP-C) — add only with a consumer, then update deliberately'
+			'Route count drifted from the pin (92 after CS-PLAN-092 WP-B) — add only with a consumer, then update deliberately'
 		);
 	}
 
@@ -586,6 +589,19 @@ class RouteMatrixTest extends TestCase {
 			'absence shortening' => ['PUT /api/v1/pauses/{id}', 'pause#update', \OCA\ChoreStrike\Controller\PauseController::class, 'update'],
 			'house health refresh' => ['GET /api/v1/house/health', 'house#health', \OCA\ChoreStrike\Controller\HouseController::class, 'health'],
 		];
+	}
+
+	/**
+	 * CS-PLAN-092 WP-B (ADR-024 decision 5): the owner's house reset stays
+	 * gone with its controller action and its service method: a request
+	 * finds no route (404). Nothing is left to reset, since the cleanliness
+	 * is derived; retained `reset` entries of the room journal keep
+	 * replaying (`RoomReplayConcurrencyTest`).
+	 */
+	public function testRetiredHouseResetIsNotReintroduced(): void {
+		$this->assertRouteStaysRetired('POST /api/v1/house/reset', 'house#reset', 'CS-PLAN-092 WP-B');
+		$this->assertFalse(method_exists(\OCA\ChoreStrike\Controller\HouseController::class, 'reset'), 'HouseController::reset() went with its route');
+		$this->assertFalse(method_exists(\OCA\ChoreStrike\Service\HouseService::class, 'resetHouse'), 'HouseService::resetHouse() went with its route');
 	}
 
 	/** CS-PLAN-091 WP-B6: the one form's save, as the API reference names it. */

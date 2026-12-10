@@ -75,58 +75,20 @@ class Room extends Entity implements JsonSerializable {
 	}
 
 	/**
-	 * Convert room to JSON representation
+	 * The room as a payload names it. Its cleanliness is derived on read
+	 * ({@see \OCA\ChoreStrike\Service\RoomCleanliness::payload()}, ADR-024):
+	 * the stored cleanliness and monster count are caches of the room
+	 * journal that no payload carries.
 	 */
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->id,
 			'floorId' => $this->floorId,
 			'name' => $this->name,
-			'cleanliness' => $this->cleanliness,
-			'monsterCount' => $this->monsterCount,
 			'icon' => $this->icon ?? 'Home',
 			'roomType' => $this->roomType ?? 'generic',
 			'lastCleaned' => $this->lastCleaned?->format('c'),
 			'createdAt' => $this->createdAt?->format('c'),
 		];
-	}
-
-	/**
-	 * Get cleanliness label
-	 */
-	public function getCleanlinessLabel(): string {
-		if ($this->cleanliness >= 70) {
-			return 'clean';
-		} elseif ($this->cleanliness >= 50) {
-			return 'moderate';
-		} elseif ($this->cleanliness >= 30) {
-			return 'dirty';
-		} else {
-			return 'filthy';
-		}
-	}
-
-	/**
-	 * Check if room needs cleaning
-	 */
-	public function needsCleaning(): bool {
-		return $this->cleanliness < 60;
-	}
-
-	/**
-	 * Get room status as string
-	 */
-	public function getStatus(): string {
-		if ($this->cleanliness >= 80) {
-			return 'excellent';
-		} elseif ($this->cleanliness >= 60) {
-			return 'good';
-		} elseif ($this->cleanliness >= 40) {
-			return 'fair';
-		} elseif ($this->cleanliness >= 20) {
-			return 'poor';
-		} else {
-			return 'terrible';
-		}
 	}
 }

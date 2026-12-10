@@ -129,10 +129,9 @@ class House extends Entity implements JsonSerializable {
 			'id' => $this->id,
 			'nextcloudInstanceId' => $this->nextcloudInstanceId,
 			'name' => $this->name,
-			'houseHealth' => $this->houseHealth,
 			// Aggregate mutation counter (WP3 §3.6): the optimistic version
-			// the cleanliness/reset commands expect against the displayed
-			// house state.
+			// the house commands (catalog, rewards) expect against the
+			// displayed house state.
 			'stateVersion' => $this->stateVersion,
 			'createdAt' => $this->createdAt?->format('c'),
 			'updatedAt' => $this->updatedAt?->format('c'),

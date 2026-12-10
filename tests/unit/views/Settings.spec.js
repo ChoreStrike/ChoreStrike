@@ -6,7 +6,7 @@ import Settings from '../../../src/views/Settings.vue'
  * The Settings page (FEAT-UX-054, CS-PLAN-090 WP-D): a switch *Personal |
  * Household* and collapsible categories that start closed. Each category is
  * a component with a spec of its own (HouseSettings, StructureSettings,
- * DangerZoneSettings, PlanningSettings, NotificationPreferences, …); this
+ * PlanningSettings, NotificationPreferences, …); this
  * spec pins the page: which categories a role sees, that a category mounts
  * only when it opens, and the links into it.
  */
@@ -66,16 +66,15 @@ jest.mock('../../../src/components/Settings/AppearanceSettings.vue', () => mockC
 jest.mock('../../../src/components/Settings/HouseSettings.vue', () => mockCategory('HouseSettings'))
 jest.mock('../../../src/components/Settings/StructureSettings.vue', () => mockCategory('StructureSettings'))
 jest.mock('../../../src/components/Settings/TaskCategorySettings.vue', () => mockCategory('TaskCategorySettings'))
-jest.mock('../../../src/components/Settings/DangerZoneSettings.vue', () => mockCategory('DangerZoneSettings'))
 jest.mock('../../../src/components/Members/MemberList.vue', () => mockCategory('MemberList'))
 jest.mock('../../../src/components/Scheduling/AvailabilitySettings.vue', () => mockCategory('AvailabilitySettings'))
 jest.mock('../../../src/components/Settings/RewardSettings.vue', () => mockCategory('RewardSettings'))
 jest.mock('../../../src/components/Settings/ArcadeSettings.vue', () => mockCategory('ArcadeSettings'))
 
 const PERSONAL = ['title', 'notifications', 'appearance', 'planning']
-const HOUSEHOLD = ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade', 'danger']
+const HOUSEHOLD = ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade']
 // The section test ids the page had before the split stay.
-const SECTION_IDS = ['house-section', 'members-section', 'floors-section', 'task-categories-section', 'catalog-section', 'arcade-gate-section', 'danger-zone']
+const SECTION_IDS = ['house-section', 'members-section', 'floors-section', 'task-categories-section', 'catalog-section', 'arcade-gate-section']
 
 const toggle = (wrapper, id) => wrapper.get(`[data-testid="settings-category-${id}"]`)
 const shown = (wrapper) => wrapper.findAll('[data-testid^="settings-category-"]')
@@ -140,7 +139,6 @@ describe('Settings.vue', () => {
 		['categories', 'TaskCategorySettings'],
 		['rewards', 'RewardSettings'],
 		['arcade', 'ArcadeSettings'],
-		['danger', 'DangerZoneSettings'],
 	])('hosts the %s category', async (id, component) => {
 		const wrapper = mountSettings()
 		await wrapper.get('[data-testid="settings-tab-household"]').trigger('click')
@@ -223,7 +221,7 @@ describe('Settings.vue', () => {
 
 	it('never shows a member a household category, also by a link', async () => {
 		mockUserState.isHouseOwner = false
-		mockRoute = { query: { category: 'danger' } }
+		mockRoute = { query: { category: 'arcade' } }
 		const wrapper = mountSettings()
 		await flushPromises()
 

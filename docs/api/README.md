@@ -162,8 +162,8 @@ Update house name and (owner only) timezone and ranking flag.
 #### POST /house/reset (retired)
 Retired with [ADR-024](../adr/ADR-024-derived-cleanliness.md) (CS-PLAN-092 WP-B,
 `0.8.0-alpha.6`): the cleanliness is derived from the due days, so nothing is left to reset.
-The route and the *Reset House* section of the Settings danger zone go; retained `reset`
-entries of the room journal keep replaying.
+The route answers `404`, and the *Danger Zone* category of the Settings, whose only content
+the reset was, is gone; retained `reset` entries of the room journal keep replaying.
 
 #### PUT /house/catalog
 Owner-only reward-catalog gate (CS-PLAN-070 WP7,
@@ -266,7 +266,7 @@ House overview statistics for the Insights view (CS-PLAN-040).
     "totalRooms": 6,
     "cleanRooms": 4,
     "dirtyRooms": 2,
-    "roomsNeedingCleaning": 1,
+    "roomsNeedingCleaning": 3,
     "houseHealth": 63
   }
 }
@@ -274,8 +274,9 @@ House overview statistics for the Insights view (CS-PLAN-040).
 
 The figures are derived on this read ([ADR-024](../adr/ADR-024-derived-cleanliness.md),
 CS-PLAN-092): `houseHealth` is the mean of all rooms that have a value, rounded half up, and
-`null` when no room has one; a room counts as clean from 50 % of its rounded value, and `dirtyRooms` and
-`roomsNeedingCleaning` count the rooms below that. A room's value is the priority-weighted mean
+`null` when no room has one; a room counts as clean from 50 % of its rounded value, and `dirtyRooms`
+counts the rooms below that. `roomsNeedingCleaning` counts the rooms in which at least one counted
+task is past its due day, clean or not; every dirty room is among them. A room's value is the priority-weighted mean
 of its recurring tasks that the whole household may see; a room without such tasks has none and
 is left out.
 
@@ -589,11 +590,18 @@ the pre-check fails the whole apply with `400` and zero persisted rows.
 > `Room` serialization as part of the same prune (pre-release, no BC).
 
 > **Derived cleanliness ([ADR-024](../adr/ADR-024-derived-cleanliness.md), CS-PLAN-092):**
-> every payload that carries a room — `GET /floors/with-rooms` and its per-floor
-> `stats.averageCleanliness`, the room commands and the completion and undo aggregates — sends
-> the derived `cleanliness` (0–100, or `null` for a room without counted tasks), never the
-> stored column. `lastCleaned` still comes from the room journal. The completion and undo
-> aggregates drop `rewards.cleanlinessChange`, the journal delta no client shows.
+> every payload whose room the client stores — `GET /floors/with-rooms` and its per-floor
+> `stats.averageCleanliness`, the room commands and the completion, undo, date-correction and
+> attribution aggregates — sends the derived `cleanliness` (0–100, or `null` for a room without
+> counted tasks), never the stored column. A room payload is
+> `{ id, floorId, name, icon, roomType, lastCleaned, createdAt, cleanliness }`; `monsterCount`
+> is gone, and so is `totalMonsters` in the per-floor `stats`
+> (`{ totalRooms, averageCleanliness, roomsNeedingCleaning }`, the last as in `GET /house/stats`).
+> The `room` block of a task row
+> (`GET /room-tasks`, *Today*, the range) names the room and carries no `cleanliness`.
+> `lastCleaned` still comes from the room journal. The rooms of a floor come in the order
+> they were created. The aggregates drop
+> `rewards.cleanlinessChange`, the journal delta no client shows.
 
 #### POST /rooms
 Create a new room.

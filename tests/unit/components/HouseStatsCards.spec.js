@@ -41,8 +41,21 @@ describe('HouseStatsCards', () => {
 		expect(wrapper.find('[data-testid="stat-clean-rooms"] .stats-value').text()).toBe('0 / 0')
 		expect(wrapper.find('[data-testid="stat-dirty-rooms"] .stats-value').text()).toBe('0')
 		expect(wrapper.find('[data-testid="stat-needing-cleaning"] .stats-value').text()).toBe('0')
-		// An unknown house is healthy by default, never alarming.
-		expect(wrapper.find('[data-testid="stat-house-health"] .stats-value').text()).toBe('100%')
+		// ADR-024 decision 3: a house without a room that has a value has
+		// no health; the card shows a dash, never an invented 100 %.
+		expect(wrapper.find('[data-testid="stat-house-health"] .stats-value').text()).toBe('–')
+	})
+
+	it('shows no health for a null value and a real zero as zero', () => {
+		expect(mountCards({ houseHealth: null }).find('[data-testid="stat-house-health"] .stats-value').text()).toBe('–')
+		expect(mountCards({ houseHealth: 0 }).find('[data-testid="stat-house-health"] .stats-value').text()).toBe('0%')
+	})
+
+	it('says below the cards how the figures come about', () => {
+		const hint = mountCards({}).get('[data-testid="house-stats-hint"]').text()
+
+		expect(hint).toContain('50% on its due day')
+		expect(hint).toContain('A room is clean from 50%')
 	})
 
 	it('keeps the tone of each figure', () => {

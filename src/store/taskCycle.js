@@ -83,7 +83,8 @@ export const useTaskCycleStore = defineStore('taskCycle', {
 		 * @return {Promise<object>} `{ roomTask, cycle, replay }`
 		 */
 		setSleeping(roomTaskId, sleeping, wakeOn = null) {
-			// The task leaves or joins the lists of what is due: the rows read again.
+			// The task leaves or joins the lists of what is due, and what counts
+			// in its room: the rows and the rooms read again.
 			return this._runCycleCommand(roomTaskId, 'sleep', (target) => ({
 				key: `${target.expectedVersion}:${sleeping}:${wakeOn ?? ''}`,
 				send: (commandId) => api.put(`/api/v1/room-tasks/${roomTaskId}/sleep`, {
@@ -92,7 +93,7 @@ export const useTaskCycleStore = defineStore('taskCycle', {
 					sleeping,
 					...(sleeping && wakeOn ? { wakeOn } : {}),
 				}),
-			}), { rows: true })
+			}), { rows: true, rooms: true })
 		},
 
 		/**

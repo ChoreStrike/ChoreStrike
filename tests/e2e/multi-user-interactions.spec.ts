@@ -22,7 +22,7 @@ import type { DatabaseProfile } from './fixtures/database-fixtures.ts'
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
 import { openRanking } from './fixtures/insights.ts'
-import { listRooms, openRoom, openToday } from './fixtures/rooms.ts'
+import { listRooms, listRoomValues, openRoom, openToday } from './fixtures/rooms.ts'
 
 test.describe('Multi-User Family Interactions', () => {
 	test.describe.configure({ mode: 'serial' })
@@ -153,7 +153,19 @@ test.describe('Multi-User Task Interactions', () => {
 			await page.getByTestId('nav-insights').click()
 			await expect(page.getByTestId('insights-view')).toBeVisible({ timeout: 30000 })
 
-			await expect(page.getByTestId('stat-house-health')).toContainText(/\d+%/, { timeout: 15000 })
+			// The card shows the derived figure of the statistics read, and
+			// the line below it says how the value comes about (ADR-024).
+			const stats = await (await page.request.get('/apps/chorestrike/api/v1/house/stats')).json()
+			const houseHealth = stats.data.stats.houseHealth
+			expect(Number.isInteger(houseHealth)).toBe(true)
+			await expect(page.getByTestId('stat-house-health')).toContainText(`${houseHealth}%`, { timeout: 15000 })
+			await expect(page.getByTestId('house-stats-hint')).toContainText('A room is clean from 50%')
+
+			// A room needs cleaning while a task is past its due day, and
+			// every dirty room has one (D-092-27).
+			const needingCleaning = stats.data.stats.roomsNeedingCleaning
+			expect(needingCleaning).toBeGreaterThanOrEqual(stats.data.stats.dirtyRooms)
+			await expect(page.getByTestId('stat-needing-cleaning').locator('.stats-value')).toHaveText(String(needingCleaning))
 		} finally {
 			await context.close()
 		}
@@ -181,17 +193,21 @@ test.describe('Multi-User Task Interactions', () => {
 test.describe('Family Profile Data Validation', () => {
 	test.use({ databaseProfile: 'family' as DatabaseProfile })
 
-	test('all rooms have correct cleanliness values', async ({ seededData }) => {
+	test('all rooms have correct cleanliness values', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
+		// ADR-024: derived from the seeded work on read.
+		const rooms = await listRoomValues(page)
 
+		// Two tasks of priority 2 on their due day (50 %) and one of
+		// priority 3 a period past it (0 %): 200 / 7 = 28.6.
 		const kitchen = rooms.find((r) => r.name === 'Kitchen')
 		expect(kitchen).toBeDefined()
-		expect(kitchen!.cleanliness).toBe(75)
+		expect(kitchen!.cleanliness).toBe(29)
 
+		// Every counted task is on its due day.
 		const kidsBedroom = rooms.find((r) => r.name === 'Kids Bedroom')
 		expect(kidsBedroom).toBeDefined()
-		expect(kidsBedroom!.cleanliness).toBe(40)
+		expect(kidsBedroom!.cleanliness).toBe(50)
 	})
 
 	test('tasks have correct categories and energy costs', async ({ seededData }) => {

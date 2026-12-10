@@ -49,6 +49,7 @@ use OCA\ChoreStrike\Service\ParticipantAllocation;
 use OCA\ChoreStrike\Service\RecurrenceCalculator;
 use OCA\ChoreStrike\Service\RewardConfigService;
 use OCA\ChoreStrike\Service\RhythmService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomReplayService;
 use OCA\ChoreStrike\Service\RoomTaskReadService;
 use OCA\ChoreStrike\Service\TaskAccessPolicy;
@@ -265,10 +266,15 @@ class CompletionServiceTest extends TestCase {
 		$allocationService = new EffortAllocationService();
 		$evidence = new CompletionEvidence($this->workShareMapper, $this->completionRevisionMapper, $allocationService);
 		$recognition = new CompletionRecognition($this->houseUserMapper, $this->houseMapper, $this->rhythmService, null, $this->configService);
+		// The room of an answer carries its derived cleanliness (ADR-024 decision 5).
+		$roomCleanliness = $this->createMock(RoomCleanliness::class);
+		$roomCleanliness->method('payloadOf')->willReturnCallback(
+			static fn (House $house, Room $room): array => RoomCleanliness::payload($room, [(int)$room->getId() => 87.4])
+		);
 		$this->readModel = new CompletionReadModel(
 			$access, $this->completedTaskMapper, $this->workShareMapper, $this->completionRevisionMapper, $this->houseUserMapper,
 			$this->walletMapper, $authority, $this->walletService,
-			$this->roomTaskReads, $this->calendarService, $l10n
+			$this->roomTaskReads, $this->calendarService, $roomCleanliness, $l10n
 		);
 		$this->service = new CompletionService(
 			$this->commandService, $access, $locks, $evidence, $recognition, $this->readModel, $this->postCommitService,
@@ -495,7 +501,8 @@ class CompletionServiceTest extends TestCase {
 		// WP3 shape: no Coin/combo promises anywhere in the rewards block.
 		$this->assertArrayNotHasKey('coins', $result['rewards']);
 		$this->assertArrayNotHasKey('isCombo', $result['rewards']);
-		$this->assertSame(30, $result['rewards']['cleanlinessChange']);
+		$this->assertArrayNotHasKey('cleanlinessChange', $result['rewards'], 'the journal delta is no figure of the answer (ADR-024 decision 5)');
+		$this->assertSame(87, $result['room']['cleanliness'], 'the room of the answer carries the derived value');
 		// The caller's OWN wallet rides along in minor units.
 		$this->assertSame(
 			['bookedMinor' => 0, 'reservedMinor' => 0, 'availableMinor' => 0, 'fundingHold' => false],

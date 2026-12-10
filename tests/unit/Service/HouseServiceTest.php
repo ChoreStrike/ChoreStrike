@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\ChoreStrike\Tests\Unit\Service;
 
 use OCA\ChoreStrike\Db\CompletedTaskMapper;
-use OCA\ChoreStrike\Db\Floor;
 use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
@@ -20,10 +19,9 @@ use OCA\ChoreStrike\Exception\ForbiddenException;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\CalendarService;
-use OCA\ChoreStrike\Service\CommandService;
 use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\RewardConfigService;
-use OCA\ChoreStrike\Service\RoomReplayService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\WeeklyGoalService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IConfig;
@@ -46,8 +44,7 @@ class HouseServiceTest extends TestCase {
 	private HouseUserMapper $houseUserMapper;
 	private TaskAssigneeMapper $taskAssigneeMapper;
 	private RewardConfigService $rewardConfigService;
-	private RoomReplayService $roomReplayService;
-	private CommandService $commandService;
+	private RoomCleanliness $roomCleanliness;
 	private WeeklyGoalService $weeklyGoalService;
 	private IConfig $config;
 	private IDBConnection $db;
@@ -68,11 +65,7 @@ class HouseServiceTest extends TestCase {
 		$this->houseUserMapper = $this->createMock(HouseUserMapper::class);
 		$this->taskAssigneeMapper = $this->createMock(TaskAssigneeMapper::class);
 		$this->rewardConfigService = $this->createMock(RewardConfigService::class);
-		$this->roomReplayService = $this->createMock(RoomReplayService::class);
-		$this->commandService = $this->createMock(CommandService::class);
-		$this->commandService->method('runCommand')->willReturnCallback(static function (int $houseId, int $actorId, string $uuid, string $action, array $payload, callable $fn): array {
-			return ['result' => $fn(), 'replay' => false];
-		});
+		$this->roomCleanliness = $this->createMock(RoomCleanliness::class);
 		$this->weeklyGoalService = $this->createMock(WeeklyGoalService::class);
 		$this->config = $this->createMock(IConfig::class);
 		$this->db = $this->createMock(IDBConnection::class);
@@ -111,8 +104,7 @@ class HouseServiceTest extends TestCase {
 			$this->rewardConfigService,
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
-			$this->roomReplayService,
-			$this->commandService,
+			$this->roomCleanliness,
 			$this->weeklyGoalService,
 			$this->createMock(\OCA\ChoreStrike\Db\MemberPreferenceMapper::class),
 			$this->createMock(\OCA\ChoreStrike\Db\DigestSlotMapper::class),
@@ -147,8 +139,7 @@ class HouseServiceTest extends TestCase {
 			$this->rewardConfigService,
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
-			$this->roomReplayService,
-			$this->commandService,
+			$this->roomCleanliness,
 			$this->weeklyGoalService,
 			$this->createMock(\OCA\ChoreStrike\Db\MemberPreferenceMapper::class),
 			$this->createMock(\OCA\ChoreStrike\Db\DigestSlotMapper::class),
@@ -375,9 +366,14 @@ class HouseServiceTest extends TestCase {
 	}
 
 	/**
-	 * GetHouseStats_WithRooms_ReturnsCompleteStats
+	 * GetHouseStats_WithRooms_DerivesTheFiguresFromTheRoomValues
+	 *
+	 * CS-PLAN-092 WP-B (ADR-024 decisions 3 to 5): the health is the mean
+	 * of the rooms that have a derived value, clean and dirty split at the
+	 * threshold on the rounded value, and a room without counted tasks
+	 * counts as neither. The stored columns are not read.
 	 */
-	public function testGetHouseStats_WithRooms_ReturnsCompleteStats(): void {
+	public function testGetHouseStats_WithRooms_DerivesTheFiguresFromTheRoomValues(): void {
 		$houseId = 1;
 
 		$house = new House();
@@ -385,181 +381,56 @@ class HouseServiceTest extends TestCase {
 		$house->setHouseHealth(75);
 		$this->defaultHouse = $house;
 
-		$floor = new Floor();
-		$floor->setId(1);
+		$rooms = [];
+		foreach ([1 => 100, 2 => 100, 3 => 0] as $id => $stored) {
+			$room = new Room();
+			$room->setId($id);
+			$room->setCleanliness($stored);
+			$rooms[] = $room;
+		}
 
-		$cleanRoom = new Room();
-		$cleanRoom->setId(1);
-		$cleanRoom->setCleanliness(70);
-
-		$dirtyRoom = new Room();
-		$dirtyRoom->setId(2);
-		$dirtyRoom->setCleanliness(40);
-
-		$this->floorMapper
-			->expects($this->once())
-			->method('findByHouseId')
-			->with($houseId)
-			->willReturn([$floor]);
-
+		// The read takes the house it is given and no floors: one room fetch.
+		$this->houseMapper->expects($this->never())->method('find');
+		$this->floorMapper->expects($this->never())->method('findByHouseId');
 		$this->roomMapper
 			->expects($this->once())
 			->method('findByHouseId')
 			->with($houseId)
-			->willReturn([$cleanRoom, $dirtyRoom]);
+			->willReturn($rooms);
 
-		$result = $this->service->getHouseStats($houseId);
+		// One read for the house; room 3 has no counted tasks and so no value.
+		// The clean room 1 has a task past its due day as well as the dirty room 2.
+		$this->roomCleanliness
+			->expects($this->once())
+			->method('readingsOf')
+			->with($house)
+			->willReturn(['values' => [1 => 70.0, 2 => 40.4], 'pastDue' => [1, 2]]);
 
-		$this->assertSame($house, $result['house']);
-		$this->assertEquals(2, $result['stats']['totalRooms']);
-		$this->assertEquals(1, $result['stats']['cleanRooms']);
-		$this->assertEquals(1, $result['stats']['dirtyRooms']);
-		$this->assertSame(55, $result['stats']['houseHealth'], 'the mean cleanliness of the rooms, not the stored 75');
+		$this->assertSame(
+			['totalRooms' => 3, 'cleanRooms' => 1, 'dirtyRooms' => 1, 'roomsNeedingCleaning' => 2, 'houseHealth' => 55],
+			$this->service->getHouseStats($house),
+			'the mean of the derived room values, not the stored 75 or the stored room columns'
+		);
 	}
 
 	/**
-	 * CS-PLAN-091 RF-091-11: the health is computed from the rooms the
-	 * statistics read; nothing refreshes the stored column any more.
+	 * A house without a room that has a value has no health (ADR-024
+	 * decision 3); it is not 100 as an empty house was before.
 	 */
-	public function testGetHouseStats_WithoutRooms_HealthIsPerfect(): void {
+	public function testGetHouseStats_WithoutARoomValue_HealthIsNull(): void {
 		$house = new House();
 		$house->setId(1);
 		$house->setHouseHealth(40);
 		$this->defaultHouse = $house;
-		$this->floorMapper->method('findByHouseId')->willReturn([]);
-		$this->roomMapper->method('findByHouseId')->willReturn([]);
+		$room = new Room();
+		$room->setId(1);
+		$this->roomMapper->method('findByHouseId')->willReturn([$room]);
+		$this->roomCleanliness->method('readingsOf')->willReturn(['values' => [], 'pastDue' => []]);
 
-		$this->assertSame(100, $this->service->getHouseStats(1)['stats']['houseHealth']);
-	}
-
-	/**
-	 * ResetHouse_JournalsOneResetPerLiveRoomAndRebuildsCaches
-	 *
-	 * CS-PLAN-070 WP3 (§3.5): the production reset journals ONE absolute
-	 * reset event per LIVE room (idempotent through the command UUID) and
-	 * rebuilds each room cache by the chronological replay; the house
-	 * health returns to 100 and the state version bumps. Tombstoned rooms
-	 * are not reset; no bulk `resetByHouseId` write exists anymore.
-	 */
-	public function testResetHouse_JournalsOneResetPerLiveRoomAndRebuildsCaches(): void {
-		$houseId = 1;
-
-		$house = new House();
-		$house->setId($houseId);
-		$house->setHouseHealth(50);
-		$house->setStateVersion(7);
-		$this->defaultHouse = $house;
-		$owner = new HouseUser();
-		$owner->setId(3);
-
-		$liveRoom = new Room();
-		$liveRoom->setId(11);
-		$liveRoom->setCleanliness(40);
-
-		$tombstoned = new Room();
-		$tombstoned->setId(12);
-		$tombstoned->setDeletedAt(new \DateTime());
-
-		// RF-058-02: the owner gate runs service-side before any write.
-		$this->authorization
-			->expects($this->exactly(2))
-			->method('requireHouseOwner')
-			->with($houseId)
-			->willReturn($owner);
-		$this->commandService->expects($this->once())
-			->method('runCommand')
-			->with($houseId, 3, 'cmd-reset-1', 'house.reset', ['expectedVersion' => null], $this->isType('callable'));
-
-		$this->roomMapper
-			->expects($this->once())
-			->method('findByHouseId')
-			->with($houseId)
-			->willReturn([$liveRoom, $tombstoned]);
-
-		$this->roomReplayService
-			->expects($this->once())
-			->method('recordReset')
-			->with(11, 'cmd-reset-1', $this->isInstanceOf(\DateTime::class));
-		$this->roomReplayService
-			->expects($this->once())
-			->method('resyncRoomCache')
-			->with($liveRoom)
-			->willReturn($liveRoom);
-
-		// The tombstoned room is never journaled or resynced.
-		$this->roomReplayService->expects($this->never())->method('recordBaseline');
-		$this->roomReplayService->expects($this->never())->method('recordCompletion');
-
-		$this->houseMapper
-			->expects($this->once())
-			->method('update')
-			->with($this->callback(function ($h) {
-				return $h->getHouseHealth() === 100 && $h->getStateVersion() === 8;
-			}))
-			->willReturnCallback(static fn ($h) => $h);
-
-		$this->roomMapper->expects($this->never())->method('resetByHouseId');
-		$this->roomMapper->expects($this->never())->method('update');
-
-		$this->service->resetHouse($houseId, 'cmd-reset-1');
-	}
-
-	/**
-	 * ResetHouse_StaleExpectedVersion_ThrowsConflictWithoutAnyWrite
-	 *
-	 * §3.6: `expectedVersion` guards against resetting over a state the
-	 * caller has not seen (stale → 409, nothing journaled).
-	 */
-	public function testResetHouse_StaleExpectedVersion_ThrowsConflictWithoutAnyWrite(): void {
-		$house = new House();
-		$house->setId(1);
-		$house->setStateVersion(9);
-		$this->defaultHouse = $house;
-		$owner = new HouseUser();
-		$owner->setId(3);
-
-		$this->authorization->method('requireHouseOwner')->willReturn($owner);
-		$this->roomReplayService->expects($this->never())->method('recordReset');
-		$this->houseMapper->expects($this->never())->method('update');
-
-		$this->expectException(ConflictException::class);
-
-		$this->service->resetHouse(1, 'cmd-reset-stale', 8);
-	}
-
-	/**
-	 * ResetHouse_NonOwner_ThrowsForbiddenWithoutAnyWrite (RF-058-02)
-	 */
-	public function testResetHouse_NonOwner_ThrowsForbiddenWithoutAnyWrite(): void {
-		$houseId = 1;
-		$this->authorization
-			->method('requireHouseOwner')
-			->willThrowException(new \OCA\ChoreStrike\Exception\ForbiddenException('Owner role required'));
-
-		$this->houseMapper->expects($this->never())->method('update');
-		$this->roomReplayService->expects($this->never())->method('recordReset');
-
-		$this->expectException(\OCA\ChoreStrike\Exception\ForbiddenException::class);
-		$this->service->resetHouse($houseId, 'cmd-reset-1');
-	}
-
-	public function testResetHouse_OwnerDemotedBeforeHouseLock_DeniedWithoutJournal(): void {
-		$owner = new HouseUser();
-		$owner->setId(3);
-		$checks = 0;
-		$this->authorization->method('requireHouseOwner')->willReturnCallback(
-			static function () use ($owner, &$checks): HouseUser {
-				if (++$checks > 1) {
-					throw new ForbiddenException('Owner role required');
-				}
-				return $owner;
-			}
+		$this->assertSame(
+			['totalRooms' => 1, 'cleanRooms' => 0, 'dirtyRooms' => 0, 'roomsNeedingCleaning' => 0, 'houseHealth' => null],
+			$this->service->getHouseStats($house)
 		);
-		$this->roomMapper->expects($this->never())->method('findByHouseId');
-		$this->houseMapper->expects($this->never())->method('update');
-
-		$this->expectException(ForbiddenException::class);
-		$this->service->resetHouse(1, 'cmd-demoted');
 	}
 
 	/**

@@ -178,7 +178,7 @@ test.describe('Task Completion Full Flow', () => {
 		}
 	})
 
-	test('task completion updates room cleanliness by the exact delta', async ({ browser, seededData: _seededData }) => {
+	test('a completion raises the derived cleanliness of its room (ADR-024)', async ({ browser, seededData: _seededData }) => {
 		const { context, page } = await createUserContext(browser, 'teen')
 		try {
 			// CS-PLAN-066 (D4): a child's bare-root visit lands on Today.
@@ -203,14 +203,21 @@ test.describe('Task Completion Full Flow', () => {
 			const receipt = await (await completeResponsePromise).json()
 			expect(receipt.success).toBe(true)
 
+			// The heading moves with the room of the answer, before any new read (D-092-23).
+			await expect(page.getByTestId(`task-group-${kitchen.id}`).getByTestId('cleanliness-value')).toHaveText('43%', { timeout: 15000 })
+
 			await page.reload()
 			await expect(page.getByTestId('room-task-list')).toBeVisible({ timeout: 15000 })
 
-			// Exact clamp arithmetic: initial + 10% per energy point, capped
-			// at 100 (never "greater than or equal" hand-waving).
-			expect(initialCleanliness).toBe(75)
-			expect(receipt.data.rewards.cleanlinessChange).toBe(20)
-			await expect(page.getByTestId(`task-group-${kitchen.id}`).getByTestId('cleanliness-value')).toHaveText('95%', { timeout: 15000 })
+			// Exact arithmetic of the weighted mean: the seeded Kitchen holds
+			// two tasks of priority 2 on their due day (50 %) and one of
+			// priority 3 a period past it (0 %), 200 / 7 = 28.6. The counters
+			// done today count 100 %: 300 / 7 = 42.9. No delta is booked.
+			expect(initialCleanliness).toBe(29)
+			expect(receipt.data.rewards.cleanlinessChange).toBeUndefined()
+			expect(receipt.data.room.cleanliness).toBe(43)
+			await expect(page.getByTestId(`task-group-${kitchen.id}`).getByTestId('cleanliness-value')).toHaveText('43%', { timeout: 15000 })
+			expect((await kitchenRoom(page)).cleanliness).toBe(43)
 		} finally {
 			await context.close()
 		}
@@ -254,8 +261,10 @@ test.describe('Task Completion Full Flow', () => {
 			const kitchen = await kitchenRoom(page)
 
 			// A dedicated ONE-TIME task: its completion deactivates the row
-			// and claims rewards/cleanliness — the undo aggregate must
-			// restore the full recorded before-state (exact inverse).
+			// and claims rewards — the undo aggregate must restore the full
+			// recorded before-state (exact inverse). A one-time task does not
+			// count in the room's cleanliness (ADR-024 decision 2), so that
+			// value stays what it was throughout.
 			const createResponse = await page.request.post('/apps/chorestrike/api/v1/room-tasks', {
 				data: {
 					roomId: kitchen.id,
@@ -294,8 +303,9 @@ test.describe('Task Completion Full Flow', () => {
 			expect(completeBody.success).toBe(true)
 
 			// Exact UI state right after the one aggregate response: the row
-			// is completed (one-time deactivation) and the cleanliness stat
-			// shows the reconciled server value — no re-fetch.
+			// is completed (one-time deactivation) and the room of the answer
+			// carries the unchanged cleanliness — no re-fetch.
+			expect(completeBody.data.room.cleanliness).toBe(kitchen.cleanliness)
 			await expect(taskRow).toHaveClass(/completed/)
 			await expect(page.getByTestId(`task-group-${kitchen.id}`).getByTestId('cleanliness-value')).toHaveText(`${completeBody.data.room.cleanliness}%`)
 

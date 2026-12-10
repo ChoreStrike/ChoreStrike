@@ -81,18 +81,13 @@ describe('Rooms Store', () => {
 			expect(floor.name).toBe('Ground Floor')
 		})
 
-		it('totalRooms returns count', () => {
-			expect(store.totalRooms).toBe(3)
+		// ADR-024 decision 4: the rooms are counted by the backend with its
+		// one threshold (GET /house/stats); the store keeps no second count.
+		it('counts no rooms of its own', () => {
+			expect(store.totalRooms).toBeUndefined()
+			expect(store.cleanRooms).toBeUndefined()
+			expect(store.dirtyRooms).toBeUndefined()
 		})
-
-		it('cleanRooms returns count of clean rooms', () => {
-			expect(store.cleanRooms).toBe(2)
-		})
-
-		it('dirtyRooms returns count of dirty rooms', () => {
-			expect(store.dirtyRooms).toBe(1)
-		})
-
 	})
 
 	describe('Actions', () => {

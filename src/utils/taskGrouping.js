@@ -153,6 +153,18 @@ export function groupByRoom(items, floors, rooms) {
 }
 
 /**
+ * The cleanliness of a floor: the mean of its rooms that have a value, null
+ * without one (ADR-024 decision 3). Worked out from the whole percents the
+ * client holds, so the answer of a completion moves it with its room.
+ * @param {object[]} rooms Every room of the floor.
+ * @return {?number} A whole percent.
+ */
+export function floorCleanliness(rooms) {
+	const values = rooms.map((room) => room.cleanliness).filter(Number.isFinite)
+	return values.length > 0 ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null
+}
+
+/**
  * Rows by person: one group per member with rows, in member order, then the
  * unassigned rows. A row with several assignees appears under each of them;
  * an assignee who is no longer a member keeps a group under their identifier.

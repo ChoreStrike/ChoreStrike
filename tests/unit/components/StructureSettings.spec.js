@@ -45,7 +45,6 @@ const mockHouseState = {
 	fetchHouse: jest.fn(),
 	updateHouseName: jest.fn().mockResolvedValue(),
 	updateRankingEnabled: jest.fn().mockResolvedValue(),
-	resetHouse: jest.fn(),
 }
 
 jest.mock('../../../src/store/house.js', () => ({
@@ -189,7 +188,6 @@ describe('StructureSettings', () => {
 		mockRoomTasksState.houseStale = false
 		mockHouseState.updateHouseName.mockClear().mockResolvedValue()
 		mockHouseState.updateRankingEnabled.mockClear().mockResolvedValue()
-		mockHouseState.resetHouse.mockClear().mockResolvedValue()
 		mockRoomsState.deleteFloor.mockClear().mockResolvedValue()
 		mockRoomsState.reorderFloors.mockClear().mockResolvedValue()
 		mockUserState.currentUser = { id: 1, role: 'owner' }

@@ -35,6 +35,7 @@ const roomSections = [{
 	key: 1,
 	label: 'Ground',
 	open: 2,
+	cleanliness: 93,
 	groups: [
 		{ key: 10, label: 'Kitchen', room: kitchen, items: [item(1), item(2)], open: 2, overdue: 1 },
 		{ key: 11, label: 'Hall', room: hall, items: [], open: 0, overdue: 0 },
@@ -58,6 +59,7 @@ describe('TaskGroupList (CS-PLAN-090 WP-C)', () => {
 
 		expect(wrapper.get('[data-testid="task-floor-1"]').text()).toContain('Ground')
 		expect(wrapper.get('[data-testid="task-floor-1"]').text()).toContain('2 open')
+		expect(wrapper.get('[data-testid="task-floor-1"]').get('[data-testid="floor-cleanliness"]').text()).toBe('93%')
 		expect(group(wrapper, 10).get('[data-testid="task-group-name"]').text()).toBe('Kitchen')
 		expect(group(wrapper, 10).get('[data-testid="task-group-open"]').text()).toBe('2 open')
 		expect(group(wrapper, 10).get('[data-testid="task-group-overdue"]').text()).toBe('1 overdue')
@@ -71,6 +73,27 @@ describe('TaskGroupList (CS-PLAN-090 WP-C)', () => {
 		expect(group(wrapper, 10).get('[data-testid="room-last-cleaned"]').text()).toMatch(/^Last cleaned: .*3/)
 		expect(group(wrapper, 11).get('[data-testid="cleanliness-value"]').text()).toBe('100%')
 		expect(group(wrapper, 11).find('[data-testid="room-last-cleaned"]').exists()).toBe(false)
+	})
+
+	// ADR-024 decision 3: a room without counted tasks has no value.
+	it('shows no cleanliness for a room without a value, and a real zero as zero', () => {
+		const wrapper = mountList({
+			sections: [{ key: 1, label: 'Ground Floor', open: 0, groups: [
+				{ key: 10, label: 'Kitchen', items: [], open: 0, overdue: 0, room: { ...kitchen, cleanliness: 0 } },
+				{ key: 11, label: 'Hall', items: [], open: 0, overdue: 0, room: { ...hall, cleanliness: null } },
+			] }],
+		})
+
+		expect(group(wrapper, 10).get('[data-testid="cleanliness-value"]').text()).toBe('0%')
+		expect(group(wrapper, 11).find('[data-testid="cleanliness-value"]').exists()).toBe(false)
+	})
+
+	it('shows no cleanliness for a floor without a value, and a real zero as zero', () => {
+		const floor = (cleanliness) => mountList({ sections: [{ ...roomSections[0], cleanliness }] }).get('[data-testid="task-floor-1"]')
+
+		expect(floor(null).find('[data-testid="floor-cleanliness"]').exists()).toBe(false)
+		expect(floor(null).text()).toContain('2 open')
+		expect(floor(0).get('[data-testid="floor-cleanliness"]').text()).toBe('0%')
 	})
 
 	it('renders the rows of the open group only', () => {

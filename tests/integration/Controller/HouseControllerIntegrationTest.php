@@ -167,46 +167,6 @@ class HouseControllerIntegrationTest extends TestCase {
 	}
 
 	/**
-	 * Reset_AssertsMembershipBeforeOwnerCheck
-	 *
-	 * ADR-010/CS-PLAN-061: same pure-gate contract for house.reset — no
-	 * bootstrap, membership assertion before the owner check.
-	 */
-	public function testReset_AssertsMembershipBeforeOwnerCheck(): void {
-		$this->houseService->method('getInstanceId')->willReturn('test-instance');
-		$this->houseService->method('getOrCreateHouse')->willReturn($this->createMockHouse());
-		// WP3 §3.5: the reset is a journalled idempotent command — the
-		// receipt carries commandId + expectedVersion.
-		$receipt = [
-			'commandId' => 'A1B2C3D4-E5F6-4A7B-8C9D-0123456789AB',
-			'expectedVersion' => 0,
-		];
-		$this->request->method('getParams')->willReturn($receipt);
-		$this->request->method('getParam')->willReturnCallback(
-			static fn (string $key, $default = null) => $receipt[$key] ?? $default
-		);
-
-		$callOrder = [];
-		$this->authService->method('assertHouseMember')
-			->willReturnCallback(function () use (&$callOrder) {
-				$callOrder[] = 'assertHouseMember';
-				return $this->createMockHouseUser();
-			});
-		$this->authService->method('requireHouseOwner')
-			->willReturnCallback(function () use (&$callOrder) {
-				$callOrder[] = 'requireHouseOwner';
-				return $this->createMockHouseUser();
-			});
-		$this->houseService->expects($this->once())->method('resetHouse')
-			->with(1, 'a1b2c3d4-e5f6-4a7b-8c9d-0123456789ab', 0);
-
-		$response = $this->controller->reset();
-
-		$this->assertEquals(200, $response->getStatus());
-		$this->assertSame(['assertHouseMember', 'requireHouseOwner'], $callOrder);
-	}
-
-	/**
 	 * Update_EmptyName_ReturnsValidationError
 	 */
 	public function testUpdate_EmptyName_ReturnsValidationError(): void {
@@ -244,8 +204,7 @@ class HouseControllerIntegrationTest extends TestCase {
 
 		$this->houseService->method('getInstanceId')->willReturn('test-instance');
 		$this->houseService->method('getOrCreateHouse')->willReturn($this->createMockHouse());
-		$this->houseService->method('getHouseStats')
-			->willReturn(['house' => $this->createMockHouse(), 'stats' => $stats]);
+		$this->houseService->method('getHouseStats')->willReturn($stats);
 		$this->authService->method('assertHouseMember')->willReturn($this->createMockHouseUser());
 
 		$response = $this->controller->stats();

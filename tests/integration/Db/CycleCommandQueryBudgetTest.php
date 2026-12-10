@@ -59,7 +59,11 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 	// week reads the shares of its closed cycles in one statement, which
 	// runs only while the corrected cycle ends in the current week
 	// (Wednesday to Sunday for this fixture); the budget is that case.
-	private const DATE_BUDGET = 83;
+	// CS-PLAN-092 WP-B: the room of the answer carries its derived
+	// cleanliness (ADR-024 decision 5), read for that one room: its active
+	// tasks, their definitions and their last valid completions (two
+	// statements; one after an undo that leaves none).
+	private const DATE_BUDGET = 87;
 	// Completions, their count, the task events (receipts and audit rows),
 	// one membership read, one visibility decision for both lists (room
 	// tasks, definitions, assignees), the rooms, the shares, the latest
@@ -79,10 +83,12 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 	private const WAKE_BUDGET = 20;
 	// A bonus completion: the ledger aggregate without a cycle, plus the
 	// per-person rule of the day and the bonus periods of the work day.
-	private const BONUS_COMPLETE_BUDGET = 74;
+	// With the room of the answer (see DATE_BUDGET).
+	private const BONUS_COMPLETE_BUDGET = 75;
 	// A sleeping task's completion: the ledger aggregate with the wake
-	// inside the target resolution.
-	private const ASLEEP_COMPLETE_BUDGET = 88;
+	// inside the target resolution. With the room of the answer (see
+	// DATE_BUDGET).
+	private const ASLEEP_COMPLETE_BUDGET = 90;
 	// CS-PLAN-091 WP-B6. The one form's save in place: guard and aggregate
 	// under the house lock, the receipt, the definition with the rooms that
 	// share it, the rule change of the current cycle, the assignees and

@@ -25,7 +25,8 @@ use OCP\AppFramework\Db\Entity;
  *   clean (CS-PLAN-091 WP-B7): nothing writes it any more, retained
  *   entries keep replaying.
  * - `reset`: an absolute reset (cleanliness 100, monsters 0,
- *   last_cleaned cleared).
+ *   last_cleaned cleared) of the retired house reset (CS-PLAN-092
+ *   D-092-21): nothing writes it any more, retained entries keep replaying.
  * - `baseline`: the creation/setup seed baseline of the room.
  * - `last_done`: a recorded "last done on" day of one room task
  *   (FEAT-UX-045, CS-PLAN-088 D-088-20) — stamps `last_cleaned` only, no

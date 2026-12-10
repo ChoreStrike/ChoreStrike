@@ -10,6 +10,7 @@ namespace OCA\ChoreStrike\Service;
 
 use OCA\ChoreStrike\Db\Floor;
 use OCA\ChoreStrike\Db\FloorMapper;
+use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\Room;
 use OCA\ChoreStrike\Db\RoomMapper;
@@ -32,6 +33,7 @@ class FloorService {
 	private IL10N $l10n;
 	private AppLogger $appLogger;
 	private AuthorizationService $authorization;
+	private RoomCleanliness $roomCleanliness;
 
 	public function __construct(
 		FloorMapper $floorMapper,
@@ -43,6 +45,7 @@ class FloorService {
 		IL10N $l10n,
 		AppLogger $appLogger,
 		AuthorizationService $authorization,
+		RoomCleanliness $roomCleanliness,
 	) {
 		$this->floorMapper = $floorMapper;
 		$this->roomMapper = $roomMapper;
@@ -53,6 +56,7 @@ class FloorService {
 		$this->l10n = $l10n;
 		$this->appLogger = $appLogger;
 		$this->authorization = $authorization;
+		$this->roomCleanliness = $roomCleanliness;
 	}
 
 	/**
@@ -306,37 +310,20 @@ class FloorService {
 	}
 
 	/**
-	 * Calculate floor statistics
+	 * The figures of a floor (ADR-024 decisions 3 and 4): the mean of its
+	 * rooms that have a value, null without one, and the rooms with a
+	 * task past its due day.
 	 *
-	 * @param Room[] $rooms Array of rooms
+	 * @param Room[] $rooms The rooms of the floor
+	 * @param array{values: array<int, float>, pastDue: list<int>} $readings The one read of the house
+	 * @return array{totalRooms: int, averageCleanliness: ?int, roomsNeedingCleaning: int}
 	 */
-	private function calculateFloorStats(array $rooms): array {
-		if (empty($rooms)) {
-			return [
-				'totalRooms' => 0,
-				'averageCleanliness' => 100,
-				'roomsNeedingCleaning' => 0,
-				'totalMonsters' => 0
-			];
-		}
-
-		$totalCleanliness = 0;
-		$roomsNeedingCleaning = 0;
-		$totalMonsters = 0;
-
-		foreach ($rooms as $room) {
-			$totalCleanliness += $room->getCleanliness();
-			if ($room->needsCleaning()) {
-				$roomsNeedingCleaning++;
-			}
-			$totalMonsters += $room->getMonsterCount();
-		}
-
+	private function calculateFloorStats(array $rooms, array $readings): array {
+		$figures = RoomCleanliness::figures($rooms, $readings);
 		return [
 			'totalRooms' => count($rooms),
-			'averageCleanliness' => (int)round($totalCleanliness / count($rooms)),
-			'roomsNeedingCleaning' => $roomsNeedingCleaning,
-			'totalMonsters' => $totalMonsters
+			'averageCleanliness' => $figures['average'],
+			'roomsNeedingCleaning' => $figures['pastDue'],
 		];
 	}
 
@@ -344,13 +331,14 @@ class FloorService {
 	 * Get all floors with their rooms for a house
 	 *
 	 * Rooms for every floor come from ONE house-scoped fetch
-	 * (RoomMapper::findByHouseId, CS-PLAN-036) grouped by floor_id in PHP,
-	 * instead of delegating to getFloorWithRooms' 2 queries per floor.
-	 * The single-floor endpoint keeps its own behavior.
+	 * (RoomMapper::findByHouseId, CS-PLAN-036) grouped by floor_id in PHP.
+	 * The rooms come as their payload with the derived cleanliness, read
+	 * once for the house (ADR-024 decision 5).
 	 *
-	 * @param int $houseId The house ID
+	 * @return list<array{floor: Floor, rooms: list<array<string, mixed>>, stats: array<string, mixed>}>
 	 */
-	public function getFloorsWithRooms(int $houseId): array {
+	public function getFloorsWithRooms(House $house): array {
+		$houseId = (int)$house->getId();
 		$floors = $this->floorMapper->findByHouseId($houseId);
 
 		$roomsByFloorId = [];
@@ -358,13 +346,14 @@ class FloorService {
 			$roomsByFloorId[$room->getFloorId()][] = $room;
 		}
 
+		$readings = $this->roomCleanliness->readingsOf($house);
 		$result = [];
 		foreach ($floors as $floor) {
 			$rooms = $roomsByFloorId[$floor->getId()] ?? [];
 			$result[] = [
 				'floor' => $floor,
-				'rooms' => $rooms,
-				'stats' => $this->calculateFloorStats($rooms)
+				'rooms' => array_map(static fn (Room $room): array => RoomCleanliness::payload($room, $readings['values']), $rooms),
+				'stats' => $this->calculateFloorStats($rooms, $readings)
 			];
 		}
 

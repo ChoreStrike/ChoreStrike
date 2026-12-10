@@ -180,9 +180,9 @@ visibility should be read-only). **Entry points:** Settings; Insights.
 | House health bar | — | — | ⛔ removed with the Dashboard (CS-PLAN-090 WP-B, D-090-11); house health shows in the Insights statistics, which compute it on read; the refresh route is pruned (CS-PLAN-091 RF-091-11) |
 | Household weekly goal | TodayView status line (`TodayStatusLine`) | `GET /game/state` | ✅ (CS-PLAN-090 WP-B; the Dashboard bar is gone) |
 | House statistics | InsightsView `HouseStatsCards` | `GET /house/stats` | ✅ (live since CS-PLAN-040; wrapper renamed to `fetchInsights`) |
-| Reset house (typed `RESET` confirm) | Settings danger zone | `POST /house/reset` | ✅ server owner-gated |
+| Reset house (typed `RESET` confirm) | — | — | ⛔ removed with the derived cleanliness (CS-PLAN-092 WP-B, ADR-024): nothing is left to reset; the *Danger Zone* category went with it |
 | Personal and household areas with collapsible categories (FEAT-UX-054) | Settings: switch *Personal \| Household*, one component per category, all closed at first; `?category=` opens one and names the one opened last | — | ✅ (CS-PLAN-090 WP-D, D-090-18, D-090-47) |
-| Role-gate owner controls in Settings | Settings: the household area exists for the owner only, also by a link | — | ✅ (CS-PLAN-042: house/floors/danger/members sections hidden for members — no 403 paths) |
+| Role-gate owner controls in Settings | Settings: the household area exists for the owner only, also by a link | — | ✅ (CS-PLAN-042: house/floors/members sections hidden for members — no 403 paths) |
 
 ## UC-03 — Structure: floors
 
@@ -211,7 +211,7 @@ Settings (create, rename, delete); the task list by room shows a room's state.
 | Cleanliness change (Quick clean +10) | — | — | ⛔ control removed (FEAT-UX-048), route pruned (CS-PLAN-091 WP-B7, D-089-09); retained journal entries keep replaying |
 | "Rooms needing cleaning" list | — | `GET /rooms/needing-cleaning` | ⛔ pruned (CS-PLAN-055 — route + dead `fetchRoomsNeedingCleaning` wrapper gone) |
 | Open a room | TaskManager → *By room*: floors are headings, rooms collapsible rows; `/room/:id` redirects to `/tasks?group=room&room=:id` (CS-PLAN-090 WP-C) | the house-wide `GET /room-tasks` of the list | ✅ |
-| Room facts (open and overdue counts, cleanliness percentage, *Last cleaned*) | room heading of the list by room | `GET /floors/with-rooms` + the list's rows | ✅ (CS-PLAN-090 WP-C, D-090-19; the room cards went with WP-B) |
+| Room facts (open and overdue counts, cleanliness percentage, *Last cleaned*) | room heading of the list by room | `GET /floors/with-rooms` + the list's rows | ✅ (CS-PLAN-090 WP-C, D-090-19; the room cards went with WP-B). Since CS-PLAN-092 WP-B the percentage is derived from the due days (ADR-024), missing for a room without counted tasks, and the floor heading shows the mean of its rooms |
 | Task stats card (total/active/overdue/due-today/completion) | — | — | ⛔ card removed with the room page (CS-PLAN-090 WP-C, D-090-11), route pruned (CS-PLAN-091 WP-B7, D-090-10) |
 
 ## UC-05 — Task definitions (catalog)
@@ -441,7 +441,7 @@ the activity list.
 
 | Action | Where | Endpoint | Status |
 |---|---|---|---|
-| Four key figures in one row (house health, clean of all rooms, dirty, needing cleaning) | InsightsView `HouseStatsCards` | `GET /house/stats` | ✅ (CS-PLAN-090 WP-E, D-090-52) |
+| Four key figures in one row (house health, clean of all rooms, dirty, needing cleaning: the rooms with a task past its due day, ADR-024) | InsightsView `HouseStatsCards` | `GET /house/stats` | ✅ (CS-PLAN-090 WP-E, D-090-52) |
 | Fairness as compact bars (completed energy against weekly capacity, with contribution and streak) | InsightsView `MemberFairnessTable` | `GET /users` + client aggregation over activity | ✅ (formula: [energy-and-balancing.md](energy-and-balancing.md)) |
 | Activity list "who did what when": one line per completion (time, person, task, coins paid), grouped by the household's day; a tap opens room, effort, shares, *Correct split* and *Undo* | InsightsView `ActivityFeed` | `GET /house/activity` (`coinMinor` per share) | ✅ (CS-PLAN-090 WP-E; absences and date changes join in Release B, D-090-13) |
 | Freeze visibility (owned count ❄ + "frozen" state after yesterday's consumption) | Leaderboard streak badge | `GET /users` (`streakFreezes`, `lastFreezeDate`) | ✅ |
@@ -485,8 +485,8 @@ store: [`architecture.md → useRewardsStore`](../engineering/architecture.md).
 
 - **Role gating:** hide owner-only controls from members instead of letting
   them fail with 403 (UX-004).
-- **Destructive actions:** styled confirm modals; typed confirmation only for
-  house reset (UX-006).
+- **Destructive actions:** styled confirm modals (UX-006). The one typed
+  confirmation went with the house reset (CS-PLAN-092 WP-B).
 - **Touch targets ≥ 44 px** for complete/claim/primary actions; icon+text
   labels (UX-007). Done is press-and-hold (`HoldButton`,
   CS-PLAN-084 D-084-05).

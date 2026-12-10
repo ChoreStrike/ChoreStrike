@@ -61,6 +61,9 @@ test.describe('Task grouping', () => {
 		expect(value).toBeGreaterThanOrEqual(0)
 		expect(value).toBeLessThanOrEqual(100)
 
+		// The floor above it shows the mean of its rooms (ADR-024).
+		await expect(page.getByTestId('floor-cleanliness').first()).toHaveText(/^\d+%$/)
+
 		// The open count is the number of the room's open rows.
 		const open = parseInt(await group.getByTestId('task-group-open').textContent() ?? '', 10)
 		await expect(group.locator('[data-testid="task-item"]:not(.completed)')).toHaveCount(open)

@@ -302,7 +302,6 @@ isolated disposable SQLite environment.
 | `HouseService::removeHouseMember` | none | house → assignees/house_user deletes (wallet preserved) |
 | `HouseService::updateUserRole` | none | house → house_user |
 | `HouseService::updateHouse` (name/timezone) | none | house (+ `timezone_version` bump on timezone change) |
-| `HouseService::resetHouse` | none | house |
 | `FloorService::createFloor` / `updateFloorName` / `reorderFloors` | none | house |
 | `FloorService::deleteFloor` | none (transaction without locks) | house → tombstone cascade |
 | `RoomService::createRoom` / `updateRoomName` | none | house |
@@ -327,8 +326,8 @@ Tombstoned rows (`deleted_at` set / room tasks also `is_active = 0`,
 `deleted_token = id`) must disappear from active-planning reads:
 
 - `FloorMapper::findByHouseId` / `countByHouseId` — `deleted_at IS NULL`.
-- `RoomMapper::findByHouseId` / `findByFloorId` / `findByIds` /
-  `resetByHouseId` — `deleted_at IS NULL`.
+- `RoomMapper::findByHouseId` / `findByFloorId` / `findByIds` —
+  `deleted_at IS NULL`.
 - `RoomTaskMapper` — existing `is_active` filters already exclude tombstoned
   room tasks; `exists()` (mount-duplicate guard) filters `deleted_token = 0`.
 - History/activity reads deliberately keep resolving names through tombstoned

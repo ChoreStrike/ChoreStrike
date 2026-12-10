@@ -1533,6 +1533,35 @@ fixtures or lock choreography elsewhere:
   suggested to one member and stays possible for the others. The Jest specs
   `calendarAgenda.spec.js` and `CalendarAgenda.spec.js` build the week from
   fixed day keys, `todaySections.spec.js` sorts the daily read.
+- The derived cleanliness (CS-PLAN-092 WP-B, ADR-024):
+  `tests/unit/Service/CleanlinessServiceTest.php` pins the curve on frozen
+  days for every rule kind (after completion, fixed weekdays, a clamped month
+  day, never done, a bounded rule's last cycle), what does not move it
+  (postponements, absences), which tasks count, the priority weights, rooms
+  without a value, the rounding, the threshold of 50 on the rounded value and
+  the rooms that need cleaning (from the day after a due day, also when the
+  room is clean).
+  `tests/unit/Service/RoomCleanlinessTest.php` pins the read (one per house
+  or room, one statement when nothing is active) and the one room payload
+  without the stored caches; `roomTasks.spec.js` and `taskCycle.spec.js` pin
+  that a created, saved, deleted, sleeping or woken task rereads the loaded
+  rooms; `RoomTest` pins the keys of the plain room
+  serialization. `tests/integration/Service/DerivedCleanlinessTest.php` runs
+  a household with known values through every route that returns a stored
+  room: the floor read with its statistics, `GET /house/stats` (also for a
+  house without a value, and with a clean room that needs cleaning), room create and rename, and a completion, its date
+  correction, its attribution and its undo, each answering the room's value
+  after the write; the same statement counts for 10 and for 100 tasks pin the
+  cost. `RouteMatrixTest` keeps `POST /house/reset` retired, and
+  `RoomReplayConcurrencyTest` builds the retained `reset` entries it replays
+  as fixtures (`StoredTimelineFixtures::insertStoredReset()`). In the
+  browser, `task-completion-full-flow.spec.ts` completes a seeded Kitchen
+  task and reads the room's exact value before and after, in the heading and
+  from the API; `multi-user-interactions.spec.ts` compares the Insights card
+  with the statistics read and pins two seeded rooms; `settings.spec.ts`
+  pins that the reset, its category and its route are gone. The seed answer
+  carries no cleanliness: specs read it from `GET /floors/with-rooms`
+  (`listRoomValues()` in `fixtures/rooms.ts`).
 - Browser layer: `family-rhythm.spec.ts`, describes *"Family rhythm —
   derived cycles"* (the receipt and its coded conflicts) and *"Family rhythm
   — absences, limits & visibility"* (absences and a house pause leaving the

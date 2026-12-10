@@ -110,6 +110,17 @@ stays about you.
 tasks, how clean it is and when it was last cleaned; a tap opens the room, and **New** in
 that row adds a task to it.
 
+**How clean a room is.** The percentage follows from the room's tasks. A task counts 100 %
+on the day it is done, 50 % on its next due day and 0 % on the due day after that, falling
+evenly in between. Done on its due day every time, a task averages about 75 %; earlier work
+raises that, work in the buffer lowers it. A room is the average of its tasks, where a higher
+priority weighs more, and counts as clean from 50 %. Only recurring tasks that everyone in
+the household sees count: private, sleeping, bonus and one-time tasks do not, and a room
+without such tasks shows no percentage. **Insights** shows the house health, the average of
+all rooms with a value, how many rooms are clean, and how many need cleaning: the rooms with
+at least one task past its due day, even when the room as a whole still counts as clean.
+Nothing is stored or reset: the value is worked out whenever you look.
+
 **Creating and editing a task.** **New Task** in **Tasks**, or **New** in a room's row,
 opens the task form; **Edit** in an opened task opens the same form. It asks for the name,
 the room (one button: a floor opens its rooms), who does it, the energy, how often it repeats — after completion, on fixed days or
@@ -256,7 +267,7 @@ share of public tasks, and only of people who joined.
 **Settings** has two areas. *Personal* is what you decide for yourself: your
 title, notifications and feedback, the appearance, your planning, and the way
 to your reward requests. *Household* is for owners: house, members, floors and
-rooms, task categories, rewards, arcade and the danger zone. Every category
+rooms, task categories, rewards and arcade. Every category
 opens with a tap.
 
 **Appearance** picks the accent colour of the app for you alone: *Standard*

@@ -13,6 +13,10 @@ use PHPUnit\Framework\TestCase;
 class RoomTest extends TestCase {
 	/**
 	 * JsonSerialize_ReturnsCorrectArray
+	 *
+	 * ADR-024 decision 5: the stored cleanliness and monster count are
+	 * caches of the room journal; no payload carries them. The derived
+	 * value joins in RoomCleanliness::payload().
 	 */
 	public function testJsonSerialize_ReturnsCorrectArray(): void {
 		$room = new Room();
@@ -31,69 +35,12 @@ class RoomTest extends TestCase {
 		self::assertEquals(1, $result['id']);
 		self::assertEquals(2, $result['floorId']);
 		self::assertEquals('Kitchen', $result['name']);
-		self::assertEquals(75, $result['cleanliness']);
-		self::assertEquals(2, $result['monsterCount']);
 		self::assertEquals($createdAt->format('c'), $result['createdAt']);
 		self::assertEquals($lastCleaned->format('c'), $result['lastCleaned']);
-	}
-
-	/**
-	 * GetCleanlinessLabel_WithHighCleanliness_ReturnsClean
-	 */
-	public function testGetCleanlinessLabel_WithHighCleanliness_ReturnsClean(): void {
-		$room = new Room();
-		$room->setCleanliness(80);
-
-		self::assertEquals('clean', $room->getCleanlinessLabel());
-	}
-
-	/**
-	 * GetCleanlinessLabel_WithMediumCleanliness_ReturnsModerate
-	 */
-	public function testGetCleanlinessLabel_WithMediumCleanliness_ReturnsModerate(): void {
-		$room = new Room();
-		$room->setCleanliness(50);
-
-		self::assertEquals('moderate', $room->getCleanlinessLabel());
-	}
-
-	/**
-	 * GetCleanlinessLabel_WithLowCleanliness_ReturnsDirty
-	 */
-	public function testGetCleanlinessLabel_WithLowCleanliness_ReturnsDirty(): void {
-		$room = new Room();
-		$room->setCleanliness(30);
-
-		self::assertEquals('dirty', $room->getCleanlinessLabel());
-	}
-
-	/**
-	 * GetCleanlinessLabel_WithVeryLowCleanliness_ReturnsFilthy
-	 */
-	public function testGetCleanlinessLabel_WithVeryLowCleanliness_ReturnsFilthy(): void {
-		$room = new Room();
-		$room->setCleanliness(10);
-
-		self::assertEquals('filthy', $room->getCleanlinessLabel());
-	}
-
-	/**
-	 * NeedsCleaning_WithHighCleanliness_ReturnsFalse
-	 */
-	public function testNeedsCleaning_WithHighCleanliness_ReturnsFalse(): void {
-		$room = new Room();
-		$room->setCleanliness(80);
-
-		self::assertFalse($room->needsCleaning());
-	}
-
-	/**
-	 * NeedsCleaning_WithLowCleanliness_ReturnsTrue
-	 */
-	public function testNeedsCleaning_WithLowCleanliness_ReturnsTrue(): void {
-		$room = new Room();
-		$room->setCleanliness(40);
-
-		self::assertTrue($room->needsCleaning());
+		self::assertSame(
+			['id', 'floorId', 'name', 'icon', 'roomType', 'lastCleaned', 'createdAt'],
+			array_keys($result),
+			'the stored cleanliness and monster count stay out of the payload'
+		);
 	}
 }

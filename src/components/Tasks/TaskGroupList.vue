@@ -12,7 +12,13 @@
 		<section v-for="section in sections" :key="section.key" class="group-section">
 			<header v-if="section.label" class="section-heading" :data-testid="`task-floor-${section.key}`">
 				<h2>{{ section.label }}</h2>
-				<span class="group-count">{{ openLabel(section.open) }}</span>
+				<span class="section-facts">
+					<span v-if="hasCleanliness(section)"
+						class="group-count"
+						:title="t('chorestrike', 'Cleanliness')"
+						data-testid="floor-cleanliness">{{ percentLabel(section.cleanliness) }}</span>
+					<span class="group-count">{{ openLabel(section.open) }}</span>
+				</span>
 			</header>
 			<div v-for="group in section.groups"
 				:key="group.key"
@@ -33,7 +39,7 @@
 						</span>
 						<span class="group-count" data-testid="task-group-open">{{ openLabel(group.open) }}</span>
 						<span v-if="group.room" class="group-room-facts">
-							<span :title="t('chorestrike', 'Cleanliness')" data-testid="cleanliness-value">{{ group.room.cleanliness }}%</span>
+							<span v-if="hasCleanliness(group.room)" :title="t('chorestrike', 'Cleanliness')" data-testid="cleanliness-value">{{ percentLabel(group.room.cleanliness) }}</span>
 							<span v-if="group.room.lastCleaned" data-testid="room-last-cleaned">
 								{{ t('chorestrike', 'Last cleaned: {date}', { date: dayLabel(group.room.lastCleaned) }) }}
 							</span>
@@ -71,8 +77,9 @@ import { dateKeyInZone, formatDayKey } from '../../utils/dateKeys.js'
 /**
  * The grouped task list (CS-PLAN-090 WP-C): sections (floors, or one
  * unnamed section of people) of collapsible groups with their open and
- * overdue counts. A room group also shows its cleanliness and "Last
- * cleaned" and offers *New*. Presentation only — the view groups the rows
+ * overdue counts. A floor shows the cleanliness of its rooms; a room group
+ * shows its own (derived on read, ADR-024; none without counted tasks)
+ * and "Last cleaned" and offers *New*. Presentation only — the view groups the rows
  * (`utils/taskGrouping.js`) and owns which group is open.
  */
 export default {
@@ -81,7 +88,7 @@ export default {
 	components: { EmptyState, ExpandChevron, Icon, NcButton, TaskList },
 
 	props: {
-		/** `[{ key, label, open, groups: [{ key, label, items, open, overdue, room? }] }]`. */
+		/** `[{ key, label, open, cleanliness?, groups: [{ key, label, items, open, overdue, room? }] }]`. */
 		sections: {
 			type: Array,
 			required: true,
@@ -113,6 +120,25 @@ export default {
 			return t('chorestrike', '{count} open', { count })
 		},
 
+		/**
+		 * A room without counted tasks has no cleanliness, and neither has a
+		 * floor without such a room (ADR-024 decision 3).
+		 * @param {object} subject The room of a group, or a floor section.
+		 * @return {boolean}
+		 */
+		hasCleanliness(subject) {
+			return Number.isFinite(subject.cleanliness)
+		},
+
+		/**
+		 * A whole percent as the language writes it.
+		 * @param {number} percent The value.
+		 * @return {string}
+		 */
+		percentLabel(percent) {
+			return t('chorestrike', '{percent}%', { percent })
+		},
+
 		dayLabel(instant) {
 			return formatDayKey(dateKeyInZone(instant, this.houseStore.timezone))
 		},
@@ -136,6 +162,11 @@ export default {
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	color: var(--color-text-maxcontrast);
+}
+
+.section-facts {
+	display: flex;
+	gap: 0.75rem;
 }
 
 .group {

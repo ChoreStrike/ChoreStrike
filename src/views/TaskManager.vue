@@ -121,7 +121,7 @@ import { logger } from '../utils/logger.js'
 import { categoryOptions } from '../utils/taskCategories.js'
 import { groupingOptions } from '../utils/taskDisplay.js'
 import { filtersFromQuery, filterTaskItems, pageFromQuery } from '../utils/taskFilters.js'
-import { compareByDueGroup, dueGroupOf, groupByDue, groupByPerson, groupByRoom, groupingFromQuery, openGroupFromQuery, sortByDueGroup, UNASSIGNED } from '../utils/taskGrouping.js'
+import { compareByDueGroup, dueGroupOf, floorCleanliness, groupByDue, groupByPerson, groupByRoom, groupingFromQuery, openGroupFromQuery, sortByDueGroup, UNASSIGNED } from '../utils/taskGrouping.js'
 
 // Client-side page size of the all-tasks list (CS-PLAN-084 D-084-02).
 const PAGE_SIZE = 20
@@ -217,7 +217,8 @@ export default {
 
 		/**
 		 * The grouped list: floors with their rooms (narrowed by the floor
-		 * and room filters), or one section of people.
+		 * and room filters), or one section of people. A floor's cleanliness
+		 * is that of all its rooms, whatever the filters show.
 		 * @return {object[]} Sections for TaskGroupList.
 		 */
 		sections() {
@@ -236,6 +237,7 @@ export default {
 				key: entry.floor.id,
 				label: entry.floor.name,
 				open: entry.open,
+				cleanliness: floorCleanliness(this.roomsStore.rooms.filter((candidate) => candidate.floorId === entry.floor.id)),
 				groups: entry.rooms.map((roomGroup) => ({ ...roomGroup, key: roomGroup.room.id, label: roomGroup.room.name })),
 			}))
 		},

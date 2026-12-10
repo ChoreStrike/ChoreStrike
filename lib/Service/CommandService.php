@@ -141,7 +141,7 @@ class CommandService {
 	 *                                                          preconditions, which the committed receipt already answers. All WP7 commands supply it so authorization
 	 *                                                          never lives only in the aggregate that replay skips.
 	 * @param bool $audited Whether a first commit is written to the audit log: the owner-capable house
-	 *                      commands (reset, absences, coin multipliers) and the one form's save pass true
+	 *                      commands (absences, coin multipliers) and the one form's save pass true
 	 * @return array{result: array<string, mixed>, receipt: CommandReceipt, replay: bool}
 	 * @throws ConflictException on a reused key with a changed payload (409)
 	 * @throws \InvalidArgumentException on an empty/oversized UUID/action, a null actor or an unencodable result identity

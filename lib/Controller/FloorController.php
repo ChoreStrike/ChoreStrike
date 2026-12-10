@@ -297,13 +297,13 @@ class FloorController extends Controller {
 			// Require house membership
 			$this->authService->assertHouseMember($house->getId());
 
-			$floorsWithRooms = $this->floorService->getFloorsWithRooms($house->getId());
+			$floorsWithRooms = $this->floorService->getFloorsWithRooms($house);
 
 			$result = [];
 			foreach ($floorsWithRooms as $floorWithRooms) {
 				$result[] = [
 					'floor' => $floorWithRooms['floor']->jsonSerialize(),
-					'rooms' => array_map(fn ($room) => $room->jsonSerialize(), $floorWithRooms['rooms']),
+					'rooms' => $floorWithRooms['rooms'],
 					'stats' => $floorWithRooms['stats']
 				];
 			}

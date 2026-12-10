@@ -52,7 +52,7 @@ export interface SeededData {
 	data: {
 		house?: { id: number, name: string }
 		floors?: Array<{ id: number, name: string, sortOrder?: number }>
-		rooms?: Array<{ id: number, name: string, cleanliness: number, floorId?: number }>
+		rooms?: Array<{ id: number, name: string, floorId?: number }>
 		users?: Array<{ id: number, nextcloudUserId: string, displayName: string, role: string, maxDailyTasks?: number }>
 		tasks?: Array<{ id: number, name: string, category: string, energyCost?: number }>
 		roomTasks?: Array<{ id: number, roomId: number, taskId: number, assignees?: string[] }>

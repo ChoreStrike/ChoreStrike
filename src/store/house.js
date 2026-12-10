@@ -32,8 +32,6 @@ export const useHouseStore = defineStore('house', {
 		houseRequest: null,
 		insightsRequestSeq: 0,
 		activityRequestSeq: 0,
-		pendingResetCommand: null,
-		/** @type {?{key: string, commandId: string}} The start of bonus days whose answer was lost. */
 		/** @type {Object<string, string>} Command key → the UUID an uncertain failure keeps for its retry. */
 		pendingCommands: {},
 	}),
@@ -404,44 +402,6 @@ export const useHouseStore = defineStore('house', {
 		},
 
 		/**
-		 * Reset house to initial state
-		 */
-		async resetHouse() {
-			this.loading = true
-			this.error = null
-
-			try {
-				if (!this.pendingResetCommand) {
-					if (!this.house) {
-						await this.fetchHouse()
-					}
-					if (!Number.isInteger(this.house?.stateVersion)) {
-						throw new Error('House state version is unavailable')
-					}
-					this.pendingResetCommand = {
-						commandId: generateCommandId(),
-						expectedVersion: this.house.stateVersion,
-					}
-				}
-				const data = await api.post('/api/v1/house/reset', this.pendingResetCommand)
-				this.houseRequestSeq++
-				this.house = data
-				this.pendingResetCommand = null
-			} catch (error) {
-				// A timeout/5xx may mean the reset committed. Only a definitive
-				// rejection allows a new command identity on the next attempt.
-				if (error.status >= 400 && error.status < 500) {
-					this.pendingResetCommand = null
-				}
-				this.error = error.message
-				logger.error('Failed to reset house', error, { store: 'house', action: 'resetHouse' })
-				throw error
-			} finally {
-				this.loading = false
-			}
-		},
-
-		/**
 		 * Clear error state
 		 */
 		clearError() {
@@ -464,7 +424,6 @@ export const useHouseStore = defineStore('house', {
 			this.insights = null
 			this.activity = []
 			this.activityEvents = []
-			this.pendingResetCommand = null
 			this.pendingCommands = {}
 			this.activityLoading = false
 			this.activityError = null

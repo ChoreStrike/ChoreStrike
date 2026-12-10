@@ -74,8 +74,16 @@ class CleanlinessServiceTest extends TestCase {
 		return $roomTask;
 	}
 
+	/** The value of one task: a room that holds it alone reads exactly that value, null when it does not count. */
 	private function value(RoomTask $roomTask, Task $task, ?CycleHistory $history, string $day): ?float {
-		return $this->cleanliness->taskValue($roomTask, $task, $history, new \DateTimeZone(self::ZONE), new \DateTime($day . ' 10:00', new \DateTimeZone(self::ZONE)));
+		$readings = $this->cleanliness->roomReadings(
+			[$roomTask],
+			[(int)$task->getId() => $task],
+			$history === null ? [] : [(int)$roomTask->getId() => $history],
+			new \DateTimeZone(self::ZONE),
+			new \DateTime($day . ' 10:00', new \DateTimeZone(self::ZONE))
+		);
+		return $readings['values'][(int)$roomTask->getRoomId()] ?? null;
 	}
 
 	// ------------------------------------------------------------------
@@ -184,11 +192,75 @@ class CleanlinessServiceTest extends TestCase {
 		self::assertNull($this->value($this->roomTask('2026-11-20'), $relative, new CycleHistory(5, '2026-12-01', 'c4'), '2026-12-02'));
 	}
 
+	public function testBoundedRule_AfterCompletion_TheDueDayAfterTheLastCycleIsOneStepOn(): void {
+		// Weekly after completion until 10 December, done on the 1st: the 8th is the
+		// last cycle, and X2 is the 15th as if the rule went on (Q-092-08).
+		$roomTask = $this->roomTask('2026-11-20');
+		$task = $this->task(['activeUntil' => '2026-12-10']);
+		$history = new CycleHistory(5, '2026-12-01', 'c4');
+
+		self::assertSame(50.0, $this->value($roomTask, $task, $history, '2026-12-08'));
+		self::assertEqualsWithDelta(50 - 50 * 3 / 7, $this->value($roomTask, $task, $history, '2026-12-11'), 1e-9);
+		self::assertSame(0.0, $this->value($roomTask, $task, $history, '2026-12-15'));
+	}
+
+	public function testAfterCompletion_AWakeDateAfterTheLastCompletionAnchorsTheCurve(): void {
+		// Done on 2 November, asleep since, awake from 5 December: the cycle hangs
+		// on that day, c is one week before it and X2 one week after.
+		$roomTask = $this->roomTask('2026-12-05');
+		$task = $this->task();
+		$history = new CycleHistory(5, '2026-11-02', 'c4');
+
+		self::assertSame(100.0, $this->value($roomTask, $task, $history, '2026-11-28'));
+		self::assertEqualsWithDelta(100 - 50 * 2 / 7, $this->value($roomTask, $task, $history, '2026-11-30'), 1e-9);
+		self::assertSame(50.0, $this->value($roomTask, $task, $history, '2026-12-05'));
+		self::assertSame(0.0, $this->value($roomTask, $task, $history, '2026-12-12'));
+	}
+
+	public function testFixed_DoneAfterItsRuleDay_TheCurveStartsOnTheDayOfTheWork(): void {
+		// Mondays and Thursdays with a buffer day; Monday the 7th was done on
+		// Tuesday: c is the 8th, X1 Thursday the 10th, X2 Monday the 14th.
+		$roomTask = $this->roomTask('2026-11-30');
+		$task = $this->task(['mode' => Task::SCHEDULING_STATIC, 'weekdays' => ['monday', 'thursday'], 'flex' => 1]);
+		$history = new CycleHistory(5, '2026-12-08', 'd2026-12-07', '2026-12-07');
+
+		self::assertSame(100.0, $this->value($roomTask, $task, $history, '2026-12-08'));
+		self::assertSame(75.0, $this->value($roomTask, $task, $history, '2026-12-09'));
+		self::assertSame(50.0, $this->value($roomTask, $task, $history, '2026-12-10'));
+		self::assertSame(37.5, $this->value($roomTask, $task, $history, '2026-12-11'));
+		self::assertSame(0.0, $this->value($roomTask, $task, $history, '2026-12-14'));
+	}
+
+	public function testFixedDaily_DoneOnTheNextRuleDay_TheStepFromTheWorkToTheDueDayIsEmpty(): void {
+		// Every day with a buffer day; Monday the 7th was done on Tuesday, which
+		// is the next due day itself (c = X1): Tuesday's own cycle is still
+		// open, and Wednesday is the due day after it. Nothing divides by zero.
+		$roomTask = $this->roomTask('2026-11-30');
+		$everyDay = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+		$task = $this->task(['mode' => Task::SCHEDULING_STATIC, 'weekdays' => $everyDay, 'flex' => 1]);
+		$history = new CycleHistory(5, '2026-12-08', 'd2026-12-07', '2026-12-07');
+
+		self::assertSame(100.0, $this->value($roomTask, $task, $history, '2026-12-08'));
+		self::assertSame(0.0, $this->value($roomTask, $task, $history, '2026-12-09'));
+	}
+
+	public function testFixed_AnAnchorOnTheDayAfterTheFulfilledRuleDay_LeavesTheCompletionAsTheStart(): void {
+		// Mondays and Thursdays; Monday the 7th was done on its day.
+		$task = $this->task(['mode' => Task::SCHEDULING_STATIC, 'weekdays' => ['monday', 'thursday']]);
+		$history = new CycleHistory(5, '2026-12-07', 'd2026-12-07', '2026-12-07');
+
+		// An anchor on the 8th does not lie after the day the walk starts from
+		// anyway: the completion anchors the curve (c the 7th, X1 the 10th).
+		self::assertEqualsWithDelta(100 - 50 / 3, $this->value($this->roomTask('2026-12-08'), $task, $history, '2026-12-08'), 1e-9);
+		// An anchor on the 9th was set after it: c is one step before Thursday the 10th, the 6th.
+		self::assertSame(62.5, $this->value($this->roomTask('2026-12-09'), $task, $history, '2026-12-09'));
+	}
+
 	// ------------------------------------------------------------------
 	// Which tasks count (decision 2)
 	// ------------------------------------------------------------------
 
-	public function testTaskValue_TasksThatDoNotCount(): void {
+	public function testTasksThatDoNotCount_HaveNoValue(): void {
 		$history = new CycleHistory(5, '2026-12-01', 'c4');
 		$day = '2026-12-04';
 
@@ -204,7 +276,7 @@ class CleanlinessServiceTest extends TestCase {
 	// Rooms, floors, the house (decisions 3 and 4)
 	// ------------------------------------------------------------------
 
-	public function testRoomValues_MeanWeightedByPriority_RoomsWithoutCountedTasksAreAbsent(): void {
+	public function testRoomReadings_MeanWeightedByPriority_RoomsWithoutCountedTasksAreAbsent(): void {
 		$tasks = [
 			1 => $this->task(['id' => 1, 'priority' => 3]),
 			2 => $this->task(['id' => 2, 'priority' => 1]),
@@ -224,9 +296,38 @@ class CleanlinessServiceTest extends TestCase {
 			23 => new CycleHistory(7, '2026-12-15', 'c2'),
 		];
 
-		$values = $this->cleanliness->roomValues($roomTasks, $tasks, $histories, new \DateTimeZone(self::ZONE), new \DateTime('2026-12-15 10:00', new \DateTimeZone(self::ZONE)));
+		$readings = $this->cleanliness->roomReadings($roomTasks, $tasks, $histories, new \DateTimeZone(self::ZONE), new \DateTime('2026-12-15 10:00', new \DateTimeZone(self::ZONE)));
 
-		self::assertSame([3 => 75.0], $values);
+		self::assertSame(['values' => [3 => 75.0], 'pastDue' => [3]], $readings, 'the private task of room 4 is neither a value nor past due');
+	}
+
+	/**
+	 * A room needs cleaning from the day after a counted task's due day,
+	 * whatever its value (decision 4, CS-PLAN-092 D-092-27).
+	 */
+	public function testRoomReadings_PastDue_FromTheDayAfterTheDueDay_AlsoInACleanRoom(): void {
+		$tasks = [
+			1 => $this->task(['id' => 1, 'priority' => 3]),
+			2 => $this->task(['id' => 2, 'priority' => 1]),
+		];
+		$roomTasks = [
+			// Room 3: a high task done today and a low one a day past its due day.
+			$this->roomTask('2026-11-20', ['id' => 21, 'taskId' => 1, 'roomId' => 3]),
+			$this->roomTask('2026-11-20', ['id' => 22, 'taskId' => 2, 'roomId' => 3]),
+			// Room 4: its one task is due today.
+			$this->roomTask('2026-11-20', ['id' => 23, 'taskId' => 1, 'roomId' => 4]),
+		];
+		$histories = [
+			21 => new CycleHistory(5, '2026-12-15', 'c4'),
+			22 => new CycleHistory(6, '2026-12-07', 'c3'),
+			23 => new CycleHistory(7, '2026-12-08', 'c3'),
+		];
+
+		$readings = $this->cleanliness->roomReadings($roomTasks, $tasks, $histories, new \DateTimeZone(self::ZONE), new \DateTime('2026-12-15 10:00', new \DateTimeZone(self::ZONE)));
+
+		self::assertEqualsWithDelta((100 * 3 + (50 - 50 / 7)) / 4, $readings['values'][3], 1e-9, 'clean at 86 %');
+		self::assertSame(50.0, $readings['values'][4]);
+		self::assertSame([3], $readings['pastDue'], 'on the due day itself a task is not past it');
 	}
 
 	public function testMean_LeavesOutWhatHasNoValue(): void {

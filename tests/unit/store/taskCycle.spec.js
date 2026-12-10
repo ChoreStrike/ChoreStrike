@@ -221,7 +221,8 @@ describe('taskCycle store', () => {
 				wakeOn: '2026-12-01',
 			})
 			expect(mockRoomTasksStore.reconcileCompletionPayload).toHaveBeenCalledWith(7, answer)
-			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledWith({ rows: true })
+			// A sleeping task stops counting in its room: the rooms read again too (ADR-024).
+			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledWith({ rows: true, rooms: true })
 		})
 
 		it('wakes a sleeping task with the version of its block and sends no wake date', async () => {

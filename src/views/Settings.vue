@@ -114,14 +114,6 @@
 					@toggle="toggle">
 					<ArcadeSettings />
 				</SettingsCategory>
-				<SettingsCategory id="danger"
-					danger
-					:title="t('chorestrike', 'Danger Zone')"
-					:open="isOpen('danger')"
-					testid="danger-zone"
-					@toggle="toggle">
-					<DangerZoneSettings />
-				</SettingsCategory>
 			</template>
 		</div>
 	</div>
@@ -136,7 +128,6 @@ import MemberList from '../components/Members/MemberList.vue'
 import AvailabilitySettings from '../components/Scheduling/AvailabilitySettings.vue'
 import AppearanceSettings from '../components/Settings/AppearanceSettings.vue'
 import ArcadeSettings from '../components/Settings/ArcadeSettings.vue'
-import DangerZoneSettings from '../components/Settings/DangerZoneSettings.vue'
 import HouseSettings from '../components/Settings/HouseSettings.vue'
 import NotificationPreferences from '../components/Settings/NotificationPreferences.vue'
 import PlanningSettings from '../components/Settings/PlanningSettings.vue'
@@ -152,7 +143,7 @@ import { logger } from '../utils/logger.js'
 // Categories per area; a `?category=` link opens one of them.
 const CATEGORIES = {
 	personal: ['title', 'notifications', 'appearance', 'planning'],
-	household: ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade', 'danger'],
+	household: ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade'],
 }
 
 /**
@@ -188,7 +179,6 @@ export default {
 		TaskCategorySettings,
 		RewardSettings,
 		ArcadeSettings,
-		DangerZoneSettings,
 	},
 
 	setup() {

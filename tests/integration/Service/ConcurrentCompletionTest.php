@@ -369,7 +369,7 @@ PHP;
 
 		$row = $this->fetchRoomRow($roomId);
 		self::assertSame(
-			$baselineCleanliness + (int)$helperResult['cleanlinessChange'] + $parentResult['rewards']['cleanlinessChange'],
+			$baselineCleanliness + (int)$helperResult['journalDelta'] + $parentResult['rewards']['completion']['totalEnergy'] * 10,
 			(int)$row['cleanliness'],
 			'the room must end at the exact sum of both concurrent journal deltas'
 		);
@@ -551,7 +551,7 @@ try {
         throw new \RuntimeException('The real completion never reached its commit barrier.');
     }
     file_put_contents($doneFile, json_encode([
-        'cleanlinessChange' => $result['rewards']['cleanlinessChange'],
+        'journalDelta' => $result['rewards']['completion']['totalEnergy'] * 10,
     ]));
 } catch (Throwable $e) {
     file_put_contents($doneFile, json_encode(['error' => $e->getMessage()]));

@@ -187,7 +187,6 @@ test.describe('Room and Floor Management', () => {
 
 			await expect(page.getByTestId('house-section')).toHaveCount(0)
 			await expect(page.getByTestId('floors-section')).toHaveCount(0)
-			await expect(page.getByTestId('danger-zone')).toHaveCount(0)
 		} finally {
 			await context.close()
 		}

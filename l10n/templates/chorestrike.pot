@@ -110,6 +110,9 @@ msgstr ""
 msgid "A summary time is required while a summary is enabled"
 msgstr ""
 
+msgid "A task counts 100% on the day it is done, 50% on its due day and 0% on the due day after that. A room is clean from 50%."
+msgstr ""
+
 msgid "A task is overdue once its window has ended, that is after the last day of its buffer. It shows as one red entry until it is done; on a fixed day, until the next window opens. Missed rounds do not pile up."
 msgstr ""
 
@@ -249,9 +252,6 @@ msgid "All rooms"
 msgstr ""
 
 msgid "All rooms and tasks on this floor will be deleted."
-msgstr ""
-
-msgid "All rooms return to their initial clean state and house health is restored. Setup, structure, tasks, completion history, finances, reward requests, and achievements are kept."
 msgstr ""
 
 msgid "All tasks in this room will be deleted."
@@ -818,9 +818,6 @@ msgstr ""
 msgid "Daily tasks: unlimited"
 msgstr ""
 
-msgid "Danger Zone"
-msgstr ""
-
 msgid "Day the work was done"
 msgstr ""
 
@@ -1163,9 +1160,6 @@ msgstr ""
 msgid "Failed to rename room"
 msgstr ""
 
-msgid "Failed to reset house"
-msgstr ""
-
 msgid "Failed to retrieve current user"
 msgstr ""
 
@@ -1398,9 +1392,6 @@ msgid "House Name"
 msgstr ""
 
 msgid "House Overview"
-msgstr ""
-
-msgid "House has been reset to initial state"
 msgstr ""
 
 msgid "House health"
@@ -2222,9 +2213,6 @@ msgstr ""
 msgid "Quiet time starts"
 msgstr ""
 
-msgid "RESET"
-msgstr ""
-
 msgid "Range must not exceed 60 days"
 msgstr ""
 
@@ -2345,19 +2333,10 @@ msgstr ""
 msgid "Reset"
 msgstr ""
 
-msgid "Reset House"
-msgstr ""
-
-msgid "Reset House?"
-msgstr ""
-
 msgid "Reset arcade progress?"
 msgstr ""
 
 msgid "Reset the arcade progress of {name}"
-msgstr ""
-
-msgid "Resets all rooms to a clean state and restores house health. Setup, tasks, completion history, finances, reward requests, and achievements are kept. This cannot be undone."
 msgstr ""
 
 msgid "Rests until it is woken, for example in winter"
@@ -2448,9 +2427,6 @@ msgid "Room type"
 msgstr ""
 
 msgid "Room type must be at most 50 characters"
-msgstr ""
-
-msgid "Rooms and house health were reset"
 msgstr ""
 
 msgid "Rooms per floor"
@@ -3294,9 +3270,6 @@ msgid "Tuesday"
 msgstr ""
 
 msgid "Two categories cannot have the same name."
-msgstr ""
-
-msgid "Type \"RESET\" to confirm"
 msgstr ""
 
 msgid "Unassigned"

@@ -216,7 +216,7 @@ onMounted(load)
 	border: 1px solid var(--color-border-dark);
 }
 
-/* Error-coloured text on the page background, as the Danger Zone headings. */
+/* Error-coloured text on the page background. */
 .danger-button {
 	background: transparent;
 	color: var(--color-error-text);

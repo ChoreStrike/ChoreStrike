@@ -316,17 +316,6 @@ class RoomReplayServiceTest extends TestCase {
 	}
 
 	/**
-	 * RecordReset_ReceiptOwnedWriter_InsertsAbsoluteCheckpoint
-	 */
-	public function testRecordReset_ReceiptOwnedWriter_InsertsAbsoluteCheckpoint(): void {
-		$this->eventMapper->expects($this->once())->method('insert')->with($this->callback(
-			static fn (RoomEvent $e): bool => $e->getStableId() === 'reset:uuid-2'
-				&& $e->getBaselineCleanliness() === 100 && $e->getBaselineMonsters() === 0
-		))->willReturnArgument(0);
-		$this->service->recordReset(7, 'uuid-2', new \DateTime());
-	}
-
-	/**
 	 * Replay_LargeBatch_QueriesCompletionValidityOnce
 	 */
 	public function testReplay_LargeBatch_QueriesCompletionValidityOnce(): void {

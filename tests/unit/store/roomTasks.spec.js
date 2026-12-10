@@ -48,7 +48,6 @@ const completionFixture = () => ({
 		participants: [{ userId: 'mom', sharePct: 100 }],
 		wallet: { bookedMinor: 6400, reservedMinor: 0, availableMinor: 6400, fundingHold: false },
 		contributionMinor: 4300,
-		cleanlinessChange: 30,
 		energyCost: 3,
 		priority: 2,
 	},
@@ -67,7 +66,6 @@ const undoFixture = (completerUserId, roomTaskId = 7) => ({
 			? { bookedMinor: 4000, reservedMinor: 0, availableMinor: 4000, fundingHold: false }
 			: null,
 		contributionMinor: completerUserId === 'mom' ? 4000 : null,
-		cleanlinessChange: -30,
 		energyCost: 3,
 		priority: 2,
 	},
@@ -1142,7 +1140,8 @@ describe('RoomTasks Store', () => {
 			expect(store.roomTasks).toEqual([{ id: 42, roomId: 3, taskId: 7, assignees: ['mom', 'dad'], cycle: { state: 'upcoming', cycleKey: 'c:2026-11-24', expectedVersion: 1 } }])
 			expect(tasksStore.tasks.filter(t => t.id === 7)).toEqual([{ id: 7, name: 'Dishes' }])
 			expect(store.houseStale).toBe(true)
-			expect(refresh).toHaveBeenCalled()
+			// A new task counts in its room: the rooms read again (ADR-024).
+			expect(refresh).toHaveBeenCalledWith({ rooms: true })
 		})
 
 		it('stores an empty assignee set when the answer names none', () => {
@@ -1189,7 +1188,8 @@ describe('RoomTasks Store', () => {
 			expect(store.completionTargetOf(1)).toEqual(cycle)
 			expect(tasksStore.getTaskById(5).name).toBe('Wash up')
 			expect(refresh).toHaveBeenCalledTimes(1)
-			expect(refresh).toHaveBeenCalledWith({ rows: true })
+			// A changed rule, priority, visibility or room moves the derived cleanliness.
+			expect(refresh).toHaveBeenCalledWith({ rows: true, rooms: true })
 		})
 
 		it('rereads every loaded list exactly once after a save: one refresh, which the in-flight guard cannot swallow', async () => {
@@ -1559,6 +1559,46 @@ describe('RoomTasks Store', () => {
 		})
 
 		describe('coordinated derived refresh (D3)', () => {
+			it('rereads the loaded rooms when a write changed what counts in a room (ADR-024)', async () => {
+				const roomsStore = useRoomsStore()
+				roomsStore.rooms = [{ id: 3, floorId: 1, name: 'Kitchen', cleanliness: 29 }]
+				api.get.mockResolvedValue([{ floor: { id: 1, name: 'Ground' }, rooms: [{ id: 3, floorId: 1, name: 'Kitchen', cleanliness: 64 }], stats: {} }])
+
+				await store.refreshDerivedProjections()
+				expect(api.get).not.toHaveBeenCalled()
+
+				const ok = await store.refreshDerivedProjections({ rooms: true })
+
+				expect(ok).toBe(true)
+				expect(api.get.mock.calls).toEqual([['/api/v1/floors/with-rooms']])
+				expect(roomsStore.rooms[0].cleanliness).toBe(64)
+			})
+
+			it('reads no rooms for a view that never loaded them, and reports a failed rooms read', async () => {
+				const roomsStore = useRoomsStore()
+
+				expect(await store.refreshDerivedProjections({ rooms: true })).toBe(true)
+				expect(api.get).not.toHaveBeenCalled()
+
+				roomsStore.rooms = [{ id: 3, floorId: 1, name: 'Kitchen', cleanliness: 29 }]
+				api.get.mockRejectedValue(new Error('offline'))
+
+				expect(await store.refreshDerivedProjections({ rooms: true })).toBe(false)
+				expect(store.refreshFailed).toBe(true)
+				expect(roomsStore.rooms[0].cleanliness).toBe(29)
+			})
+
+			it('rereads the rooms after a task was deleted', async () => {
+				const refresh = jest.spyOn(store, 'refreshDerivedProjections').mockResolvedValue(true)
+				store.roomTasks = [{ id: 1, roomId: 3 }]
+				api.delete.mockResolvedValue({})
+
+				await store.deleteRoomTask(1)
+
+				expect(store.roomTasks).toEqual([])
+				expect(refresh).toHaveBeenCalledWith({ rooms: true })
+			})
+
 			it('refreshes only the LOADED projections and reports the result', async () => {
 				store.dueTodayLoaded = true
 				store.overdueLoaded = false

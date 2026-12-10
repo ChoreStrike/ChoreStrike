@@ -141,7 +141,7 @@ Older than CS-PLAN-090; the household has a small history today.
 
 ### [P3] CR-SVC-67 — Methods without a caller from before CS-PLAN-091
 **Status**: Backlog · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: three constructor dependencies `HouseService` never uses (interim review of CS-PLAN-092 WP-B, 2026-12-10)
 **Source**: CS-PLAN-091 WP-B7 implementation, 2026-11-21
 
 WP-B7 removed the code that lost its last caller in CS-PLAN-091 (RF-091-06). A scan by name
@@ -153,17 +153,18 @@ still called by their own tests. They stayed, because WP-B7 owns only what the p
   `countByUserOnDateGrouped`, `getMaxRoomCompletionCountByHouse`,
   `findCompletedRoomTaskIdsBetweenByHouse`, `isValidCompletion`
 - `RoomTaskMapper`: `deactivate`, `findDueOnDate`, `findActiveDueBetweenByHouse`,
-  `findActiveDueIdsBetweenByHouse`; `RoomMapper::resetByHouseId`; `RoomEventMapper`:
-  `findEventsByRoom`, `countByRoom`, `findByRoomIds`, `deleteAll`
+  `findActiveDueIdsBetweenByHouse`; `RoomEventMapper`:
+  `findEventsByRoom`, `countByRoom`, `deleteAll`
 - `TaskAssigneeMapper`: `isAssignee`, `removeAssignee`; `TaskChecklistItemMapper`:
   `deleteByTaskId`, `countByTaskId`; `HouseUserMapper`: `findByHouseIdAndNextcloudUserId`,
   `findAllForJobs`; `MemberPreferenceMapper::findAllByHouseUserIds`; `PauseMapper::deleteByHouseId`;
   `RewardRequestMapper::sumUnfulfilledPriceByWalletId`; `WorkShareMapper`: `sumRevision`,
   `deleteAll`; `CompletionRevisionMapper`: `maxRevisionOf`, `deleteAll`
-- entities: `Room::getCleanlinessLabel`, `Task` (`getEstimatedTimeRange`, `getPriorityLabel`,
+- entities: `Task` (`getEstimatedTimeRange`, `getPriorityLabel`,
   `getFrequencyLabel`), `HouseUser` (`addContributionMinor`, `resetStreak`),
   `MemberPreference::clearRankingConsent`, `RewardRequest::isTerminal`
-- services: `AuthorizationService::isHouseOwner`, `HouseService::hasFloors`,
+- services: `AuthorizationService::isHouseOwner`, `HouseService::hasFloors` and its unused
+  constructor dependencies `RoomTaskMapper`, `CompletedTaskMapper` and `RewardConfigService`,
   `RoomService::getRoomTask`, `TaskService::getMyPrivateTasks`, `RewardConfigService`
   (`getAllConfig`, `updateConfig`, `setTitlesEnabled`), `TitleCatalog::isValidPack`
 - frontend: the store members `dismissCelebration` and `clearDismissedCelebrations`
@@ -172,6 +173,8 @@ still called by their own tests. They stayed, because WP-B7 owns only what the p
   `isMuted`, `isSoundEnabled` and `preloadSounds` (`sound.js`)
 
 The scan matches names, so each entry needs its callers checked by type before it goes.
+CS-PLAN-092 WP-B removed `RoomMapper::resetByHouseId`, `RoomEventMapper::findByRoomIds` and
+`Room::getCleanlinessLabel` from this list (2026-12-09).
 
 - [ ] Each listed method is removed with its tests, or its caller is named.
 
@@ -241,6 +244,24 @@ Data minimisation, not a remote exposure.
 
 ---
 
+### [P3] BUG-SEC-005 — A room's *last cleaned* day reflects tasks a member may not see
+**Status**: In Progress (CS-PLAN-092 WP-E, not started; operator decision 2026-12-10, D-092-31) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: review and correction
+**Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Review of CS-PLAN-092 WP-B (interim Full review, 2026-12-10); public as a sanitized entry by the operator's decision, D-092-31
+
+The *last cleaned* day of a room comes from the room journal, which records every completion
+in the room whatever the visibility of its task. A member therefore sees the day of work on a
+private or an owner-only task in that room, though not the task itself (ADR-010 D2). The
+derived cleanliness beside it leaves such tasks out (ADR-024 decision 2). Older than
+CS-PLAN-092; visibility inside one household, no exposure outside it.
+
+- [ ] *Last cleaned* follows only the tasks the whole household may see, and no room payload
+  carries a day that other work moved.
+- [ ] A test shows that a private and an owner-only completion do not move the *last cleaned*
+  day a member reads.
+
+---
+
 ### [P3] CR-SVC-68 — Reads repeated on the paths of Today, the lists and the cycle commands
 **Status**: Backlog · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: daily execution
 **Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
@@ -281,6 +302,23 @@ the household's writes meanwhile, and the work grows by thousands of rows a year
 - [ ] Rows with the same resulting map are updated together, and candidates are filtered
   before they are read; the same for the cycles' responsible members.
 - [ ] An erasure test with a long history pins the statement count.
+
+---
+
+### [P4] CR-SVC-71 — `TaskMapper::findByIds()` sends its ids in one list
+**Status**: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: —
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Source**: Review of CS-PLAN-092 WP-B (interim Full review, 2026-12-10)
+
+`TaskMapper::findByIds()` puts every id into one `IN` list, while the completion reads next to
+it chunk by 500 (`CompletedTaskMapper::findCycleAnchorsByRoomTasks()`). The house-wide reads
+that call it — the derived cleanliness, the lists — would pass more than 1000 ids only in a
+house with more than 1000 task definitions, where Nextcloud logs an error for the list on
+every such read. No household is near that size; the method is shared and older than
+CS-PLAN-092.
+
+- [ ] `findByIds()` chunks its ids like the neighbouring batch reads; a test reads more than
+      one chunk.
 
 ---
 
@@ -543,8 +581,8 @@ because a past day cannot be derived again once rules and assignees have changed
 ---
 
 ### [P2] FEAT-UX-071 — Cleanliness derived from the due windows
-**Status**: In Progress (CS-PLAN-092 WP-B, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; operator proposal in the GUI review of CS-PLAN-091 WP-B6, 2026-11-21; curve decided by the operator 2026-12-08, edge cases answered as Q-092-03 to Q-092-07; concept and ADR before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
-**Owning**: CS-PLAN-092 WP-B · **Depends on**: — · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value and a reset still writes 100
+**Status**: In Progress (CS-PLAN-092 WP-B, implemented 2026-12-09 and accepted in the operator's GUI review of 2026-12-10, where *Need cleaning* became the rooms with a task past its due day (D-092-27); interim Full review `PASS-WITH-FIXES` 2026-12-10; ships with `0.8.0-alpha.6`; Standard A `PASS-WITH-FIXES` 2026-12-08; operator proposal in the GUI review of CS-PLAN-091 WP-B6, 2026-11-21; curve decided by the operator 2026-12-08, edge cases answered as Q-092-03 to Q-092-07; concept and ADR before any implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: review and correction
+**Owning**: CS-PLAN-092 WP-B · **Depends on**: — · **Blocks**: — · **Folded-in**: the stored `house_health` column and the `houseHealth` field of the house payload, which nothing maintains since `GET /house/health` went (CS-PLAN-091 RF-091-11, 2026-11-21): the statistics compute the health on read, the column keeps its last written value; the reset that wrote 100 went with WP-B
 **Source**: Operator proposal (2026-11-21)
 
 A room's cleanliness is a stored value today: each completion raises it by an effect in the
@@ -578,9 +616,14 @@ Open points for the concept (first assessment, 2026-11-21):
 
 - [x] Concept and ADR: the curve, the edge cases, the retained journal. ([ADR-024](../adr/ADR-024-derived-cleanliness.md)
       and the [concept](../concepts/simplified-core.md#cleanliness), CS-PLAN-092 WP-0, 2026-12-08.)
-- [ ] One derivation next to `WindowService` for task, room, floor and house; PHPUnit for
-      the curve and the weights.
-- [ ] The room rows, floor headings and the house show the derived value; help text.
+- [x] One derivation next to `WindowService` for task, room, floor and house; PHPUnit for
+      the curve and the weights. (`CleanlinessService` and `RoomCleanliness`, CS-PLAN-092
+      WP-B, 2026-12-09.)
+- [x] The room rows, floor headings and the house show the derived value; help text.
+      (WP-B, 2026-12-09; the reset and the *Danger Zone* went, D-092-21.)
+- [x] The operator's GUI review of WP-B. (2026-12-10: accepted with one change, *Need
+      cleaning* counts the rooms with a task past its due day, D-092-27.)
+- [x] The interim review of WP-B. (Full, 2026-12-10, `PASS-WITH-FIXES`.)
 
 ---
 
@@ -1067,7 +1110,7 @@ or a step leaves a real difference, is not established.
 
 ### [P3] TECH-TEST-017 — The date budget of `CycleCommandQueryBudgetTest` depends on the weekday
 **Status**: Backlog · **Effort**: S · **Layer**: backend · **Journey stage**: testing
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: `DerivedCleanlinessTest` reads the wall clock for its fixture days and again for its reads (interim review of CS-PLAN-092 WP-B, 2026-12-10)
 **Source**: Review of CS-PLAN-092 WP-A (interim Full review, 2026-12-09)
 
 The date correction of the fixture reads the shares of the answer's closed cycles in one more
@@ -1079,6 +1122,8 @@ batched read itself is correct; the test does not pin it on every day.
 - [ ] The fixture's dates are chosen against the house-local week (or the clock is pinned), so
       the corrected cycle always ends in the current week.
 - [ ] The budget is exact on every weekday.
+- [ ] `DerivedCleanlinessTest` takes its fixture days and its reads from one pinned day: a run
+      across midnight UTC shifts them against each other today.
 
 ---
 

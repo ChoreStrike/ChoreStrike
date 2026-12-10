@@ -15,6 +15,7 @@ use OCA\ChoreStrike\Db\Room;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\HouseService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomService;
 use OCA\ChoreStrike\Service\TemplateService;
 use OCP\AppFramework\Http\JSONResponse;
@@ -49,12 +50,20 @@ class RoomControllerTest extends TestCase {
 		// Identity mock: message assertions match the wrapped source text.
 		$l10n->method('t')->willReturnCallback(static fn (string $text) => $text);
 
+		// The answer of a room command is the room payload with its derived
+		// cleanliness (ADR-024 decision 5); a new room has no value yet.
+		$roomCleanliness = $this->createMock(RoomCleanliness::class);
+		$roomCleanliness->method('payloadOf')->willReturnCallback(
+			static fn (\OCA\ChoreStrike\Db\House $house, Room $room): array => RoomCleanliness::payload($room, [])
+		);
+
 		$this->controller = new RoomController(
 			$this->request,
 			$this->roomService,
 			$this->houseService,
 			$this->authService,
 			$this->templateService,
+			$roomCleanliness,
 			$l10n,
 			$this->createMock(AppLogger::class)
 		);

@@ -82,28 +82,39 @@ count, so every member sees the same value and no private task shows through it.
 
 A room counts as **clean at 50 % or more** — on weighted average not past its
 due days — replacing the threshold of 60. The threshold compares the room's
-rounded value, so the shown value and the counts agree (Q-092-09). *Dirty* and *needing cleaning* stay
-one count below the threshold, as they are today. A room without a value counts
-as neither. The threshold is one backend constant.
+rounded value, so the shown value and the counts agree (Q-092-09). *Dirty*
+counts the rooms below the threshold. A room **needs cleaning** while at least
+one of its counted tasks is past its due day *X1*, the day from which the task
+is below 50 on its curve, whether the room's mean is clean or not; every dirty
+room is among them. Postponements and buffer days do not move that day, as they
+do not move the curve (operator, GUI review of CS-PLAN-092 WP-B, 2026-12-10,
+D-092-27; before, both figures were one count below the threshold). A room
+without a value counts as none of these. The threshold is one backend constant.
 
 ### 5. What happens to the stored value (Q-092-05)
 
-- Every payload that carries a room sends the derived value as `cleanliness`,
-  from one serialization: the floor and room reads, the room commands and the
-  completion and undo aggregates, whose room the client stores as it is. The
-  stored column leaves every payload; so does the house row's `houseHealth`,
-  which nothing maintains and no client reads. `GET /house/stats` carries the
-  derived `houseHealth`, `cleanRooms`, `dirtyRooms` and `roomsNeedingCleaning`;
-  the floor statistics their derived `averageCleanliness` and
-  `roomsNeedingCleaning`.
+- Every payload whose room the client stores sends the derived value as
+  `cleanliness`, from one serialization (`RoomCleanliness::payload()`): the
+  floor read (`GET /floors/with-rooms`), the room commands (create, rename)
+  and the completion, undo, date-correction and attribution aggregates, whose
+  room the client stores as it is. The `room` block of a task row (the lists,
+  *Today*, the calendar range) only names the room and carries no value
+  (CS-PLAN-092 D-092-20). The stored column leaves every payload, and
+  `monsterCount` with it, which no client reads; so does the house row's
+  `houseHealth`, which nothing maintains and no client reads.
+  `GET /house/stats` carries the derived `houseHealth`, `cleanRooms`,
+  `dirtyRooms` and `roomsNeedingCleaning`; the floor statistics their derived
+  `averageCleanliness` and `roomsNeedingCleaning`, without the former
+  `totalMonsters`.
 - **The room journal stays.** Completions and their undo keep writing their
   `delta` events, which also maintain `last_cleaned`; retained `baseline`,
   `manual_delta`, `last_done` and `reset` events keep replaying. The cache
   columns `cleanliness`, `monster_count` and `houses.house_health` stay in the
   schema, unread. Dropping them would be its own schema step; none is planned.
 - **The owner's house reset goes:** `POST /house/reset`,
-  `HouseService::resetHouse()` and the *Reset House* section of the Settings
-  danger zone. Nothing is left to reset, since the value follows the work.
+  `HouseService::resetHouse()`, the journal's reset writer and the *Danger
+  Zone* category of the Settings, whose only content it was. Nothing is left
+  to reset, since the value follows the work.
 - The completion and undo aggregates' `rewards.cleanlinessChange` (energy × 10, the
   journal delta), which no client shows, goes.
 
@@ -111,8 +122,16 @@ as neither. The threshold is one backend constant.
 
 `CleanlinessService`, next to `WindowService`, derives the values from the
 inputs the window reads already hold: each task's rule, anchor and last valid
-completion. It reads per house, never per task; the request budgets of the
-lists, the room reads and Insights pin it. Nothing is written on a read.
+completion, and names the rooms with a task past its due day in the same
+pass. It is pure. `RoomCleanliness` reads those inputs for it, per house
+or per room and never per task: four statements for up to 500 active room
+tasks (the room tasks, their definitions and two for the last valid
+completions; two more per further 500), one when no room task is active. The floor read and the statistics read the
+house once; a completion, undo or correction answer reads its own room after
+its write. A write that changes which tasks count without answering a room —
+a task created, saved, deleted, put to sleep or woken — makes the client read
+the floors again when it holds them (CS-PLAN-092 D-092-28). The request
+budgets of those reads pin it. Nothing is written on a read.
 
 ### 7. History
 

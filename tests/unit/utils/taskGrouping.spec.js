@@ -6,6 +6,7 @@
 import { describe, it, expect } from '@jest/globals'
 import {
 	compareByDueGroup,
+	floorCleanliness,
 	groupByDue,
 	groupByPerson,
 	groupByRoom,
@@ -136,6 +137,19 @@ describe('taskGrouping (CS-PLAN-090 WP-C)', () => {
 
 			expect(groups).toHaveLength(1)
 			expect(ids(groups[0].rooms[0].items)).toEqual([2])
+		})
+	})
+
+	describe('floor cleanliness (ADR-024)', () => {
+		it('is the mean of the rooms that have a value, as a whole percent', () => {
+			expect(floorCleanliness([{ cleanliness: 29 }, { cleanliness: 55 }, { cleanliness: 57 }])).toBe(47)
+			expect(floorCleanliness([{ cleanliness: 50 }, { cleanliness: 51 }])).toBe(51)
+			expect(floorCleanliness([{ cleanliness: 0 }, { cleanliness: null }, {}])).toBe(0)
+		})
+
+		it('is null without a room that has a value', () => {
+			expect(floorCleanliness([])).toBeNull()
+			expect(floorCleanliness([{ cleanliness: null }])).toBeNull()
 		})
 	})
 

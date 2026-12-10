@@ -130,7 +130,9 @@ class RoomMapper extends QBMapper {
 	}
 
 	/**
-	 * Get all live rooms for a house via floor relation
+	 * Get all live rooms for a house via floor relation, in the order they
+	 * were created: the floor read hands them to the lists as they come,
+	 * and without an order a database returns a written row elsewhere.
 	 *
 	 * @param int $houseId The house ID
 	 * @return Room[]
@@ -142,7 +144,8 @@ class RoomMapper extends QBMapper {
 			->from($this->getTableName(), 'r')
 			->innerJoin('r', 'chorestrike_floors', 'f', $qb->expr()->eq('r.floor_id', 'f.id'))
 			->where($qb->expr()->eq('f.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->isNull('r.deleted_at'));
+			->andWhere($qb->expr()->isNull('r.deleted_at'))
+			->orderBy('r.id', 'ASC');
 
 		return $this->findEntities($qb);
 	}
@@ -192,40 +195,6 @@ class RoomMapper extends QBMapper {
 		$room->setCreatedAt(new \DateTime());
 
 		return $this->insert($room);
-	}
-
-	/**
-	 * Reset every LIVE room of a house to its initial state in one UPDATE
-	 * (CS-PLAN-037, CR-SVC-60; CS-PLAN-071: tombstoned rooms are excluded).
-	 *
-	 * `UPDATE rooms SET cleanliness = 100, monster_count = 0,
-	 * last_cleaned = NULL WHERE floor_id IN (SELECT id FROM floors WHERE
-	 * house_id = :house)` — built with the query-builder subquery pattern
-	 * (the house parameter is bound on the OUTER builder and its
-	 * placeholder embedded into the subquery SQL, so the parameter is
-	 * bound exactly once where execution happens; CR-SVC-26 precedent).
-	 * Portable `IN (SELECT …)` instead of the non-portable UPDATE … JOIN.
-	 *
-	 * @param int $houseId The house ID scope
-	 * @return int Number of affected room rows
-	 */
-	public function resetByHouseId(int $houseId): int {
-		$qb = $this->db->getQueryBuilder();
-		$houseIdParam = $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT);
-
-		$floorsInHouse = $this->db->getQueryBuilder();
-		$floorsInHouse->select('f.id')
-			->from('chorestrike_floors', 'f')
-			->where($floorsInHouse->expr()->eq('f.house_id', $houseIdParam));
-
-		$qb->update($this->getTableName())
-			->set('cleanliness', $qb->createNamedParameter(100, IQueryBuilder::PARAM_INT))
-			->set('monster_count', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT))
-			->set('last_cleaned', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
-			->where($qb->expr()->in('floor_id', $qb->createFunction($floorsInHouse->getSQL())))
-			->andWhere($qb->expr()->isNull('deleted_at'));
-
-		return $qb->executeStatement();
 	}
 
 	/**

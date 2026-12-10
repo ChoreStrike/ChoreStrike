@@ -26,7 +26,9 @@ use OCA\ChoreStrike\Db\RoomMapper;
  *    invalidates exactly this effect, attribution never touches it;
  *  - `manual_delta`: a requested cleanliness delta of the retired quick
  *    clean — read only, nothing writes it any more (CS-PLAN-091 WP-B7);
- *  - `reset`: absolute cleanliness 100, monsters 0, `last_cleaned` NULL;
+ *  - `reset`: absolute cleanliness 100, monsters 0, `last_cleaned` NULL,
+ *    of the retired house reset — read only, nothing writes it any more
+ *    (CS-PLAN-092 D-092-21);
  *  - `last_done`: a recorded "last done on" day of one room task — stamps
  *    `last_cleaned` only (FEAT-UX-045); the newest entry per room task
  *    replaces older ones, and an entry recorded after the latest reset
@@ -38,8 +40,8 @@ use OCA\ChoreStrike\Db\RoomMapper;
  * baseline 90 → false +20 (clamps to 100) → undone → later valid +20
  * replays to 100 with the later valid timestamp. A correction's execution
  * time never becomes `last_cleaned` — only completion/manual/last-done
- * events stamp it, with their own day or work instant. A later reset
- * remains authoritative over earlier corrections. Runs inside the
+ * events stamp it, with their own day or work instant. A retained reset
+ * remains authoritative over corrections before it. Runs inside the
  * caller's transaction; lower service, never calls the completion
  * coordinator back.
  */
@@ -102,24 +104,6 @@ class RoomReplayService {
 			$event->setEffectiveAt($workInstant);
 			$this->eventMapper->update($event);
 		}
-	}
-
-	/**
-	 * Record an absolute house reset for one room. The caller's receipt
-	 * protects the entire house reset, including rooms added later.
-	 */
-	public function recordReset(int $roomId, string $commandUuid, \DateTime $at): RoomEvent {
-		$event = new RoomEvent();
-		$event->setRoomId($roomId);
-		$event->setKind(RoomEvent::KIND_RESET);
-		$event->setEffectiveAt($at);
-		$event->setStableId('reset:' . $commandUuid);
-		$event->setBaselineCleanliness(100);
-		$event->setBaselineMonsters(0);
-		$event->setClearsLastCleaned(true);
-		$event->setCommandUuid($commandUuid);
-		$event->setCreatedAt(new \DateTime());
-		return $this->eventMapper->insert($event);
 	}
 
 	/**

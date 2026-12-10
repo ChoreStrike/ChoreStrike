@@ -179,6 +179,28 @@ trait StoredTimelineFixtures {
 		]);
 	}
 
+	/**
+	 * A `reset` entry of the room journal, as the retired house reset
+	 * recorded it for every room (ADR-024 decision 5): an absolute
+	 * checkpoint of 100, no monsters and no last cleaning under its
+	 * command identity. The room cache follows on the next replay.
+	 */
+	protected function insertStoredReset(int $roomId, ?string $at = null): int {
+		$at ??= date('Y-m-d H:i:s');
+		$commandUuid = sprintf('%08x-0000-4000-8000-%012x', random_int(0, 0xffffffff), random_int(0, 0xffffffffffff));
+		return $this->insertStoredRow('chorestrike_room_events', [
+			'room_id' => $roomId,
+			'kind' => 'reset',
+			'effective_at' => $at,
+			'stable_id' => 'reset:' . $commandUuid,
+			'baseline_cleanliness' => 100,
+			'baseline_monsters' => 0,
+			'clears_last_cleaned' => true,
+			'command_uuid' => $commandUuid,
+			'created_at' => $at,
+		]);
+	}
+
 	/** @param array<string, mixed> $values */
 	private function insertStoredRow(string $table, array $values): int {
 		$qb = $this->db->getQueryBuilder();

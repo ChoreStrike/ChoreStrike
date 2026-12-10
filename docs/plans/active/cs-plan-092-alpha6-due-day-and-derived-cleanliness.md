@@ -8,8 +8,11 @@
 > Standard B of WP-0 and WP-R `PASS-WITH-FIXES` 2026-12-08 (Q-092-08, Q-092-09). WP-A implemented
 > 2026-12-09 (D-092-12 to D-092-18) and accepted by the operator in the GUI review of the same day,
 > with a shorter buffer label (D-092-12) and the order of *Today* (D-092-18); interim Full review
-> of WP-A `PASS-WITH-FIXES` 2026-12-09 (RF-092-01 open for WP-B). WP-B is started and not wired
-> yet (D-092-17, D-092-19). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
+> of WP-A `PASS-WITH-FIXES` 2026-12-09 (RF-092-01, resolved in WP-B). WP-B implemented
+> 2026-12-09 (D-092-17, D-092-19 to D-092-26) and accepted by the operator in the GUI review of
+> 2026-12-10, with *Need cleaning* counting the rooms with a task past its due day (D-092-27); interim
+> Full review of WP-B `PASS-WITH-FIXES` 2026-12-10 (D-092-28 to D-092-31; BUG-SEC-005 joins
+> WP-E). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
 > joins the same release later by an amendment of this plan (WP-S, D-092-02).
 > **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
 > steps, each with its own approval
@@ -18,7 +21,8 @@
 > the production AIO on v15.2.0 since 2026-12-07 (operator, 2026-12-08)
 > **Related backlog items:** WP-R TECH-RUNTIME-004 (new), TECH-DEPS-001 (in-range slice) ·
 > WP-A FEAT-UX-072 (new) · WP-B FEAT-UX-071 · WP-C FEAT-UX-043 (catalog part) · WP-D FEAT-UX-058
-> (first evaluations) · WP-E BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69 ·
+> (first evaluations) · WP-E BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69,
+> BUG-SEC-005 (new, D-092-31) ·
 > WP-G RELEASE-002 (`0.8.0-alpha.6` slice) · **reserved for WP-S:** FEAT-UX-055 and the stored
 > daily cleanliness of FEAT-UX-058's chart · **not in scope:** the majors of TECH-DEPS-001,
 > CR-SVC-65..68 and -70, TECH-TEST-005 and CONCEPT-001 (CS-PLAN-080)
@@ -196,7 +200,8 @@ review of WP-0 and WP-R.
   health, `null` when no room has a value (ADR-024 decisions 3 and 5).
 - **D-092-06 *Dirty* and *needing cleaning* stay one count:** both count the rooms below the
   threshold, as they do today. Whether *needing cleaning* should rather count rooms with a task
-  past its due day is put to the operator's GUI review of WP-B.
+  past its due day is put to the operator's GUI review of WP-B. **Replaced by D-092-27**
+  (operator, 2026-12-10).
 - **D-092-07 The member choice follows the day order:** ADR-022 rule 2 compares members by the
   same order as the day rule (a fitting day up to the due day, then a fitting buffer day, then
   overload); overload goes to the last available day up to the due day, else to the first
@@ -270,6 +275,11 @@ Full review of the same day checked them against the code. ADR-023 decisions 2 a
 
 ### Implementation decisions (WP-B, for its interim review)
 
+**GUI review 2026-12-10 (operator):** accepted as shown, with one change: *Need cleaning*
+counts the rooms with a task past its due day (D-092-27, replacing D-092-06). D-092-19 and
+D-092-21 to D-092-23 stand, and so does the help line as worded; a household that reads near
+50 % on a day when most of its work is due is as intended (D-092-25).
+
 - **D-092-17 A rule step is measured forward:** *c* of a cycle that no completion anchors
   (D-092-08) lies as many days before *X1* as *X2* lies after it. A fixed rule has no rule day
   before its anchor and a month step has no single length, so the distance to the next due day
@@ -279,8 +289,99 @@ Full review of the same day checked them against the code. ADR-023 decisions 2 a
   A weekly task created three weeks ago and never done is at 0, as an after-completion task
   would be and as a done task is whose later rule days were missed. Rejected: the current
   cycle's centre, which would hold a neglected task between 50 and 100 for good. ADR-024
-  decision 1 says so now; found in the interim review of WP-A, and open to the GUI review of
-  WP-B with D-092-06.
+  decision 1 says so now; found in the interim review of WP-A and confirmed by the operator in
+  the GUI review of WP-B (2026-12-10).
+- **D-092-20 A room payload carries the value, a row's room block does not:** the value is
+  part of every payload whose room the client stores: `GET /floors/with-rooms`, room create
+  and rename, and the completion, undo, date-correction and attribution answers, from one
+  serialization (`RoomCleanliness::payload()`). `Room::jsonSerialize()` itself carries neither
+  the stored column nor a value, so the `room` block of a task row (the lists, *Today*, the
+  range) only names the room; no client reads a cleanliness there, and deriving it per row
+  would cost a house read on every list. `monsterCount` leaves the room payload and
+  `totalMonsters` the floor statistics: both came from the stored cache and no client reads
+  them. Rejected: the derived value inside `jsonSerialize()`, which has no access to a read.
+- **D-092-21 The whole *Danger Zone* category goes, and the reset's writers with it:** the
+  reset was the category's only content, so the category, `DangerZoneSettings.vue` and the
+  `danger` variant of `SettingsCategory` go with the route, the controller method and
+  `HouseService::resetHouse()`. `RoomReplayService::recordReset()` has no caller left and
+  goes; retained `reset` entries keep replaying, and the replay tests build them as fixtures
+  (`StoredTimelineFixtures::insertStoredReset()`). `RoomMapper::resetByHouseId()`, a bulk
+  write of the cache columns without a production caller since the journal of ADR-014, goes
+  as well, and so does `RoomEventMapper::findByRoomIds()`, which had no caller either. The authority-loss case of `OwnerCommandAuthorizationTest` that used the reset
+  runs on the house pause.
+- **D-092-22 No value reads as no value:** a room without counted tasks shows no percentage
+  in its heading, and Insights shows "–" as the house health of a house without any value;
+  a real 0 % is shown as 0 %. A line below the Insights cards is the help text: "A task
+  counts 100 % on the day it is done, 50 % on its due day and 0 % on the due day after that.
+  A room is clean from 50 %." (German in `l10n/de.json`; the English text writes "100%", D-092-30). The user guide explains the curve
+  and the 75 % of work done on its due day.
+- **D-092-23 The floor heading shows the mean of the room values the client holds:** the
+  task list by room has every room of the floor with its whole percent, and a completion's
+  answer replaces the room, so the heading moves at once. The client rounds the mean of
+  those whole percents (`floorCleanliness()` in `taskGrouping.js`), over all rooms of the
+  floor whatever the filters show; it can differ by one point from the unrounded mean in
+  `stats.averageCleanliness` of the floor read, which no client shows. Rejected: keeping the
+  floor statistics of the read in the store, which would stay behind the room after every
+  completion until the next read; a floor figure in every completion answer.
+- **D-092-24 The cost of a read:** `RoomCleanliness` reads the room tasks, their definitions
+  and the last valid completions (two statements) once per house or room: four statements
+  for up to 500 active room tasks (two more per further 500), one when no room task is active
+  (pinned for 10 and for 100 tasks: 4 for the values, 6 for the floor read, 5 for the
+  statistics, which take the house the controller holds and read no floors since the interim
+  review of WP-B). An answer that
+  carries a room reads that room after its write, so the request budgets rise by that read:
+  completion 87 → 91, undo 73 → 76, date correction 83 → 87, a bonus completion 74 → 75, the
+  completion of a sleeping task 88 → 90. Rejected: handing the completion's own inputs to
+  the derivation, which would tie the answer's shape into the write path for three or four
+  statements.
+- **D-092-25 The seed answer carries no cleanliness:** `POST /test/seed/{profile}` keeps
+  answering the plain room serialization, and the stored column keeps its seeded number,
+  unread. The browser specs read the value where a client gets it
+  (`listRoomValues()` on `GET /floors/with-rooms`). A freshly seeded family household starts
+  near 50 %, because most of its work is due today.
+- **D-092-26 One helper for the first fixed rule day that is not done yet (RF-092-01):**
+  `WindowService::firstOpenFixedDay()` serves the window derivation and the curve.
+  `anchorKey()` stays public: the curve needs the anchor to tell a completion from before it
+  and to find *X2*.
+- **D-092-27 *Need cleaning* counts the rooms with a task past its due day (operator, GUI
+  review 2026-12-10):** a room needs cleaning while at least one of its counted tasks is past
+  its due day *X1*, the day from which the task is below 50 on its curve, whether the room's
+  mean is clean or not. *Dirty* keeps counting the rooms below the threshold, so every dirty
+  room also needs cleaning, and a clean room can. The same tasks count as for the value, and
+  postponements and buffer days do not move the day, as they do not move the curve.
+  `CleanlinessService::roomReadings()` yields the values and those rooms from one pass,
+  `RoomCleanliness::readingsOf()` reads them with the same four statements, and `figures()`
+  counts them for `GET /house/stats` and the floor statistics. Replaces D-092-06; ADR-024
+  decision 4 says so now. Rejected: dropping one of the two cards.
+- **D-092-28 The rooms read again after a write that changes what counts (interim review of
+  WP-B):** a completion, its undo, its correction and a room command answer the room with its
+  value. Creating, saving or deleting a task and putting one to sleep or waking it change
+  which tasks count or where their curve hangs, and answer no room; after them the client
+  reads `GET /floors/with-rooms` again when it holds rooms (`refreshDerivedProjections({
+  rooms: true })`), so the room and floor headings never show a value the server no longer
+  derives. Rejected: a room payload in each of those answers, which would add the read to
+  five write paths and still miss the second room of a moved task.
+- **D-092-29 The room commands shape their answer in the controller (interim review of
+  WP-B):** `RoomController` asks `RoomCleanliness::payloadOf()` for the answer of create and
+  rename, after `RoomService` wrote. The write service keeps returning the entity, and the
+  one serialization stays the only place a room gets its value; moving the call into
+  `RoomService` would make a write service depend on the read model for its return shape.
+- **D-092-30 A percentage is written as the language writes it (interim review of WP-B):**
+  the room and floor headings and the house health go through the existing `{percent}%`
+  message (German "38 %"), and the English help line writes "100%" like every other English
+  figure; the German help line is unchanged.
+- **D-092-31 *Last cleaned* is fixed in WP-E, and the single-room read is scoped to the house
+  (operator, interim review of WP-B, 2026-12-10):** the review found that a room's *last
+  cleaned* day also reflects tasks that not every member may see. It is older than WP-B, whose
+  derived value leaves such tasks out. The operator decided to fix it in WP-E of this release
+  and to make it public as a sanitized backlog entry (BUG-SEC-005). On the second question the
+  operator chose the fix at once: `RoomCleanliness::readingsOf()` reads one room through the
+  house-scoped `RoomTaskMapper::findByHouse()`, so a room of another house has no value there,
+  although no caller could pass one.
+- **D-092-32 The rooms of a house come in the order they were created (interim review of
+  WP-B):** `RoomMapper::findByHouseId()` had no order, and on PostgreSQL a room whose row a
+  completion had written could change its place in the floor's list; an order assertion of the
+  new integration test failed on it. The read orders by id (`RoomMapperOrderTest`).
 
 ## 3. Backend / Frontend Changes
 
@@ -406,8 +507,9 @@ Full review of the same day checked them against the code. ADR-023 decisions 2 a
   completion and undo aggregates compute it after their own write), and the stored column
   leaves the payload. A contract test lists every route that returns a room.
 - `RoomService`, `FloorService`, `HouseService::getHouseStats()`: the `averageCleanliness`,
-  `houseHealth`, `cleanRooms` and `dirtyRooms` fields carry the derived values; payload shapes
-  unchanged except that a room without counted tasks sends `null`. The clean threshold of 50
+  `houseHealth`, `cleanRooms` and `dirtyRooms` fields carry the derived values; a room without
+  counted tasks sends `null`, and the payloads lose the stored figures as D-092-20 records
+  (`monsterCount`, `totalMonsters`, the house's `houseHealth`). The clean threshold of 50
   (Q-092-07) is one backend constant; the unused `cleanRooms`/`dirtyRooms` getters of
   `src/store/rooms.js` go instead of carrying a second threshold.
 - Nothing else reads the stored value (checked 2026-12-08: rewards, medals, titles and the
@@ -422,13 +524,22 @@ Full review of the same day checked them against the code. ADR-023 decisions 2 a
 - Frontend: `TaskGroupList.vue` (room and floor headings), `HouseStatsCards.vue`,
   `src/store/rooms.js` (`null` handled), help text.
 
-**Started 2026-12-09, not wired yet.** `CleanlinessService` holds the curve, the rule of which
-tasks count, the weighted mean of a room, the mean of rooms, the rounding and the threshold
-(`CleanlinessServiceTest`, D-092-17 and D-092-19); `WindowService::anchorKey()` is public for
-it (RF-092-01) and `CycleRule::withoutEnd()` yields the due day after a bounded rule's last
-cycle. No payload
-reads it yet: the serialization, the statistics, the removal of the reset and the frontend
-follow after the interim review of WP-A.
+**Implemented 2026-12-09; accepted in the operator's GUI review of 2026-12-10 with one
+change (D-092-27); reviewed 2026-12-10 (interim Full review `PASS-WITH-FIXES`, D-092-28 to
+D-092-32).**
+`CleanlinessService` holds the curve, the rule of which tasks count, the weighted mean of a
+room, the mean of rooms, the rounding and the threshold (`CleanlinessServiceTest`, D-092-17
+and D-092-19); `CycleRule::withoutEnd()` yields the due day after a bounded rule's last
+cycle. The new `lib/Service/RoomCleanliness.php` reads the inputs and is the one room
+serialization with a value (D-092-20, D-092-24); `RoomService` needed no change, the room
+commands answer through it in `RoomController`. The floor read and its statistics
+(`FloorService`), `GET /house/stats` (`HouseService`) and the completion, undo and correction
+answers (`CompletionReadModel`, `RoomTaskController`) carry the derived values; the reset, its
+route and the *Danger Zone* are gone (D-092-21). In the client the room heading, the floor
+heading (D-092-23) and the Insights cards with their help line (D-092-22) show them. The
+GUI review confirmed D-092-19 and D-092-21 to D-092-23 and that a household reads near 50 %
+on a day when most work is due; it replaced D-092-06, so *Need cleaning* counts the rooms
+with a task past its due day (D-092-27).
 
 ### WP-C Catalog (FEAT-UX-043, catalog part)
 
@@ -460,6 +571,8 @@ follow after the interim review of WP-A.
 - BUG-SEC-004 with CR-SVC-69 (same erasure transaction): receipt hashes no longer derivable from
   an erased user ID while existing receipts keep replaying; the coin-factor and cycle rewrites
   of the erasure are batched and filtered.
+- BUG-SEC-005 (operator, 2026-12-10, D-092-31): a room's *last cleaned* day follows only the
+  tasks the whole household may see.
 
 ### WP-S Schema part (reserved)
 
@@ -487,10 +600,10 @@ and deployment.
 |----|-----------------------|----------------------|----------------------|
 | R | parser: floating and exact pins compared at their precision (D-092-10), fail closed, token sent only to `api.github.com`; existing runtime specs | `test:runtime:validate`; `test:runtime:check` against live metadata (drift until the promotion, `current` after it) | full gate on both promoted rows (D-092-11) |
 | A | `windowLabels.spec.js` (each state, week boundary), `TaskRow`, `taskDisplay`, the task-list grouping and filter specs (`taskFilters`, `TaskGroupList` by due date) for the new buffer class, `CalendarAgenda`, `TaskWindowNote`; `SuggestionPlannerTest` (due day before preferred buffer days, buffer only when nothing fits, overload on the centre or today, team and child limits unchanged) | `SuggestionServiceTest`, `WorkflowQueryBudgetTest` unchanged | *Today* due-day and buffer badges, calendar mark, mobile projects |
-| B | `CleanlinessServiceTest`: after completion, fixed weekday, month day clamped, never done, postponement ignored, absences ignored, excluded task kinds, a bounded rule's last cycle, priority weights, rooms without tasks, rounding, threshold 50 on the rounded value; `DangerZoneSettings`/`HouseSettings` specs and `house.spec.js` without the reset | every route that returns a room carries the derived value (completion and undo included); room, floor and house payloads on all providers; query budget of the list and Insights reads; `POST /house/reset` answers 404; `HouseServiceTest`, `HouseControllerIntegrationTest`, `OwnerCommandAuthorizationTest` and `RoomReplayConcurrencyTest` without `resetHouse()` | Tasks by room headings, Insights cards, a completion updates its room's value; `settings.spec.ts` and `room-management.spec.ts` without the reset |
+| B | `CleanlinessServiceTest`: after completion, fixed weekday, month day clamped, never done, postponement ignored, absences ignored, excluded task kinds, a bounded rule's last cycle, priority weights, rooms without tasks, rounding, threshold 50 on the rounded value, the rooms with a task past its due day (D-092-27), a late fixed completion, an empty step (c = X1), an anchor on the day after the fulfilled rule day, a wake date and a bounded rule after completion; `RoomCleanlinessTest` (the read, the one room payload, the figures); `RoomTest` (the keys of the plain serialization); `RouteMatrixTest` (the reset stays retired); the `Settings`/`SettingsCategory`/`HouseSettings` specs and `house.spec.js` without the reset (`DangerZoneSettings.spec.js` went with its component); `HouseStatsCards`, `TaskGroupList`, `taskGrouping` and `TaskManager` specs for a missing value and the floor heading; `roomTasks.spec.js` and `taskCycle.spec.js` for the reread of the rooms (D-092-28) | `DerivedCleanlinessTest`: every route that returns a stored room carries the derived value (completion, date correction, attribution and undo included); room, floor and house payloads on all providers; the statement counts of the value, floor and statistics reads for 10 and 100 tasks; the completion and correction budgets with the room of the answer; `HouseServiceTest`, `HouseControllerIntegrationTest`, `OwnerCommandAuthorizationTest` and `RoomReplayConcurrencyTest` without `resetHouse()` | Tasks by room headings (room and floor), the Insights cards (house health, *Need cleaning*) against the statistics read with the help line, a completion moves its room's value from 29 to 43, in the heading before any new read; `settings.spec.ts` (the reset, its category and its route are gone, `404`) and `room-management.spec.ts` without the reset |
 | C | catalog invariants (superset, frequencies ≥, keys translated), `TemplateServiceTest`, picker spec | template fill into the form | template picker with the switch |
 | D | evaluation definitions, due day from the stored window, visibility filter in task and category figures | route and membership checks on all providers; query budget over 12 weeks | Insights section |
-| E | per item: entity escaping cases, route patterns, the two corrections, receipt hash, batched erasure | three providers for BUG-UX-018; erasure statement count | member edit with a space and an apostrophe |
+| E | per item: entity escaping cases, route patterns, the two corrections, receipt hash, batched erasure, *last cleaned* without private and owner-only work | three providers for BUG-UX-018; erasure statement count; a member's *last cleaned* day after a private completion | member edit with a space and an apostrophe |
 | G | — | four-row matrix, P1–P4 | complete gates on both rows, package smoke |
 
 The light and dark contrast of the buffer accent is checked by `color-contrast.spec.ts`.
@@ -504,7 +617,8 @@ Expected; the interim reviews record the exact set.
 ```
 new:      docs/adr/ADR-023-due-day-as-the-target.md
 new:      docs/adr/ADR-024-derived-cleanliness.md
-new:      lib/Service/CleanlinessService.php
+new:      lib/Service/CleanlinessService.php, lib/Service/RoomCleanliness.php
+removed:  src/components/Settings/DangerZoneSettings.vue and its spec (WP-B, D-092-21)
 new:      lib/Service/RegularityService.php (WP-D, name open)
 new:      src/components/Insights/TaskRegularity.vue (WP-D, name open)
 new:      tests/unit/Service/CleanlinessServiceTest.php and the integration and spec files above
@@ -515,14 +629,21 @@ modified: src/utils/windowLabels.js, src/utils/taskDisplay.js
 modified: src/components/Tasks/TaskRow.vue, CalendarAgenda.vue, CalendarDayCell.vue,
           TaskWindowNote.vue, TaskGroupList.vue, TaskTemplateFill.vue
 modified: src/components/Insights/HouseStatsCards.vue, src/views/InsightsView.vue,
-          src/components/Settings/DangerZoneSettings.vue, src/store/rooms.js
+          src/views/Settings.vue, src/components/Settings/SettingsCategory.vue,
+          src/views/TaskManager.vue, src/utils/taskGrouping.js, src/store/rooms.js
 modified: lib/Service/SuggestionPlanner.php, RoomService.php, FloorService.php,
           HouseService.php, TemplateService.php, CommandService.php,
           AccountErasureService.php
 modified: lib/Service/CompletionReadModel.php, lib/Service/TestDataService.php
-modified: lib/Controller/HouseController.php, RoomTaskController.php, appinfo/routes.php
-modified: lib/Db/Room.php, lib/Db/CompletedTaskMapper.php, lib/Db/CycleMapper.php
-modified: src/store/house.js; the tests named in §4 that use the reset
+modified: lib/Controller/HouseController.php, RoomTaskController.php, RoomController.php,
+          FloorController.php, appinfo/routes.php
+modified: lib/Service/WindowService.php, RoomReplayService.php, CycleRule.php (WP-B)
+modified: lib/Db/Room.php, lib/Db/House.php, lib/Db/RoomMapper.php,
+          lib/Db/RoomTaskMapper.php (the room filter of the house read),
+          lib/Db/RoomEventMapper.php, lib/Db/RoomEvent.php (comment),
+          lib/Db/CompletedTaskMapper.php, lib/Db/CycleMapper.php
+modified: src/store/house.js, src/store/roomTasks.js, src/store/taskCycle.js,
+          src/styles/settings.css; the tests named in §4 that use the reset
 modified: lib/Templates/TaskTemplates.json, l10n/de.json, l10n/en.json,
           l10n/templates/chorestrike.pot
 modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
@@ -566,7 +687,8 @@ modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
 - [ ] Task, room, floor and house cleanliness follow ADR-024; every room payload carries the
       derived value and the stored one is no longer shown; Q-092-03..07 implemented as answered
       (FEAT-UX-071).
-- [ ] The operator accepted WP-A and WP-B in their GUI reviews.
+- [x] The operator accepted WP-A and WP-B in their GUI reviews. (WP-A 2026-12-09, WP-B
+      2026-12-10.)
 - [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
       in CI; the inventory names the AIO release in production and the latest upstream stable at
       the promotion (D-092-11); the advisories of WP-R are resolved in range.
@@ -574,7 +696,8 @@ modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
       (FEAT-UX-043).
 - [ ] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
       first part).
-- [ ] BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004 and CR-SVC-69 meet their criteria.
+- [ ] BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69 and BUG-SEC-005 meet their
+      criteria.
 - [ ] WP-S planned and delivered, or explicitly rescoped by the operator.
 - [ ] Build gate green (`npm test` + lint + backend tests)
 - [ ] Required tests ran without new or unapproved skips
@@ -592,11 +715,13 @@ Findings **within this plan's scope** from implementation rounds or reviews
 rescoping to `backlog.md` needs explicit user approval. Out-of-scope findings
 go directly to `backlog.md` (or fold into an existing item) instead.
 
-- [ ] **RF-092-01 (WP-B, interim review of WP-A, nit):** `CleanlinessService::fixedPoints()`
+- [x] **RF-092-01 (WP-B, interim review of WP-A, nit):** `CleanlinessService::fixedPoints()`
       repeats how `WindowService::fixedCycles()` finds the start of the fixed-rule walk, and
       `WindowService::anchorKey()` is public only for it. Give `WindowService` one helper for
       "the first rule day that is not done yet" when WP-B wires the derivation, and make
       `anchorKey()` private again if nothing else needs it.
+      **Resolved 2026-12-09 (D-092-26):** `WindowService::firstOpenFixedDay()` serves both;
+      `anchorKey()` stays public, because the curve still needs the anchor itself.
 
 ## Review Outcome
 
@@ -678,3 +803,34 @@ go directly to `backlog.md` (or fold into an existing item) instead.
   skip on its second run, the first having lost one request before the web server
   (TECH-TRANSPORT-001).
 - **Next:** WP-B (wiring, the operator's GUI review, its interim review); no merge or push.
+
+**Full (interim, WP-B), 2026-12-10: `PASS-WITH-FIXES`.** The plan stays in `active/`.
+
+- **Scope:** the uncommitted WP-B package on `feat/alpha6-round` over base HEAD `0c773bc5`
+  (two staged deletions; 90 changed paths, three of them untracked; fingerprints `f4c6cc23`
+  code and tests, `570611a6` documents), after the operator's GUI review of the same day.
+  Four reviewers: correctness, architecture, security and data flow, performance and code
+  quality. Record:
+  [CODE_REVIEW_2026-12-10](../../backlog/archive/CODE_REVIEW_2026-12-10.md#full-interim---cs-plan-092-wp-b).
+- **Fixed (14 of 19 findings, none major):** the room and floor headings stayed behind after a
+  task was created, saved, deleted, put to sleep or woken (D-092-28); the rooms of a house had
+  no order (D-092-32); the statistics read the house and the floors for nothing; a public
+  method only tests called; five unpinned branches of the curve; percent signs outside the
+  translation (D-092-30); the single-room read scoped to the house (D-092-31); a browser
+  assertion that a reload would have satisfied anyway; stale comments, documents and
+  leftovers of the reset and the *Danger Zone*.
+- **Not changed (2):** the room commands shape their answer in the controller (D-092-29);
+  `fixedPoints()` keeps its own comparison of anchor and completion, whose boundary a test
+  now pins.
+- **Routed:** *last cleaned* reflects tasks not every member may see: WP-E of this plan,
+  BUG-SEC-005 (operator, D-092-31). **Backlog:** three unused constructor dependencies of
+  `HouseService` (CR-SVC-67), the wall clock of `DerivedCleanlinessTest` (TECH-TEST-017), the
+  unchunked `TaskMapper::findByIds()` (CR-SVC-71); all three are older than WP-B.
+- **Decisions:** the operator's GUI review: D-092-27 (replacing D-092-06), D-092-19 and
+  D-092-21 to D-092-23 confirmed. The operator's two answers in the review: D-092-31. Taken
+  here: D-092-28 to D-092-30 and D-092-32. No open question.
+- **Gates:** Jest 2696 in 185 suites, ESLint, Stylelint, the build, `l10n:check-keys`; PHPUnit
+  unit 1919 and integration 737; `php-cs-fixer`; `backlog:check`, `docs:encoding`,
+  `agents:check`, `git diff --check`; the browser gate with 362 tests in five projects and no
+  skip, on the GUI-review state and again on the reviewed and fixed state.
+- **Next:** WP-E (with BUG-SEC-005); no merge or push.

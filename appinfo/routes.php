@@ -12,7 +12,9 @@ return [
         // Pruned 2026-11-21 (CS-PLAN-091 WP-B7, RF-091-11): `house#health`
         // (GET /house/health) — no client since Today replaced the Dashboard
         // (D-090-38); GET /house/stats computes the health it reports.
-        ['name' => 'house#reset', 'url' => '/api/v1/house/reset', 'verb' => 'POST'],
+        // Pruned 2026-12-09 (CS-PLAN-092 WP-B, ADR-024 decision 5): `house#reset`
+        // (POST /house/reset) — the cleanliness is derived from the work, so
+        // nothing is left to reset; retained `reset` journal entries keep replaying.
         // CS-PLAN-070 WP7 (CS-PLAN-078 §3.3): the owner-only, versioned
         // reward-catalog gate writer (narrow refinement of the shared
         // house settings; PUT /house stays unversioned).

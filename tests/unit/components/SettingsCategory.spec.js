@@ -31,12 +31,11 @@ describe('SettingsCategory (FEAT-UX-054)', () => {
 		expect(wrapper.get('#settings-panel-house [data-testid="body"]').text()).toBe('Body')
 	})
 
-	it('reports a toggle with its id and marks the danger zone', async () => {
-		const wrapper = mountCategory({ id: 'danger', danger: true })
+	it('reports a toggle with its id', async () => {
+		const wrapper = mountCategory({ id: 'arcade' })
 
-		await wrapper.get('[data-testid="settings-category-danger"]').trigger('click')
+		await wrapper.get('[data-testid="settings-category-arcade"]').trigger('click')
 
-		expect(wrapper.emitted('toggle')).toEqual([['danger']])
-		expect(wrapper.classes()).toContain('danger')
+		expect(wrapper.emitted('toggle')).toEqual([['arcade']])
 	})
 })

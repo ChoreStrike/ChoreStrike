@@ -10,11 +10,11 @@
     "setup-wizard-journey.spec.ts > Setup wizard journey (empty house) > the wizard completes on a mobile touch viewport with keyboard-reachable controls (CS-PLAN-066 §3.5)"
   ],
   "task-completion-full-flow.spec.ts": [
+    "task-completion-full-flow.spec.ts > Task Completion Full Flow > a completion raises the derived cleanliness of its room (ADR-024)",
     "task-completion-full-flow.spec.ts > Task Completion Full Flow > complete task shows rewards feedback and updates the wallet exactly",
     "task-completion-full-flow.spec.ts > Task Completion Full Flow > complete → undo restores the exact state, stable across reload (CS-PLAN-064)",
     "task-completion-full-flow.spec.ts > Task Completion Full Flow > completed task shows completed checkmark instead of button",
-    "task-completion-full-flow.spec.ts > Task Completion Full Flow > completing multiple tasks books every receipt (combo retired)",
-    "task-completion-full-flow.spec.ts > Task Completion Full Flow > task completion updates room cleanliness by the exact delta"
+    "task-completion-full-flow.spec.ts > Task Completion Full Flow > completing multiple tasks books every receipt (combo retired)"
   ],
   "insights-flow.spec.ts": [
     "insights-flow.spec.ts > Release: Insights Flow > a concurrent correction requires explicit review before resubmission and history can undo it",
@@ -112,10 +112,9 @@
     "settings.spec.ts > Settings > House name input is displayed and interactive",
     "settings.spec.ts > Settings > Owner timezone and populated floor controls remain reachable at 1440px",
     "settings.spec.ts > Settings > Owner timezone and populated floor controls remain reachable at 390px",
-    "settings.spec.ts > Settings > Reset keeps setup, structure, tasks and history (CS-PLAN-081 H4)",
-    "settings.spec.ts > Settings > Settings page has danger zone section",
     "settings.spec.ts > Settings > Settings page loads correctly",
     "settings.spec.ts > Settings > Settings start with the personal area and every category closed",
+    "settings.spec.ts > Settings > The house reset and its danger zone are gone (ADR-024)",
     "settings.spec.ts > Settings > The own reward requests open from the personal settings",
     "settings.spec.ts > Settings > User can open add floor modal",
     "settings.spec.ts > Settings > User can type in house name field",

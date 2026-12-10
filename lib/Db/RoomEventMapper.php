@@ -131,29 +131,6 @@ class RoomEventMapper extends QBMapper {
 	}
 
 	/**
-	 * All events of a set of rooms in replay order (house reset/replay
-	 * batch path).
-	 *
-	 * @param int[] $roomIds
-	 * @return RoomEvent[]
-	 */
-	public function findByRoomIds(array $roomIds): array {
-		$roomIds = array_values(array_map('intval', $roomIds));
-		if ($roomIds === []) {
-			return [];
-		}
-
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->in('room_id', $qb->createNamedParameter($roomIds, IQueryBuilder::PARAM_INT_ARRAY)))
-			->orderBy('effective_at', 'ASC')
-			->addOrderBy('id', 'ASC');
-
-		return $this->findEntities($qb);
-	}
-
-	/**
 	 * The completion-source event of one completion (the effect an undo
 	 * invalidates).
 	 */

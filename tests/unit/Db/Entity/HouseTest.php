@@ -30,7 +30,7 @@ class HouseTest extends TestCase {
 		self::assertEquals(1, $result['id']);
 		self::assertEquals('instance123', $result['nextcloudInstanceId']);
 		self::assertEquals('My House', $result['name']);
-		self::assertEquals(85, $result['houseHealth']);
+		self::assertArrayNotHasKey('houseHealth', $result, 'the stored health is a cache that no payload carries (ADR-024 decision 5)');
 		self::assertEquals($createdAt->format('c'), $result['createdAt']);
 		self::assertEquals($updatedAt->format('c'), $result['updatedAt']);
 	}

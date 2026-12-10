@@ -45,7 +45,7 @@ class FamilyIntegrationTest extends IntegrationTestCase {
 	 * daily task; the receipt and the independently captured before/after
 	 * totals must agree on every credited delta (WP3 §3.1: contribution
 	 * and wallet derive from the selected work shares in exact minor
-	 * units; cleanliness = 10% per energy point).
+	 * units).
 	 */
 	public function testFamilyTaskCompletionWorkflow(): void {
 		$ids = $this->familyHouseFixture();
@@ -65,7 +65,10 @@ class FamilyIntegrationTest extends IntegrationTestCase {
 		self::assertNotNull($after['wallet_id']);
 		self::assertSame(2000, $this->walletBookedMinor((int)$after['wallet_id']), 'the wallet ledger credits the frozen rate');
 		self::assertSame(2000, $rewards['wallet']['bookedMinor'], 'the receipt wallet block matches the persisted ledger');
-		self::assertSame(20, $rewards['cleanlinessChange'], 'cleanliness delta is 10% per energy point');
+		// ADR-024 decision 5: the journal delta is no figure of the answer;
+		// the room of the answer carries its derived cleanliness instead.
+		self::assertArrayNotHasKey('cleanlinessChange', $rewards);
+		self::assertIsInt($result['room']['cleanliness'], 'a room with a counted task has a value');
 		// C1f rhythm semantics: the parent has FOUR same-day obligations and
 		// fulfilled ONE — the day is held PENDING (neither step nor break)
 		// until every planned obligation of the day is fulfilled.

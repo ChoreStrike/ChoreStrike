@@ -139,8 +139,9 @@ Route surface: `page#index`, `house#get/update/stats/health/reset`, `setup#catal
 | Setup wizard — skip | Click „Leer starten" | Wizard closes, empty house remains | `SetupWizard` Jest spec |
 | Wizard first-run gate | Open a house that already has floors | The wizard does not auto-open and `setup/apply` returns 409 | `release-setup-wizard` |
 | House name update | Edit the house name in Settings | Name persists after reload | — |
-| House health | Complete/skip a few tasks, open Insights | The house-health figure reflects recent activity | `multi-user-interactions` |
-| House reset (owner only) | Trigger house reset as owner, then as a non-owner | Owner succeeds; non-owner is denied (403) | partial `settings` (happy-path UI only; 403 branch still manual) |
+| House health | Open Insights; complete a recurring task everyone sees and open it again | The figure is the mean of the rooms that have a value and rises with the completion; the line below the cards explains the curve (ADR-024) | `multi-user-interactions`, `DerivedCleanlinessTest` |
+| Room cleanliness | Open **Tasks** by room, complete a recurring task of a room | The room's value rises at once and is the same after a reload | `task-completion-full-flow`, `task-grouping` |
+| House reset (retired) | As owner, open Settings → Household | No *Danger Zone* category; `POST /house/reset` answers 404 (ADR-024) | `settings`, `RouteMatrixTest` |
 
 ---
 

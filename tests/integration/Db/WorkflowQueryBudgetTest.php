@@ -61,7 +61,11 @@ class WorkflowQueryBudgetTest extends IntegrationTestCase {
 	// definition, the members and the completion; the two coin multipliers
 	// of ADR-021 decision 11 add the bonus-period read); the share and cycle
 	// lookups are batched rather than per participant.
-	private const COMPLETE_BUDGET = 87;
+	// CS-PLAN-092 WP-B: the room of the answer carries its derived
+	// cleanliness (ADR-024 decision 5), read for that one room: its active
+	// tasks, their definitions and their last valid completions (two
+	// statements; one after an undo that leaves none).
+	private const COMPLETE_BUDGET = 91;
 	// The targeted undo is a full correction aggregate — under-lock
 	// completion re-read, wallet/member locking of the selected allocation,
 	// negative ledger entries, work-share-driven contribution recache,
@@ -74,7 +78,8 @@ class WorkflowQueryBudgetTest extends IntegrationTestCase {
 	// historical event or work share. +1 at the final review of CS-PLAN-091:
 	// the entry's journal event names the room to lock and rebuild, which
 	// after a move is not the room the task lives in now.
-	private const UNDO_BUDGET = 73;
+	// +3 with the room of the answer (see COMPLETE_BUDGET).
+	private const UNDO_BUDGET = 76;
 	// The list read (3) plus the two completion-input reads of the cycle
 	// derivation; the definitions and the house zone are handed on.
 	private const LIST_WITH_CYCLES_BUDGET = 5;

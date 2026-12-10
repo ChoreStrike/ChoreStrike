@@ -864,7 +864,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			// row can be edited, postponed or completed before any reread.
 			this.roomTasks.push({ ...aggregate.roomTask, assignees: aggregate.assignees || [], cycle: aggregate.cycle ?? null })
 			useTasksStore().upsertTask(aggregate.task)
-			this.onInstanceMutated()
+			this.onInstanceMutated({ rooms: true })
 		},
 
 		/**
@@ -880,7 +880,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			this._replaceCycleInState(roomTask.id, data.cycle)
 			useTasksStore().upsertTask(data.task)
 			// One refresh per save: a second call would stop at the in-flight guard.
-			this.onInstanceMutated({ rows: true })
+			this.onInstanceMutated({ rows: true, rooms: true })
 		},
 
 		/**
@@ -899,7 +899,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 				this.dailyTasks = this.dailyTasks.filter((item) => item.roomTask?.id !== roomTaskId)
 				this.dueTodayTasks = this.dueTodayTasks.filter((item) => item.roomTask?.id !== roomTaskId)
 				this.overdueTasks = this.overdueTasks.filter((item) => item.roomTask?.id !== roomTaskId)
-				this.onInstanceMutated()
+				this.onInstanceMutated({ rooms: true })
 			} catch (error) {
 				this.error = error.message
 				logger.error('Failed to delete room task', error, { store: 'roomTasks', action: 'deleteRoomTask', roomTaskId })
@@ -1012,9 +1012,13 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		 * list is not loaded.
 		 * @param {boolean} [options.bonus] Reread only the bonus rows: a
 		 * correction of a bonus entry changed whom they paid today.
+		 * @param {boolean} [options.rooms] Also reread the loaded rooms: the
+		 * write changed which tasks count in a room or where their curve
+		 * hangs (a task created, saved, deleted, put to sleep or woken), and
+		 * its answer carries no room with the derived cleanliness (ADR-024).
 		 * @return {Promise<boolean>} True when every attempted refresh succeeded.
 		 */
-		async refreshDerivedProjections({ rows = false, roomId = null, bonus = false } = {}) {
+		async refreshDerivedProjections({ rows = false, roomId = null, bonus = false, rooms = false } = {}) {
 			if (this.countsRefreshing) {
 				// A refresh is already in flight for this transition — one
 				// owner per mutation, no duplicate refetches.
@@ -1043,6 +1047,10 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 				attempts.push(() => this.fetchHouseRoomTasks())
 			} else if (rows && roomId !== null) {
 				attempts.push(() => this.fetchRoomTasks(roomId))
+			}
+			const roomsStore = useRoomsStore()
+			if (rooms && roomsStore.rooms.length > 0) {
+				attempts.push(() => roomsStore.fetchFloorsWithRooms())
 			}
 			if (attempts.length === 0) {
 				return true

@@ -12,6 +12,7 @@ import type { DatabaseProfile } from './fixtures/database-fixtures.ts'
 
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
+import { listRoomValues } from './fixtures/rooms.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -145,30 +146,34 @@ test.describe('Leaderboard Access', () => {
 test.describe('Room Cleanliness Bounds', () => {
 	test.use({ databaseProfile: 'family' as DatabaseProfile })
 
-	test('no room has negative cleanliness', async ({ seededData }) => {
+	// ADR-024: the value is derived on read, so it is read from the API. A
+	// room without counted tasks has none.
+	test('no room has negative cleanliness', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
+		const values = (await listRoomValues(page)).map((room) => room.cleanliness).filter((value) => value !== null)
 
-		rooms.forEach((room) => {
-			expect(room.cleanliness).toBeGreaterThanOrEqual(0)
+		expect(values.length).toBeGreaterThan(0)
+		values.forEach((value) => {
+			expect(Number.isInteger(value)).toBe(true)
+			expect(value).toBeGreaterThanOrEqual(0)
 		})
 	})
 
-	test('no room exceeds max cleanliness', async ({ seededData }) => {
+	test('no room exceeds max cleanliness', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
+		const values = (await listRoomValues(page)).map((room) => room.cleanliness).filter((value) => value !== null)
 
-		rooms.forEach((room) => {
-			expect(room.cleanliness).toBeLessThanOrEqual(100)
+		expect(values.length).toBeGreaterThan(0)
+		values.forEach((value) => {
+			expect(value).toBeLessThanOrEqual(100)
 		})
 	})
 
-	test('rooms have varying cleanliness', async ({ seededData }) => {
+	test('rooms have varying cleanliness', async ({ page, seededData }) => {
 		expect(seededData).not.toBeNull()
-		const rooms = seededData!.data.rooms!
-		const values = rooms.map((r) => r.cleanliness)
+		const values = (await listRoomValues(page)).map((room) => room.cleanliness)
 
-		const uniqueValues = new Set(values)
-		expect(uniqueValues.size).toBeGreaterThanOrEqual(1)
+		// The seed leaves work overdue in one room and due today in another.
+		expect(new Set(values.filter((value) => value !== null)).size).toBeGreaterThan(1)
 	})
 })

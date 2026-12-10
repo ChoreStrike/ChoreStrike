@@ -157,15 +157,19 @@ class RoomTaskMapper extends QBMapper {
 	 *
 	 * @param int $houseId The house ID
 	 * @param bool $activeOnly Whether to return only active tasks
+	 * @param int|null $roomId Only the room tasks of this room; a room of another house has none
 	 * @return RoomTask[]
 	 */
-	public function findByHouse(int $houseId, bool $activeOnly = true): array {
+	public function findByHouse(int $houseId, bool $activeOnly = true, ?int $roomId = null): array {
 		$qb = $this->db->getQueryBuilder();
 
 		$qb->select('rt.*')
 			->from($this->getTableName(), 'rt');
 		$this->applyHouseScope($qb, 'rt', $houseId);
 		$qb->andWhere($qb->expr()->isNull('rt.deleted_at'));
+		if ($roomId !== null) {
+			$qb->andWhere($qb->expr()->eq('rt.room_id', $qb->createNamedParameter($roomId, IQueryBuilder::PARAM_INT)));
+		}
 
 		if ($activeOnly) {
 			$qb->andWhere($qb->expr()->eq('rt.is_active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)));

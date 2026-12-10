@@ -16,10 +16,6 @@
 	padding: 1.5rem;
 }
 
-.cs-settings-form .setting-card.danger {
-	border: 1px solid var(--color-element-error);
-}
-
 .cs-settings-form .form-group {
 	display: flex;
 	flex-direction: column;

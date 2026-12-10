@@ -294,13 +294,11 @@ class HouseController extends Controller {
 			// Require house membership
 			$this->authService->assertHouseMember($house->getId());
 
-			$stats = $this->houseService->getHouseStats($house->getId());
-
 			return new JSONResponse([
 				'success' => true,
 				'data' => [
-					'house' => $stats['house']->jsonSerialize(),
-					'stats' => $stats['stats']
+					'house' => $house->jsonSerialize(),
+					'stats' => $this->houseService->getHouseStats($house)
 				]
 			]);
 		} catch (ForbiddenException $e) {
@@ -360,71 +358,6 @@ class HouseController extends Controller {
 				'success' => false,
 				'error' => [
 					'code' => 'ACTIVITY_ERROR',
-					'message' => ControllerErrorFormatter::safeMessage($e)
-				]
-			], 500);
-		}
-	}
-
-	/**
-	 * Reset house to initial state
-	 *
-	 * @NoAdminRequired
-	 */
-	public function reset(): JSONResponse {
-		try {
-			$instanceId = $this->houseService->getInstanceId();
-			$house = $this->houseService->getOrCreateHouse($instanceId);
-
-			// Pure membership gate + owner requirement (ADR-010: bootstrap
-			// happens on the designated endpoints only).
-			$this->authService->assertHouseMember($house->getId());
-
-			// Require house ownership for reset
-			$this->authService->requireHouseOwner($house->getId());
-
-			// WP3 §3.6: the reset is a receipt-protected command — the
-			// journal and the receipt commit together and a replayed
-			// command never re-resets over later work.
-			$commandId = (string)$this->request->getParam('commandId', '');
-			if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $commandId)) {
-				return new JSONResponse([
-					'success' => false,
-					'error' => ['code' => 'VALIDATION_ERROR', 'message' => $this->l->t('A valid commandId (UUID) is required')],
-				], 400);
-			}
-			$expectedVersionRaw = $this->request->getParam('expectedVersion');
-			$expectedVersion = null;
-			if ($expectedVersionRaw !== null && $expectedVersionRaw !== '') {
-				if (!is_numeric($expectedVersionRaw) || (int)$expectedVersionRaw < 0) {
-					return new JSONResponse([
-						'success' => false,
-						'error' => ['code' => 'VALIDATION_ERROR', 'message' => $this->l->t('A valid expectedVersion is required')],
-					], 400);
-				}
-				$expectedVersion = (int)$expectedVersionRaw;
-			}
-
-			$this->houseService->resetHouse($house->getId(), strtolower($commandId), $expectedVersion);
-
-			// Return updated house
-			$updatedHouse = $this->houseService->getOrCreateHouse($instanceId);
-
-			return new JSONResponse([
-				'success' => true,
-				'data' => $this->housePayload($updatedHouse),
-				'message' => $this->l->t('House has been reset to initial state')
-			]);
-		} catch (ForbiddenException $e) {
-			return ControllerErrorFormatter::forbiddenResponse($e);
-		} catch (ConflictException $e) {
-			return ControllerErrorFormatter::conflictResponse($e);
-		} catch (\Exception $e) {
-			$this->logControllerException('reset', $e);
-			return new JSONResponse([
-				'success' => false,
-				'error' => [
-					'code' => 'RESET_ERROR',
 					'message' => ControllerErrorFormatter::safeMessage($e)
 				]
 			], 500);

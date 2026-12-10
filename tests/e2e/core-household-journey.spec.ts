@@ -486,11 +486,14 @@ test.describe('Canonical household journey', () => {
 				// +200 contribution minor, +2000 booked coin minor).
 				expect(rewards.energyCost).toBe(2)
 				expect(rewards.completion.totalEnergy).toBe(2)
-				expect(rewards.cleanlinessChange).toBe(20)
+				expect(rewards.cleanlinessChange).toBeUndefined()
 				expect(rewards.contributionMinor).toBe(baselineContribution + 200)
 				expect(rewards.wallet.bookedMinor).toBe(baselineCoins + 2000)
 				expect(rewards.completion.undoneAt).toBeNull()
-				expect(receipt.data.room.cleanliness).toBe(Math.min(100, baselineCleanliness + 20))
+				// ADR-024: the task was at 50 % on its due day and is at 100 %
+				// now, so the derived value of its room rose.
+				expect(receipt.data.room.cleanliness).toBeGreaterThan(baselineCleanliness)
+				expect(receipt.data.room.cleanliness).toBeLessThanOrEqual(100)
 				completionIdForUndo = receipt.data.completionId
 				// ADR-021: the receipt names the NEXT cycle, not the one closed.
 				expect(receipt.data.cycle).not.toBeNull()

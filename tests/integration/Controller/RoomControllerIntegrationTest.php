@@ -48,6 +48,8 @@ class RoomControllerIntegrationTest extends IntegrationTestCase {
 			$this->houseService,
 			$this->authService,
 			$this->templateService,
+			// The real derivation: a room without counted tasks answers null.
+			\OC::$server->get(\OCA\ChoreStrike\Service\RoomCleanliness::class),
 			$l10n,
 			\OC::$server->get(AppLogger::class)
 		);

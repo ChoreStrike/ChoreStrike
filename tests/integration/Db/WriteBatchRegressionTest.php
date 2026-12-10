@@ -24,10 +24,11 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
  * Real-DB regression suite for the CS-PLAN-037 write-path batch methods.
  *
  * Mock-based tests pin the query shape, but only a real database proves
- * the semantics the set-based writes rely on: house isolation of the
- * subquery UPDATE, the orphan-free explicit delete cascade (D1/D2 proof
- * — the schema has no FK constraints) and CASE-WHEN reorder persistence.
- * Bulk assignment went with CS-PLAN-091 WP-B6 (D-091-87).
+ * the semantics the set-based writes rely on: the orphan-free explicit
+ * delete cascade (D1/D2 proof — the schema has no FK constraints) and
+ * CASE-WHEN reorder persistence. Bulk assignment went with CS-PLAN-091
+ * WP-B6 (D-091-87), the house-scoped room reset with the house reset
+ * (CS-PLAN-092 WP-B, D-092-21).
  */
 class WriteBatchRegressionTest extends IntegrationTestCase {
 	private RoomMapper $roomMapper;
@@ -153,54 +154,6 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 				'is_checked' => $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL),
 			]);
 		$qb->executeStatement();
-	}
-
-	/**
-	 * Set a room's columns directly (dirty state for the reset proof).
-	 */
-	private function makeRoomDirty(int $roomId, int $cleanliness, int $monsters): void {
-		$qb = $this->db->getQueryBuilder();
-		$qb->update('chorestrike_rooms')
-			->set('cleanliness', $qb->createNamedParameter($cleanliness, IQueryBuilder::PARAM_INT))
-			->set('monster_count', $qb->createNamedParameter($monsters, IQueryBuilder::PARAM_INT))
-			->set('last_cleaned', $qb->createNamedParameter('2026-08-19 08:00:00', IQueryBuilder::PARAM_STR))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($roomId, IQueryBuilder::PARAM_INT)))
-			->executeStatement();
-	}
-
-	/**
-	 * resetByHouseId only resets the target house's rooms — a sibling
-	 * house with identical dirty state must survive untouched.
-	 */
-	public function testResetByHouseId_TwoHouseIsolation(): void {
-		$houseA = $this->createHouse('wbatch_reset_a', 'Reset House A');
-		$floorA = $this->createFloor($houseA);
-		$roomA1 = $this->createRoom($houseA, $floorA, 'Kitchen A');
-		$roomA2 = $this->createRoom($houseA, $floorA, 'Bath A');
-
-		$houseB = $this->createHouse('wbatch_reset_b', 'Reset House B');
-		$floorB = $this->createFloor($houseB);
-		$roomB1 = $this->createRoom($houseB, $floorB, 'Kitchen B');
-
-		$this->makeRoomDirty($roomA1, 10, 3);
-		$this->makeRoomDirty($roomA2, 20, 1);
-		$this->makeRoomDirty($roomB1, 10, 2);
-
-		$affected = $this->roomMapper->resetByHouseId($houseA);
-
-		self::assertSame(2, $affected, 'exactly house A\'s two rooms are reset');
-
-		foreach ($this->roomMapper->findByIds([$roomA1, $roomA2, $roomB1]) as $roomId => $room) {
-			if ($roomId === $roomB1) {
-				self::assertSame(10, $room->getCleanliness(), 'sibling house untouched');
-				self::assertSame(2, $room->getMonsterCount());
-				self::assertNotNull($room->getLastCleaned());
-			} else {
-				self::assertSame(100, $room->getCleanliness(), "room {$roomId} reset to clean");
-				self::assertSame(0, $room->getMonsterCount());
-				self::assertNull($room->getLastCleaned(), 'last_cleaned cleared');
-			}
-		}
 	}
 
 	/**
