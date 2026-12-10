@@ -29,7 +29,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 import { formatCoinMinor } from '../../utils/minorUnits.js'
 
 /** The wallet banner of the reward catalog (CS-PLAN-070 WP8 §3.4). */

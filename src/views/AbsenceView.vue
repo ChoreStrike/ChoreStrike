@@ -104,8 +104,6 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
 import AbsenceOwnerPanel from '../components/Absence/AbsenceOwnerPanel.vue'
 import AbsenceRangeForm from '../components/Absence/AbsenceRangeForm.vue'
@@ -117,7 +115,9 @@ import { useHouseStore } from '../store/house.js'
 import { usePausesStore } from '../store/pauses.js'
 import { useUserStore } from '../store/user.js'
 import { formatDayKey, todayKeyInZone } from '../utils/dateKeys.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
+import { showError, showSuccess } from '../utils/toast.js'
 
 /**
  * Absence (ADR-020, FEAT-UX-065): a period, nothing more. Everyone

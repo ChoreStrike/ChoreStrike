@@ -84,12 +84,12 @@
 </template>
 
 <script>
-import { showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import Icon from '../Common/Icon.vue'
 import { useHouseStore } from '../../store/house.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { categoryName, isBuiltInCategory, OTHER_CATEGORY } from '../../utils/taskCategories.js'
+import { showSuccess } from '../../utils/toast.js'
 
 const NAME_MAX = 40
 const MAX_CATEGORIES = 20

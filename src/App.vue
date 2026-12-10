@@ -110,7 +110,6 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import {
 	NcAppContent,
 	NcAppNavigation,
@@ -129,6 +128,7 @@ import { resetIdentityStores } from './composables/useStoreReset.js'
 import { useHouseStore } from './store/house.js'
 import { usePreferencesStore } from './store/preferences.js'
 import { useUserStore } from './store/user.js'
+import { t } from './utils/l10n.js'
 
 export default {
 	name: 'App',

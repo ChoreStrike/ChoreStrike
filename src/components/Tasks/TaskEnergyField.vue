@@ -37,10 +37,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import { ENERGY_LISTED_MAX, ENERGY_LONGER, ENERGY_MAX } from '../../constants/scheduling.js'
 import { DEFAULT_ENERGY_BUDGET } from '../../utils/energyBudgets.js'
+import { t } from '../../utils/l10n.js'
 import { longerTaskLabel } from '../../utils/taskDisplay.js'
 import { Icon } from '../Common/index.js'
 

@@ -58,11 +58,11 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
 import { useRoomsStore } from '../../store/rooms.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 
 /**

@@ -61,9 +61,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Modal from '../Common/Modal.vue'
 import HelpGlossary from './HelpGlossary.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The help entry point (CS-PLAN-070 WP6 §3.7 + WP8 §3.6, FEAT-UX-023

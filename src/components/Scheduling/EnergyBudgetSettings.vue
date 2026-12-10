@@ -71,15 +71,15 @@
 </template>
 
 <script setup>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref, watch } from 'vue'
 import BudgetAnalysis from './BudgetAnalysis.vue'
 import WeekBudgetGrid from './WeekBudgetGrid.vue'
 import { ENERGY_MAX, ENERGY_MIN, weekDays } from '../../constants/scheduling.js'
 import { useSchedulingStore } from '../../store/scheduling.js'
 import { createDefaultEnergyBudget } from '../../utils/energyBudgets.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 const schedulingStore = useSchedulingStore()
 

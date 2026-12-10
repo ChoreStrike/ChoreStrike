@@ -52,7 +52,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 
 /**
  * One period, from and until (ADR-020): the form of an absence. The

@@ -3,29 +3,12 @@
  * @license MIT
  */
 
-import { showError } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from './l10n.js'
+import { showError } from './toast.js'
 
 // Stable machine codes only (`ControllerErrorFormatter` codes, client codes
 // such as STALE_TARGET) — never a free-text message.
 const CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,63}$/
-
-/**
- * Escape text for `showError`, which decodes its input once (innerHTML →
- * innerText) on an element of the live document: escaped, a server's
- * reason shows as the plain text it is, and no markup in it is ever
- * parsed — an `<img onerror>` would run during that decode.
- * @param {string} text Plain text.
- * @return {string} The text with its markup characters escaped.
- */
-function escapeForToast(text) {
-	return String(text)
-		.replace(/&/g, '&amp;')
-		.replace(/</g, '&lt;')
-		.replace(/>/g, '&gt;')
-		.replace(/"/g, '&quot;')
-		.replace(/'/g, '&#39;')
-}
 
 /**
  * Short diagnostic reference for a failed request (CS-PLAN-084 WP-F): the
@@ -52,17 +35,14 @@ export function errorReference(error) {
  * Show a translated failure toast with the error reference appended, e.g.
  * "Could not complete the task (CONFLICT)", so a reported failure can be
  * matched to the server log.
- * @param {string} message Output of `t()` — already HTML-escaped; never raw
- *   or server-provided text.
+ * @param {string} message Output of `t()`: plain text, which the toast
+ *   escapes once (`utils/toast.js`).
  * @param {unknown} error The caught error.
  */
 export function showErrorWithReference(message, error) {
 	const reference = errorReference(error)
-	// `showError` decodes its text once (innerHTML → innerText), so it needs
-	// escaped input: `message` is escaped by the caller's `t()` and the
-	// reference is limited to [A-Z0-9_ ]; escaping again would show `&amp;`.
 	showError(reference
-		? t('chorestrike', '{message} ({reference})', { message, reference }, undefined, { escape: false })
+		? t('chorestrike', '{message} ({reference})', { message, reference })
 		: message)
 }
 
@@ -106,7 +86,7 @@ export function showRefusal(error, fallback, reasons = {}) {
 		return
 	}
 	if (['VALIDATION_ERROR', 'FORBIDDEN', 'CONFLICT', 'RESOURCE_NOT_FOUND', 'SCOPE_REQUIRED'].includes(code) && error?.message) {
-		showError(escapeForToast(error.message))
+		showError(error.message)
 		return
 	}
 	showErrorWithReference(fallback, error)

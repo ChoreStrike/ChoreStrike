@@ -36,7 +36,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Module-level stack of open modal instances. Only the top-most instance

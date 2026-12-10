@@ -72,6 +72,7 @@
 </template>
 
 <script>
+import Modal from './Modal.vue'
 // CS-PLAN-070 WP3 (§3.6, C2a): the participation dialog records the ACTUAL
 // work split at completion. Without it, the server credits the default
 // split (equal shares of the assignees); a deviation from it sent from here
@@ -80,8 +81,7 @@
 // server enforces the 1-100 unique-membership and sum-100 invariants.
 // CS-PLAN-091 WP-B2 (ADR-021 decision 10): anyone records for anyone, so
 // the candidates are the household and the recorder need not take part.
-import { translate as t } from '@nextcloud/l10n'
-import Modal from './Modal.vue'
+import { t } from '../../utils/l10n.js'
 
 export default {
 	name: 'ParticipationDialog',

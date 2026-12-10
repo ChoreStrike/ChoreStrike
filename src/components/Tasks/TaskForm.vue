@@ -102,8 +102,6 @@
 </template>
 
 <script>
-import { showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import ConfirmDialog from '../Common/ConfirmDialog.vue'
 import ErrorState from '../Common/ErrorState.vue'
 import Modal from '../Common/Modal.vue'
@@ -124,6 +122,8 @@ import { useTaskFormStore } from '../../store/taskForm.js'
 import { useUserStore } from '../../store/user.js'
 import { addDaysToKey, todayKeyInZone } from '../../utils/dateKeys.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
+import { showSuccess } from '../../utils/toast.js'
 
 /**
  * The one form for a new and an existing task (CS-PLAN-091 WP-B6,

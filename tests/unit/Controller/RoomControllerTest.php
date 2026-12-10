@@ -54,7 +54,7 @@ class RoomControllerTest extends TestCase {
 		// cleanliness (ADR-024 decision 5); a new room has no value yet.
 		$roomCleanliness = $this->createMock(RoomCleanliness::class);
 		$roomCleanliness->method('payloadOf')->willReturnCallback(
-			static fn (\OCA\ChoreStrike\Db\House $house, Room $room): array => RoomCleanliness::payload($room, [])
+			static fn (\OCA\ChoreStrike\Db\House $house, Room $room): array => RoomCleanliness::payload($room, ['values' => [], 'pastDue' => [], 'lastDone' => []])
 		);
 
 		$this->controller = new RoomController(

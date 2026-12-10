@@ -269,7 +269,7 @@ class CompletionServiceTest extends TestCase {
 		// The room of an answer carries its derived cleanliness (ADR-024 decision 5).
 		$roomCleanliness = $this->createMock(RoomCleanliness::class);
 		$roomCleanliness->method('payloadOf')->willReturnCallback(
-			static fn (House $house, Room $room): array => RoomCleanliness::payload($room, [(int)$room->getId() => 87.4])
+			static fn (House $house, Room $room): array => RoomCleanliness::payload($room, ['values' => [(int)$room->getId() => 87.4], 'pastDue' => [], 'lastDone' => []])
 		);
 		$this->readModel = new CompletionReadModel(
 			$access, $this->completedTaskMapper, $this->workShareMapper, $this->completionRevisionMapper, $this->houseUserMapper,

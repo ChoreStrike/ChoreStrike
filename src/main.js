@@ -6,7 +6,6 @@
 import './public-path.js'
 
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
@@ -15,6 +14,7 @@ import { useToasts } from './composables/useToasts.js'
 import { initI18n } from './i18n.js'
 import router from './router.js'
 import { piniaUserAutoInitPlugin } from './store/userAutoInit.js'
+import { t } from './utils/l10n.js'
 import { logger } from './utils/logger.js'
 import { unlockAudio } from './utils/sound.js'
 

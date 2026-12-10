@@ -384,6 +384,33 @@ class RouteMatrixTest extends TestCase {
 	}
 
 	/**
+	 * BUG-API-002: the routes that name a member in their path take every
+	 * character Nextcloud allows in a user ID — letters, digits, the space
+	 * and `_.@-'` — and nothing that would leave the path segment. No
+	 * user ID starts or ends with a space, and MariaDB would compare such a
+	 * value as equal to the stored ID (review of CS-PLAN-092 WP-E).
+	 */
+	public function testMemberRoutesTakeEveryNextcloudUserId(): void {
+		$memberRoutes = array_values(array_filter(
+			$this->routes['routes'],
+			static fn (array $route): bool => str_contains($route['url'], '{userId}')
+		));
+		$this->assertSame(
+			['arcadeSettings#resetMember', 'coinMultiplier#setFactor', 'scheduling#updateMemberAvailability'],
+			array_column($memberRoutes, 'name')
+		);
+		foreach ($memberRoutes as $route) {
+			$pattern = '{^(?:' . $route['requirements']['userId'] . ')$}D';
+			foreach (["o'neil x", 'first.last@example-host_1', 'A9', 'a', 'a  b'] as $userId) {
+				$this->assertSame(1, preg_match($pattern, $userId), $route['name'] . ' takes "' . $userId . '"');
+			}
+			foreach (['a/b', 'a?b', 'a#b', 'a%b', "a\nb", '', ' a', 'a ', ' '] as $refused) {
+				$this->assertSame(0, preg_match($pattern, $refused), $route['name'] . ' refuses ' . json_encode($refused));
+			}
+		}
+	}
+
+	/**
 	 * C5h and CS-PLAN-090 WP-K (D-090-61): the personal preferences stay
 	 * self-only — every preference route is under `/preferences/me`, none
 	 * names another person, and the colour scheme is the one addition.

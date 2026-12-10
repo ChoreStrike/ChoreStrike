@@ -30,7 +30,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Controlled chip multi-select for assignee user IDs (CS-PLAN-067 §3.4).

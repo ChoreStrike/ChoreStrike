@@ -24,7 +24,7 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The essential help slice (CS-PLAN-070 WP6 §3.7, FEAT-UX-023): a plain

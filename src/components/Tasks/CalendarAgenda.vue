@@ -75,9 +75,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from '../Common/Icon.vue'
 import { formatLongDayKey, formatShortDayKey } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 import { memberNames } from '../../utils/taskDisplay.js'
 import { windowRangeLabel } from '../../utils/windowLabels.js'
 

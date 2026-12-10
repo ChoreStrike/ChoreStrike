@@ -14,6 +14,7 @@ use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\TransactionExecutor;
 use OCA\ChoreStrike\Exception\ConflictException;
 use OCP\IL10N;
+use OCP\Security\ICrypto;
 
 /**
  * Command receipt foundation (CS-PLAN-071 WP0; parent CS-PLAN-070 §3.2/§3.5).
@@ -37,6 +38,13 @@ use OCP\IL10N;
  * recursive); callers pass only the whitelisted command fields — no tokens,
  * no raw request bodies are ever stored. `$resultRefs` (the stored result
  * identity) must be a small, JSON-serializable id/version map.
+ *
+ * The hash is keyed with the instance secret (BUG-SEC-004): a payload may
+ * name a member by the Nextcloud user ID, and an unkeyed hash would let
+ * someone with the database alone tie a receipt to a guessed ID, also
+ * after that account was erased. Receipts from before 0.8.0-alpha.6 carry
+ * the unkeyed SHA-256; they keep replaying until an account of their house
+ * is erased ({@see CommandReceiptMapper::forgetUnkeyedHashes()}).
  *
  * No production endpoint adopts `commandId` in WP0 (decision D6): T0
  * exercises the service directly; first consumers are WP2 (scheduling
@@ -106,6 +114,7 @@ class CommandService {
 	private CommandReceiptMapper $receiptMapper;
 	private AppLogger $appLogger;
 	private IL10N $l10n;
+	private ICrypto $crypto;
 
 	public function __construct(
 		TransactionExecutor $transactions,
@@ -113,12 +122,14 @@ class CommandService {
 		CommandReceiptMapper $receiptMapper,
 		AppLogger $appLogger,
 		IL10N $l10n,
+		ICrypto $crypto,
 	) {
 		$this->transactions = $transactions;
 		$this->houseMapper = $houseMapper;
 		$this->receiptMapper = $receiptMapper;
 		$this->appLogger = $appLogger;
 		$this->l10n = $l10n;
+		$this->crypto = $crypto;
 	}
 
 	/**
@@ -173,9 +184,10 @@ class CommandService {
 		// one UUID reused across two different commands (even with an
 		// identical payload shape) must conflict, never replay the other
 		// command's result.
-		$payloadHash = $this->hashPayload(['action' => $action, 'payload' => $payload]);
+		$identity = ['action' => $action, 'payload' => $payload];
+		$payloadHash = $this->hashPayload($identity);
 
-		$outcome = $this->transactions->run(function () use ($houseId, $actorHouseUserId, $commandUuid, $action, $payloadHash, $fn, $authorizeUnderLock): array {
+		$outcome = $this->transactions->run(function () use ($houseId, $actorHouseUserId, $commandUuid, $action, $payloadHash, $identity, $fn, $authorizeUnderLock): array {
 			// FIRST lock of the documented order: the house row serializes
 			// every same-house command (receipt lookup + unique-key insert).
 			$this->houseMapper->findForUpdate($houseId);
@@ -190,7 +202,8 @@ class CommandService {
 
 			$existing = $this->receiptMapper->findByHouseActorUuid($houseId, $actorHouseUserId, $commandUuid);
 			if ($existing !== null) {
-				if (!hash_equals($existing->getPayloadHash(), $payloadHash)) {
+				// A receipt from before 0.8.0-alpha.6 carries the unkeyed hash.
+				if (!hash_equals($existing->getPayloadHash(), $payloadHash) && !hash_equals($existing->getPayloadHash(), $this->unkeyedHash($identity))) {
 					// The refusal reaches the member's toast (final review of CS-PLAN-091).
 					throw new ConflictException($this->l10n->t('This action was already carried out with other details. Reload and try again.'));
 				}
@@ -261,22 +274,42 @@ class CommandService {
 	}
 
 	/**
-	 * Canonical payload hash: recursive key sort + compact JSON + SHA-256.
-	 * Stable across PHP versions and request orderings.
+	 * The payload hash a receipt stores: an HMAC of the canonical payload
+	 * under the instance secret, 256 bits, behind the marker that tells it
+	 * from an unkeyed hash. Stable across PHP versions and request orderings.
 	 *
 	 * @param array<string, mixed> $payload
 	 */
 	public function hashPayload(array $payload): string {
-		$canonical = $payload;
-		self::canonicalize($canonical);
-		$encoded = json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		$mac = $this->crypto->calculateHMAC('chorestrike.command:' . self::canonicalJson($payload));
+		return CommandReceipt::KEYED_HASH_PREFIX . base64_encode(substr($mac, 0, 32));
+	}
+
+	/**
+	 * The hash of receipts from before 0.8.0-alpha.6: the SHA-256 of the
+	 * canonical payload. Only compared, never stored any more.
+	 *
+	 * @param array<string, mixed> $payload
+	 */
+	private function unkeyedHash(array $payload): string {
+		return hash('sha256', self::canonicalJson($payload));
+	}
+
+	/**
+	 * Canonical payload: recursive key sort + compact JSON.
+	 *
+	 * @param array<string, mixed> $payload
+	 */
+	private static function canonicalJson(array $payload): string {
+		self::canonicalize($payload);
+		$encoded = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 		if ($encoded === false) {
-			// An unencodable payload must never collapse onto the shared
-			// sha256('') hash — two different malformed payloads would
+			// An unencodable payload must never collapse onto the hash of
+			// the empty string — two different malformed payloads would
 			// otherwise replay each other's result.
 			throw new \InvalidArgumentException('Command payload is not JSON-serializable');
 		}
-		return hash('sha256', $encoded);
+		return $encoded;
 	}
 
 	/**

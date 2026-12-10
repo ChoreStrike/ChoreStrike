@@ -82,12 +82,12 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref } from 'vue'
 import Modal from '../Common/Modal.vue'
 import GameLeaderboard from './GameLeaderboard.vue'
 import GameShell from './GameShell.vue'
 import { useMinigameStore } from '../../store/minigame.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { findGame, GAME_IDS } from './gameRegistry.js'
 

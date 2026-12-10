@@ -99,7 +99,6 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { useRoute, useRouter } from 'vue-router'
 import ErrorState from '../components/Common/ErrorState.vue'
 import Icon from '../components/Common/Icon.vue'
@@ -117,6 +116,7 @@ import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useTasksStore } from '../store/tasks.js'
 import { useUserStore } from '../store/user.js'
 import { showErrorWithReference } from '../utils/errorToast.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 import { categoryOptions } from '../utils/taskCategories.js'
 import { groupingOptions } from '../utils/taskDisplay.js'

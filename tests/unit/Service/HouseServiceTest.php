@@ -403,8 +403,8 @@ class HouseServiceTest extends TestCase {
 		$this->roomCleanliness
 			->expects($this->once())
 			->method('readingsOf')
-			->with($house)
-			->willReturn(['values' => [1 => 70.0, 2 => 40.4], 'pastDue' => [1, 2]]);
+			->with($house, null, null, false)
+			->willReturn(['values' => [1 => 70.0, 2 => 40.4], 'pastDue' => [1, 2], 'lastDone' => []]);
 
 		$this->assertSame(
 			['totalRooms' => 3, 'cleanRooms' => 1, 'dirtyRooms' => 1, 'roomsNeedingCleaning' => 2, 'houseHealth' => 55],
@@ -425,7 +425,7 @@ class HouseServiceTest extends TestCase {
 		$room = new Room();
 		$room->setId(1);
 		$this->roomMapper->method('findByHouseId')->willReturn([$room]);
-		$this->roomCleanliness->method('readingsOf')->willReturn(['values' => [], 'pastDue' => []]);
+		$this->roomCleanliness->method('readingsOf')->willReturn(['values' => [], 'pastDue' => [], 'lastDone' => []]);
 
 		$this->assertSame(
 			['totalRooms' => 1, 'cleanRooms' => 0, 'dirtyRooms' => 0, 'roomsNeedingCleaning' => 0, 'houseHealth' => null],

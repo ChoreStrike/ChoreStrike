@@ -93,7 +93,6 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import HoldButton from '../Common/HoldButton.vue'
@@ -108,6 +107,7 @@ import { useRoomsStore } from '../../store/rooms.js'
 import { useRoomTasksStore } from '../../store/roomTasks.js'
 import { useUserStore } from '../../store/user.js'
 import { daysBetweenKeys, formatDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 import { assignmentLabel, cycleOf, daysLabel, dueClass, dueText, locationLabel, recurrenceLabel, taskEnergy } from '../../utils/taskDisplay.js'
 import { dueDayLabel, dueDayState } from '../../utils/windowLabels.js'
 

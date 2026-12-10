@@ -102,8 +102,8 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { addDaysToKey, dateKeyInZone, formatDayKey, formatLongDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 import { formatCoinMinor } from '../../utils/minorUnits.js'
 import { entryPeople } from '../../utils/taskDisplay.js'
 

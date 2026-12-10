@@ -250,8 +250,6 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { mapStores } from 'pinia'
 import ConfirmDialog from '../Common/ConfirmDialog.vue'
 import EmptyState from '../Common/EmptyState.vue'
@@ -260,8 +258,10 @@ import Modal from '../Common/Modal.vue'
 import { useGameStore } from '../../store/game.js'
 import { REASON_CODES, useRewardsStore } from '../../store/rewards.js'
 import { useUserStore } from '../../store/user.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { formatCoinMinor } from '../../utils/minorUnits.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 /**
  * One authorized reward request (CS-PLAN-070 WP8 §3.4): frozen terms,

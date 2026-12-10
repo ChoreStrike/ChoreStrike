@@ -209,6 +209,12 @@ Vue templates automatically escape interpolated values:
 
 **❌ Never use `v-html`** with user-provided content. No `v-html` directives exist in the codebase.
 
+Translated strings are plain text as well: `t()` of `src/utils/l10n.js` does not escape its
+placeholders, because Vue does when it renders the text (BUG-I18N-002). A string with a
+member's or a task's name must therefore never reach `v-html` or `innerHTML`. Toasts decode
+their text once as HTML; `src/utils/toast.js` escapes it once for them
+(see [i18n.md](i18n.md#frontend)).
+
 ---
 
 ## CSRF Protection

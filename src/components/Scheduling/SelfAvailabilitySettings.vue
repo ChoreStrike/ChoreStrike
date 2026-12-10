@@ -66,12 +66,12 @@
 </template>
 
 <script setup>
-import { showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { weekDays } from '../../constants/scheduling.js'
 import { useSchedulingStore } from '../../store/scheduling.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showSuccess } from '../../utils/toast.js'
 
 const schedulingStore = useSchedulingStore()
 

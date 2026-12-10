@@ -106,6 +106,50 @@ class CycleMapper extends QBMapper {
 	}
 
 	/**
+	 * Day-keyed cycles of the given room tasks that an undo reopened, that
+	 * no closed row covers and whose frozen window has ended. A cycle that
+	 * was done and undone more than once has the window its latest
+	 * completion froze (highest id). Among them
+	 * are the cycles an undo left behind later valid work, which no walk
+	 * of the rule reaches again (BUG-UX-018). The read starts at the
+	 * completions, but its answer is about cycles — those without a closed
+	 * row —, so it lives with the mapper of that table.
+	 *
+	 * @param int[] $roomTaskIds
+	 * @return array<int, array<string, array{startOn: string, endOn: string}>> Room task id to cycle key to frozen window
+	 */
+	public function findReopenedUnclosed(array $roomTaskIds, string $todayKey): array {
+		$found = [];
+		foreach (array_chunk(array_values(array_map('intval', $roomTaskIds)), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('ct.room_task_id', 'ct.cycle_key', 'ct.window_start_on', 'ct.window_end_on')
+				->from('chorestrike_completed_tasks', 'ct')
+				->leftJoin('ct', $this->getTableName(), 'c', $qb->expr()->andX(
+					$qb->expr()->eq('c.room_task_id', 'ct.room_task_id'),
+					$qb->expr()->eq('c.cycle_key', 'ct.cycle_key')
+				))
+				->where($qb->expr()->in('ct.room_task_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->isNotNull('ct.undone_at'))
+				->andWhere($qb->expr()->like('ct.cycle_key', $qb->createNamedParameter('d%')))
+				->andWhere($qb->expr()->isNotNull('ct.window_end_on'))
+				->andWhere($qb->expr()->isNull('c.id'))
+				->orderBy('ct.id', 'ASC');
+			$result = $qb->executeQuery();
+			foreach ($result->fetchAll() as $row) {
+				$found[(int)$row['room_task_id']][(string)$row['cycle_key']] = [
+					'startOn' => substr((string)$row['window_start_on'], 0, 10),
+					'endOn' => substr((string)$row['window_end_on'], 0, 10),
+				];
+			}
+			$result->closeCursor();
+		}
+		foreach ($found as $roomTaskId => $cycles) {
+			$found[$roomTaskId] = array_filter($cycles, static fn (array $window): bool => $window['endOn'] < $todayKey);
+		}
+		return array_filter($found);
+	}
+
+	/**
 	 * Delete the missed row of one cycle: an undo made that cycle current
 	 * again, so it is open work, not a miss (final review of CS-PLAN-091).
 	 */
@@ -169,25 +213,16 @@ class CycleMapper extends QBMapper {
 	 * erased work share it no longer names the person.
 	 */
 	public function forgetWallet(int $houseId, int $walletId): void {
-		$afterId = 0;
-		do {
-			$qb = $this->db->getQueryBuilder();
-			$qb->select('*')
-				->from($this->getTableName())
-				->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-				->andWhere($qb->expr()->gt('id', $qb->createNamedParameter($afterId, IQueryBuilder::PARAM_INT)))
-				->orderBy('id', 'ASC')
-				->setMaxResults(500);
-			$page = $this->findEntities($qb);
-			foreach ($page as $cycle) {
-				$afterId = (int)$cycle->getId();
-				$kept = array_values(array_diff($cycle->responsibleWalletIds(), [$walletId]));
-				if (count($kept) !== count($cycle->responsibleWalletIds())) {
-					$cycle->setResponsible($kept);
-					$this->update($cycle);
-				}
-			}
-		} while (count($page) === 500);
+		$inHouse = static function (IQueryBuilder $qb) use ($houseId): void {
+			$qb->andWhere($qb->expr()->eq(JsonColumnRewriter::ALIAS . '.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
+		};
+		$withoutWallet = static function (array $responsible) use ($walletId): ?array {
+			$walletIds = array_values(array_map('intval', $responsible));
+			$kept = array_values(array_diff($walletIds, [$walletId]));
+			return count($kept) === count($walletIds) ? null : $kept;
+		};
+		// The digits also match longer wallet ids; the rewrite sorts those out.
+		JsonColumnRewriter::rewrite($this->db, $this->getTableName(), 'responsible', (string)$walletId, $inHouse, $withoutWallet);
 	}
 
 	/**

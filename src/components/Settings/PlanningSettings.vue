@@ -19,12 +19,12 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
 import ErrorState from '../Common/ErrorState.vue'
 import EnergyBudgetSettings from '../Scheduling/EnergyBudgetSettings.vue'
 import SelfAvailabilitySettings from '../Scheduling/SelfAvailabilitySettings.vue'
 import { useSchedulingStore } from '../../store/scheduling.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Own days and own energy (personal settings, CS-PLAN-090 WP-D): the

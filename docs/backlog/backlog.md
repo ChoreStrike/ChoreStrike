@@ -84,7 +84,7 @@ repeated, not only dropped.
 ---
 
 ### [P3] BUG-API-002 — Member routes refuse Nextcloud user IDs with a space or an apostrophe
-**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: backend, frontend · **Journey stage**: household setup
+**Status**: In Progress (CS-PLAN-092 WP-E: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend, frontend · **Journey stage**: household setup
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-090 (final Full review, 2026-11-15; rescoped by the operator the same day)
 
@@ -96,13 +96,15 @@ planning of such a member nor reset their arcade progress; the router answers 40
 check. Authorization is not affected, because the services resolve the member in the
 caller's house.
 
-- [ ] Both routes accept the character set Nextcloud allows for user IDs, and the client encodes the ID.
-- [ ] Route and integration tests with an ID that holds a space and an apostrophe.
+- [x] Both routes accept the character set Nextcloud allows for user IDs, and the client encodes the ID.
+      (Three: the coin factor of CS-PLAN-091 had copied the pattern, D-092-33. A space at either
+      end stays refused.)
+- [x] Route and integration tests with an ID that holds a space and an apostrophe.
 
 ---
 
 ### [P3] BUG-I18N-002 — Names in translated strings show HTML entities
-**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: frontend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-E: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: M · **Layer**: frontend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-090 (final Full review, 2026-11-15)
 
@@ -114,8 +116,9 @@ and is older than CS-PLAN-090; `errorToast.js` already passes `escape: false` fo
 case. Vue's own escaping keeps the text safe, so the fix is a rule for text bindings, not a
 security change.
 
-- [ ] Strings rendered as Vue text pass their placeholders unescaped through one shared rule.
-- [ ] Jest cases with `&`, `'` and `<` in a name; no `v-html` is introduced.
+- [x] Strings rendered as Vue text pass their placeholders unescaped through one shared rule.
+      (`src/utils/l10n.js`; toasts escape once in `src/utils/toast.js`, D-092-34.)
+- [x] Jest cases with `&`, `'` and `<` in a name; no `v-html` is introduced.
 
 ---
 
@@ -181,7 +184,7 @@ CS-PLAN-092 WP-B removed `RoomMapper::resetByHouseId`, `RoomEventMapper::findByR
 ---
 
 ### [P3] BUG-UX-018 — Two rare corrections of a fixed rhythm lose a cycle or its postponement
-**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend · **Journey stage**: completion
+**Status**: In Progress (CS-PLAN-092 WP-E: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: M · **Layer**: backend · **Journey stage**: completion
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-175
 
@@ -200,10 +203,12 @@ Both need two corrections in a row on one fixed task. The final review fixed the
 case where a second undo made a cycle current again that an earlier undo had recorded as
 missed (D-091-174).
 
-- [ ] A cycle that an undo leaves behind a later valid one is recorded as missed once its
+- [x] A cycle that an undo leaves behind a later valid one is recorded as missed once its
   window ends, or becomes current again; tested on PostgreSQL, MySQL and SQLite.
-- [ ] A reopened cycle takes its postponement and its count from the undone completion's
+  (Missed, by the timeline job; D-092-38, D-092-40.)
+- [x] A reopened cycle takes its postponement and its count from the undone completion's
   frozen window, or D-091-62 is narrowed to the case it holds for; tested.
+  (Taken back, also after its unmoved window ended; D-092-39.)
 
 ---
 
@@ -227,7 +232,7 @@ fix: it would force work onto today that the first read placed on a later day.
 ---
 
 ### [P3] BUG-SEC-004 — Command receipts keep a hash derived from an erased member's user ID
-**Status**: In Progress (CS-PLAN-092 WP-E, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: M · **Layer**: backend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-E: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; the data step of the update follows in WP-S, RF-092-02; ships with `0.8.0-alpha.6`) · **Effort**: M · **Layer**: backend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); public as a sanitized entry by the operator's decision, D-091-176
 
@@ -238,14 +243,18 @@ is not keyed. Erasure removes the receipt's actor but keeps the hash, so someone
 database access who guesses the user ID can still tie the receipt to the erased person.
 Data minimisation, not a remote exposure.
 
-- [ ] Receipt payload identities name members by their internal ids, or the hash is keyed
+- [x] Receipt payload identities name members by their internal ids, or the hash is keyed
   with an instance secret; receipts that already exist keep replaying.
-- [ ] An erasure test shows that no receipt of the house is derived from the erased user ID.
+  (Keyed, D-092-36. Operator, 2026-12-10: the replay of receipts from before the release ends
+  with the update, see the next point but one.)
+- [x] An erasure test shows that no receipt of the house is derived from the erased user ID.
+- [ ] The update forgets the unkeyed hash of every older receipt, also for accounts erased
+  before `0.8.0-alpha.6` (operator, 2026-12-10; WP-S, RF-092-02 of CS-PLAN-092).
 
 ---
 
 ### [P3] BUG-SEC-005 — A room's *last cleaned* day reflects tasks a member may not see
-**Status**: In Progress (CS-PLAN-092 WP-E, not started; operator decision 2026-12-10, D-092-31) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: review and correction
+**Status**: In Progress (CS-PLAN-092 WP-E, D-092-31 and D-092-35: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: review and correction
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-092 WP-B (interim Full review, 2026-12-10); public as a sanitized entry by the operator's decision, D-092-31
 
@@ -255,9 +264,9 @@ private or an owner-only task in that room, though not the task itself (ADR-010 
 derived cleanliness beside it leaves such tasks out (ADR-024 decision 2). Older than
 CS-PLAN-092; visibility inside one household, no exposure outside it.
 
-- [ ] *Last cleaned* follows only the tasks the whole household may see, and no room payload
+- [x] *Last cleaned* follows only the tasks the whole household may see, and no room payload
   carries a day that other work moved.
-- [ ] A test shows that a private and an owner-only completion do not move the *last cleaned*
+- [x] A test shows that a private and an owner-only completion do not move the *last cleaned*
   day a member reads.
 
 ---
@@ -288,7 +297,7 @@ The release stays within its request budgets, but some reads repeat:
 ---
 
 ### [P3] CR-SVC-69 — Erasure rewrites the frozen coin factors row by row under the house lock
-**Status**: In Progress (CS-PLAN-092 WP-E with BUG-SEC-004 in the same erasure transaction, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) · **Effort**: S · **Layer**: backend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-E: implemented and reviewed 2026-12-10, interim Full review `PASS-WITH-FIXES`; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-E · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-176
 
@@ -299,9 +308,10 @@ one update per completion; `CycleMapper::forgetWallet()` reads every closed cycl
 way. Both run in the synchronous erasure transaction under the house lock, which holds
 the household's writes meanwhile, and the work grows by thousands of rows a year.
 
-- [ ] Rows with the same resulting map are updated together, and candidates are filtered
+- [x] Rows with the same resulting map are updated together, and candidates are filtered
   before they are read; the same for the cycles' responsible members.
-- [ ] An erasure test with a long history pins the statement count.
+  (`Db/JsonColumnRewriter`, D-092-37.)
+- [x] An erasure test with a long history pins the statement count.
 
 ---
 
@@ -324,7 +334,7 @@ CS-PLAN-092.
 
 ### [P3] CR-SVC-70 — Three methods above the method-size guideline
 **Status**: Backlog · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
-**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Owning**: — · **Depends on**: — · **Blocks**: — · **Folded-in**: `CommandService::runCommand()`, about 115 lines and older than CS-PLAN-092 (interim Full review of CS-PLAN-092 WP-E, 2026-12-10)
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-176
 
 `RoomTaskEditService::aggregate()` (about 40 lines), `CompletionDateCommand::changeDate()`
@@ -335,6 +345,7 @@ inventory names files only.
 - [ ] The window-change selection leaves `aggregate()`, the guard and the answer leave
   `changeDate()`, the success reconciliation and the events leave `_submitCompletion()`;
   behaviour and budgets unchanged.
+- [ ] The replay branch and the receipt write leave `runCommand()`; behaviour unchanged.
 
 ---
 

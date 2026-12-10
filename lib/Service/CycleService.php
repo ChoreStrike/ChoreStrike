@@ -165,10 +165,13 @@ class CycleService {
 	 * history and stays as it is — readers count valid completions only.
 	 * A task that ended with this completion becomes active again. A fixed
 	 * cycle that does not become current again (a later one is done) and
-	 * whose window has ended counts as missed (D-091-02); one that becomes
-	 * current again — the later entry was undone too — is open work, so a
-	 * miss an earlier undo recorded for it goes (final review of
-	 * CS-PLAN-091).
+	 * whose window has ended counts as missed (D-091-02); while its window
+	 * is still open the timeline job records it once it ends
+	 * ({@see CycleMisses::recordReopenedUnderLock()}). One that becomes current again —
+	 * the later entry was undone too — is open work, so a miss an earlier
+	 * undo recorded for it goes (final review of CS-PLAN-091), and it takes
+	 * back the postponement its completion froze
+	 * ({@see CycleProjection::restorePostponementUnderLock()}).
 	 */
 	public function reopenUnderLock(int $houseId, RoomTask $roomTask, Task $task, CompletedTask $completion, \DateTimeZone $timeZone, \DateTime $now): void {
 		$roomTaskId = (int)$roomTask->getId();
@@ -183,24 +186,15 @@ class CycleService {
 		if (!$roomTask->getIsActive() && $roomTask->getDeletedAt() === null) {
 			$roomTask->setIsActive(true);
 		}
-		$current = $this->projection->changedUnderLock($roomTask, $task, $timeZone, $now);
+		// One completion read serves both derivations.
+		$histories = CycleProjection::hasCycles($roomTask, $task) ? $this->windows->historiesFor([$roomTaskId]) : [];
+		$this->projection->restorePostponementUnderLock($roomTask, $task, $histories[$roomTaskId] ?? null, $timeZone, $now);
+		$current = $this->projection->changedUnderLock($roomTask, $task, $timeZone, $now, $histories);
 		if ($current !== null && CycleMisses::canMiss($task)) {
 			$this->cycleMapper->deleteMissed($roomTaskId, $current->key);
 		}
-
-		$day = $closed === null ? null : CurrentCycle::dayOfKey($closed->getCycleKey());
-		if ($day === null || $current?->key === $closed->getCycleKey()) {
-			return;
-		}
-		$reopened = new CurrentCycle(
-			$closed->getCycleKey(),
-			$day,
-			$closed->getWindowStartOn()->format('Y-m-d'),
-			$closed->getWindowEndOn()->format('Y-m-d'),
-		);
-		$house = $this->houseMapper->find($houseId);
-		if ($reopened->isOverdue(WindowService::todayKey($now, $timeZone)) && $this->misses->countsAsMissed($house, $roomTask, $reopened, $timeZone)) {
-			$this->misses->insertMissed($houseId, $roomTask, $task, $reopened, $timeZone, $now);
+		if ($closed !== null) {
+			$this->misses->recordReopenedUnderLock($this->houseMapper->find($houseId), $roomTask, $task, $closed, $current, $timeZone, $now);
 		}
 	}
 

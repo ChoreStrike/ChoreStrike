@@ -16,10 +16,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import Icon from '../Common/Icon.vue'
 import { formatDayKey } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The running bonus days on Today (CS-PLAN-091 WP-B5, ADR-021 decision

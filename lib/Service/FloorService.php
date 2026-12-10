@@ -315,7 +315,7 @@ class FloorService {
 	 * task past its due day.
 	 *
 	 * @param Room[] $rooms The rooms of the floor
-	 * @param array{values: array<int, float>, pastDue: list<int>} $readings The one read of the house
+	 * @param array{values: array<int, float>, pastDue: list<int>, lastDone: array<int, string>} $readings The one read of the house
 	 * @return array{totalRooms: int, averageCleanliness: ?int, roomsNeedingCleaning: int}
 	 */
 	private function calculateFloorStats(array $rooms, array $readings): array {
@@ -352,7 +352,7 @@ class FloorService {
 			$rooms = $roomsByFloorId[$floor->getId()] ?? [];
 			$result[] = [
 				'floor' => $floor,
-				'rooms' => array_map(static fn (Room $room): array => RoomCleanliness::payload($room, $readings['values']), $rooms),
+				'rooms' => array_map(static fn (Room $room): array => RoomCleanliness::payload($room, $readings), $rooms),
 				'stats' => $this->calculateFloorStats($rooms, $readings)
 			];
 		}

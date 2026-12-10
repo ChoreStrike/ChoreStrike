@@ -190,7 +190,8 @@ class ArcadeAccessService {
 			if ($target === null) {
 				throw new ForbiddenException($this->l10n->t('User is not a member of this house'));
 			}
-			$this->startPoints->set($userId, $this->completedTaskMapper->maxId(), time());
+			// Under the ID as stored, whatever the caller's spelling: MariaDB compares a padded one as equal.
+			$this->startPoints->set($target->getNextcloudUserId(), $this->completedTaskMapper->maxId(), time());
 			return $target;
 		});
 

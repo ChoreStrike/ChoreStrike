@@ -16,12 +16,15 @@
 
 import type { Page } from '@playwright/test'
 
+import { randomUUID } from 'node:crypto'
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
 import { runOcc } from './fixtures/occ-runner.ts'
+import { openMemberPlanning } from './fixtures/planning.ts'
 import { openSettingsCategory } from './fixtures/settings.ts'
 
 const ADMIN_EMAIL = 'admin@chorestrike.test'
+const API = '/apps/chorestrike/api/v1'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -60,6 +63,58 @@ test.describe('Release: Members (owner)', () => {
 			await expect(page.getByTestId('member-row-admin')).toBeVisible()
 		} finally {
 			await context.close()
+		}
+	})
+
+	// BUG-API-002: Nextcloud allows a space and an apostrophe in a user ID.
+	// The three routes that carry a member in their path take such an ID:
+	// the owner's edit of the member's planning through the UI, the coin
+	// factor and the arcade reset through the API the settings call.
+	test('a member whose user ID holds a space and an apostrophe can be edited', async ({ browser, seededData }) => {
+		expect(seededData).not.toBeNull()
+
+		const suffix = randomUUID().slice(0, 8)
+		const uid = `cs92 o'neil ${suffix}`
+		const displayName = `O'Neil ${suffix}`
+		const email = `cs92-${suffix}@example.invalid`
+		runOcc(`user:add --password-from-env --display-name="${displayName}" "${uid}"`, { OC_PASS: 'Synthetic-CS92-test-only!' })
+		try {
+			runOcc(`user:setting "${uid}" settings email ${email}`)
+
+			const { context, page } = await createUserContext(browser, 'mom')
+			try {
+				const invited = await page.request.post(`${API}/users/invite`, { data: { email, role: 'child' } })
+				expect(invited.status(), await invited.text()).toBe(200)
+
+				await openMemberPlanning(page)
+				const card = page.locator('.member-card').filter({ hasText: displayName })
+				await card.getByTestId('edit-availability-button').click()
+				await expect(page.getByTestId('edit-availability-modal')).toBeVisible()
+				// The toggle input is visually hidden — click its label.
+				if (!(await page.getByTestId('limit-enabled-toggle').isChecked())) {
+					await page.locator('label').filter({ has: page.getByTestId('limit-enabled-toggle') }).click()
+				}
+				await page.getByTestId('limit-value-input').fill('3')
+
+				const put = page.waitForResponse((response) => response.request().method() === 'PUT'
+					&& response.url().includes('/api/v1/scheduling/members/'))
+				await page.getByTestId('save-availability-button').click()
+				const response = await put
+				expect(response.status(), await response.text()).toBe(200)
+				expect(decodeURIComponent(new URL(response.url()).pathname)).toMatch(new RegExp(`/api/v1/scheduling/members/${uid}$`))
+				await expect(page.getByTestId('edit-availability-modal')).toHaveCount(0)
+				await expect(card.getByTestId('member-task-limit')).toContainText('3')
+
+				const memberPath = `${API}/house/members/${encodeURIComponent(uid)}`
+				const factor = await page.request.put(`${memberPath}/coin-factor`, { data: { commandId: randomUUID(), factor: 2 } })
+				expect(factor.status(), await factor.text()).toBe(200)
+				const reset = await page.request.post(`${memberPath}/arcade-reset`)
+				expect(reset.status(), await reset.text()).toBe(200)
+			} finally {
+				await context.close()
+			}
+		} finally {
+			runOcc(`user:delete "${uid}"`)
 		}
 	})
 

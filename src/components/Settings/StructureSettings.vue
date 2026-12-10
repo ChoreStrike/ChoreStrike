@@ -224,8 +224,6 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { NcLoadingIcon } from '@nextcloud/vue'
 import ConfirmDialog from '../Common/ConfirmDialog.vue'
 import ErrorState from '../Common/ErrorState.vue'
@@ -236,7 +234,9 @@ import RoomRenameDialog from '../Common/RoomRenameDialog.vue'
 import SetupWizardEntry from '../Setup/SetupWizardEntry.vue'
 import { useRoomsStore } from '../../store/rooms.js'
 import { useRoomTasksStore } from '../../store/roomTasks.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 /**
  * Floors and rooms (household settings, owner only): the single surface

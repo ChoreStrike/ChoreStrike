@@ -20,10 +20,10 @@ description: Writing and reviewing ChoreStrike Vue 3 + Pinia frontend code
 
 ## Must-Haves for Any Change
 
-- User-visible text → `t()` from the Nextcloud l10n helper. No hardcoded EN/DE copy.
+- User-visible text → `t()` from `src/utils/l10n.js` (plain text, Vue escapes it); toasts → `src/utils/toast.js`. The direct imports from `@nextcloud/l10n` and `@nextcloud/dialogs` fail the lint. No hardcoded EN/DE copy.
 - Network access → Pinia stores (`src/store/*.js`) through the shared `src/services/api.js` client (owns `@nextcloud/axios` and response normalization). No axios calls in components.
 - Logging → `src/utils/logger.js`. **No `console.*`** in production code.
-- **No `v-html`** with user-provided content.
+- **No `v-html`** with user-provided content, and none with translated text.
 - Prefer `@nextcloud/vue` components over hand-rolled UI to stay consistent and accessible.
 - Feedback, dialogs, empty/error states, touch targets, and vocabulary follow [`design.md`](../../../guidelines/design.md) §5–§8 (`ConfirmDialog`, `Modal`, `EmptyState`/`ErrorState`, ≥44 px targets).
 - New E2E-touched elements need a role/label or `data-testid` ([`e2e-testid-conventions.md`](../../../guidelines/e2e-testid-conventions.md)).

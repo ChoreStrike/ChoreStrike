@@ -75,10 +75,11 @@ class Room extends Entity implements JsonSerializable {
 	}
 
 	/**
-	 * The room as a payload names it. Its cleanliness is derived on read
+	 * The room as a payload names it. Its cleanliness and the day it was
+	 * last cleaned are derived on read
 	 * ({@see \OCA\ChoreStrike\Service\RoomCleanliness::payload()}, ADR-024):
-	 * the stored cleanliness and monster count are caches of the room
-	 * journal that no payload carries.
+	 * the stored cleanliness, monster count and `last_cleaned` are caches
+	 * of the room journal that no payload carries.
 	 */
 	public function jsonSerialize(): array {
 		return [
@@ -87,7 +88,6 @@ class Room extends Entity implements JsonSerializable {
 			'name' => $this->name,
 			'icon' => $this->icon ?? 'Home',
 			'roomType' => $this->roomType ?? 'generic',
-			'lastCleaned' => $this->lastCleaned?->format('c'),
 			'createdAt' => $this->createdAt?->format('c'),
 		];
 	}

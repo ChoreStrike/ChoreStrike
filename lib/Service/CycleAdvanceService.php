@@ -21,8 +21,8 @@ use OCA\ChoreStrike\Db\TransactionExecutor;
  * what the passing of time changes without any command. A fixed-day cycle
  * whose window ended without the work is recorded as missed, exactly once,
  * a sleeping task wakes on its wake date, and the `next_due` projection
- * follows the cycle that is current now. {@see CycleMisses} stays the
- * only writer of cycle rows.
+ * follows the cycle that is current now. {@see CycleMisses} writes the
+ * `missed` rows; the `done` rows are {@see CycleService}'s.
  */
 class CycleAdvanceService {
 	/** Cursor batch size of the pass. */
@@ -71,9 +71,9 @@ class CycleAdvanceService {
 				break;
 			}
 			$cursor = (int)end($batch);
-			foreach ($this->roomTasksNeedingWork($house, $batch, $now) as $roomTaskId) {
+			foreach ($this->roomTasksNeedingWork($house, $batch, $now) as $roomTaskId => $leftBehind) {
 				try {
-					$stats['missed'] += $this->transactions->run(fn (): int => $this->advanceRoomTask($house, $roomTaskId, $now));
+					$stats['missed'] += $this->transactions->run(fn (): int => $this->advanceRoomTask($house, $roomTaskId, $now, $leftBehind));
 					$stats['tasks']++;
 				} catch (\Throwable $e) {
 					// One task's failure must not block the pass; the next run repeats it.
@@ -91,7 +91,9 @@ class CycleAdvanceService {
 
 	/**
 	 * @param int[] $roomTaskIds
-	 * @return int[] The ones with an unrecorded missed cycle, a wake date that has come or a drifted projection
+	 * @return array<int, bool> The ones with an unrecorded missed cycle — of the rule's walk or left behind by an
+	 *                          undo —, a wake date that has come or a drifted projection; true where an undo left
+	 *                          a cycle behind
 	 */
 	private function roomTasksNeedingWork(House $house, array $roomTaskIds, \DateTime $now): array {
 		$timeZone = $this->calendar->getTimeZone($house);
@@ -100,6 +102,7 @@ class CycleAdvanceService {
 		$histories = $this->windows->historiesFor($roomTaskIds);
 		$recorded = $this->cycleMapper->latestDayKeyedCentres($roomTaskIds);
 		$today = WindowService::todayKey($now, $timeZone);
+		$reopened = $this->cycleMapper->findReopenedUnclosed($roomTaskIds, $today);
 
 		$needing = [];
 		foreach ($roomTasks as $roomTask) {
@@ -111,15 +114,16 @@ class CycleAdvanceService {
 			$history = $histories[$id] ?? null;
 			$missed = $this->misses->unrecordedMissed($house, $roomTask, $task, $history, $recorded[$id] ?? null, $timeZone, $now);
 			$cycle = $this->windows->currentCycle($roomTask, $task, $history, $timeZone, $now);
-			if ($missed !== [] || CycleSleep::wakesBy($roomTask, $today) || $this->projection->projectionDrifted($roomTask, $cycle, $timeZone)) {
-				$needing[] = $id;
+			$leftBehind = $this->misses->leftBehind($house, $roomTask, $task, $history, $reopened[$id] ?? [], $timeZone);
+			if ($missed !== [] || $leftBehind !== [] || CycleSleep::wakesBy($roomTask, $today) || $this->projection->projectionDrifted($roomTask, $cycle, $timeZone)) {
+				$needing[$id] = $leftBehind !== [];
 			}
 		}
 		return $needing;
 	}
 
 	/** One room task of the pass inside its own house-first transaction. */
-	private function advanceRoomTask(House $house, int $roomTaskId, \DateTime $now): int {
+	private function advanceRoomTask(House $house, int $roomTaskId, \DateTime $now, bool $leftBehind): int {
 		$house = $this->houseMapper->findForUpdate((int)$house->getId());
 		$roomTask = $this->roomTaskMapper->lockForUpdate($roomTaskId);
 		$task = $this->taskMapper->find($roomTask->getTaskId());
@@ -132,6 +136,9 @@ class CycleAdvanceService {
 		$history = $this->windows->historiesFor([$roomTaskId])[$roomTaskId] ?? null;
 
 		$written = $this->misses->recordMissedUnderLock($house, $roomTask, $task, $history, $timeZone, $now);
+		if ($leftBehind) {
+			$written += $this->misses->recordLeftBehindUnderLock($house, $roomTask, $task, $history, $timeZone, $now);
+		}
 		$this->projection->reprojectUnderLock($roomTask, $this->windows->currentCycle($roomTask, $task, $history, $timeZone, $now), $timeZone);
 		return $written;
 	}

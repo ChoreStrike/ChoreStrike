@@ -4,7 +4,7 @@
  */
 
 import axios from '@nextcloud/axios'
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../utils/l10n.js'
 
 export const API_PREFIX = '/apps/chorestrike'
 

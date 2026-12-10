@@ -63,11 +63,11 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, ref } from 'vue'
 import { useHouseStore } from '../../store/house.js'
 import { formatDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { daysLabel } from '../../utils/taskDisplay.js'
 
 /**

@@ -80,7 +80,6 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import SegmentedSwitch from '../components/Common/SegmentedSwitch.vue'
 import CalendarAgenda from '../components/Tasks/CalendarAgenda.vue'
 import CalendarControls from '../components/Tasks/CalendarControls.vue'
@@ -92,6 +91,7 @@ import { useSchedulingStore } from '../store/scheduling.js'
 import { useUserStore } from '../store/user.js'
 import { buildAgendaDays } from '../utils/calendarAgenda.js'
 import { addDaysToKey, formatDayKey, todayKeyInZone, weekdayOfKey } from '../utils/dateKeys.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 import { isOverdue as isRowOverdue } from '../utils/taskDisplay.js'
 

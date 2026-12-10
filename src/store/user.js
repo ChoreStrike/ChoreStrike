@@ -3,10 +3,10 @@
  * @license MIT
  */
 
-import { translate as t } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { api } from '../services/api.js'
 import { generateCommandId } from '../utils/commandId.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 
 export const useUserStore = defineStore('user', {

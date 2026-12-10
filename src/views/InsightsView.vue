@@ -101,8 +101,6 @@
 </template>
 
 <script>
-import { showError } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import ErrorState from '../components/Common/ErrorState.vue'
 import ParticipationDialog from '../components/Common/ParticipationDialog.vue'
 import ActivityFeed from '../components/Insights/ActivityFeed.vue'
@@ -114,7 +112,9 @@ import { useHouseStore } from '../store/house.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useUserStore } from '../store/user.js'
 import { showErrorWithReference } from '../utils/errorToast.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
+import { showError } from '../utils/toast.js'
 
 export default {
 	name: 'InsightsView',

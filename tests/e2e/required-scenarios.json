@@ -93,6 +93,7 @@
     "today-view.spec.ts > Release: the live suggestion on Today and in the calendar > today's suggestion stays when the energy changes during the day, and work created since joins"
   ],
   "members-owner.spec.ts": [
+    "members-owner.spec.ts > Release: Members (owner) > a member whose user ID holds a space and an apostrophe can be edited",
     "members-owner.spec.ts > Release: Members (owner) > invite by email adds an existing Nextcloud account to the house",
     "members-owner.spec.ts > Release: Members (owner) > removing a member requires the styled confirm dialog",
     "members-owner.spec.ts > Release: Members (owner) > role change updates the member row"

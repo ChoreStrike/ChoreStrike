@@ -14,9 +14,9 @@ class RoomTest extends TestCase {
 	/**
 	 * JsonSerialize_ReturnsCorrectArray
 	 *
-	 * ADR-024 decision 5: the stored cleanliness and monster count are
-	 * caches of the room journal; no payload carries them. The derived
-	 * value joins in RoomCleanliness::payload().
+	 * ADR-024 decisions 5 and 7: the stored cleanliness, monster count and
+	 * `last_cleaned` are caches of the room journal; no payload carries
+	 * them. The derived values join in RoomCleanliness::payload().
 	 */
 	public function testJsonSerialize_ReturnsCorrectArray(): void {
 		$room = new Room();
@@ -36,11 +36,10 @@ class RoomTest extends TestCase {
 		self::assertEquals(2, $result['floorId']);
 		self::assertEquals('Kitchen', $result['name']);
 		self::assertEquals($createdAt->format('c'), $result['createdAt']);
-		self::assertEquals($lastCleaned->format('c'), $result['lastCleaned']);
 		self::assertSame(
-			['id', 'floorId', 'name', 'icon', 'roomType', 'lastCleaned', 'createdAt'],
+			['id', 'floorId', 'name', 'icon', 'roomType', 'createdAt'],
 			array_keys($result),
-			'the stored cleanliness and monster count stay out of the payload'
+			'the stored cleanliness, monster count and last cleaning stay out of the payload'
 		);
 	}
 }

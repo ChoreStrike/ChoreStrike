@@ -1,5 +1,12 @@
 <?php
 
+// A member in a path: every character Nextcloud allows in a user ID —
+// letters, digits, the space and `_.@-'` (BUG-API-002) —, the space not
+// at either end: no user ID has one there, and MariaDB would compare the
+// padded value as equal to the stored one. Clients encode it.
+$memberUserIdEdge = '[a-zA-Z0-9_.@\'-]';
+$memberUserId = $memberUserIdEdge . '(?:[a-zA-Z0-9 _.@\'-]*' . $memberUserIdEdge . ')?';
+
 return [
     'routes' => [
         ['name' => 'page#index', 'url' => '/', 'verb' => 'GET'],
@@ -28,10 +35,10 @@ return [
         // CS-PLAN-090 WP-J (D-090-63/66, ADR-019): the owner's arcade
         // controls — thresholds, one member's reset and the progress list.
         ['name' => 'arcadeSettings#updateThresholds', 'url' => '/api/v1/house/arcade-thresholds', 'verb' => 'PUT'],
-        ['name' => 'arcadeSettings#resetMember', 'url' => '/api/v1/house/members/{userId}/arcade-reset', 'verb' => 'POST', 'requirements' => ['userId' => '[a-zA-Z0-9_.@-]+']],
+        ['name' => 'arcadeSettings#resetMember', 'url' => '/api/v1/house/members/{userId}/arcade-reset', 'verb' => 'POST', 'requirements' => ['userId' => $memberUserId]],
         ['name' => 'arcadeSettings#progress', 'url' => '/api/v1/house/arcade-progress', 'verb' => 'GET'],
         // CS-PLAN-091 WP-B5 (ADR-021 §11): the owner's two coin multipliers.
-        ['name' => 'coinMultiplier#setFactor', 'url' => '/api/v1/house/members/{userId}/coin-factor', 'verb' => 'PUT', 'requirements' => ['userId' => '[a-zA-Z0-9_.@-]+']],
+        ['name' => 'coinMultiplier#setFactor', 'url' => '/api/v1/house/members/{userId}/coin-factor', 'verb' => 'PUT', 'requirements' => ['userId' => $memberUserId]],
         ['name' => 'coinMultiplier#startPeriod', 'url' => '/api/v1/house/bonus-periods', 'verb' => 'POST'],
         ['name' => 'coinMultiplier#cancelPeriod', 'url' => '/api/v1/house/bonus-periods/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
 
@@ -187,7 +194,7 @@ return [
         ['name' => 'scheduling#getPreferences', 'url' => '/api/v1/scheduling/preferences', 'verb' => 'GET'],
         ['name' => 'scheduling#updatePreferences', 'url' => '/api/v1/scheduling/preferences', 'verb' => 'PUT'],
         ['name' => 'scheduling#getMemberAvailability', 'url' => '/api/v1/scheduling/members', 'verb' => 'GET'],
-        ['name' => 'scheduling#updateMemberAvailability', 'url' => '/api/v1/scheduling/members/{userId}', 'verb' => 'PUT', 'requirements' => ['userId' => '[a-zA-Z0-9_.@-]+']],
+        ['name' => 'scheduling#updateMemberAvailability', 'url' => '/api/v1/scheduling/members/{userId}', 'verb' => 'PUT', 'requirements' => ['userId' => $memberUserId]],
         // The live suggestion (CS-PLAN-091 WP-C, ADR-022): computed on read.
         ['name' => 'scheduling#suggestion', 'url' => '/api/v1/scheduling/suggestion', 'verb' => 'GET'],
         // Pruned 2026-11-17 (CS-PLAN-091 WP-B1, ADR-022): `scheduling#preview`

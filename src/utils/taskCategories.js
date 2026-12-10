@@ -3,7 +3,7 @@
  * @license MIT
  */
 
-import { translate as t } from '@nextcloud/l10n'
+import { t } from './l10n.js'
 
 /**
  * The household's task categories (CS-PLAN-090 WP-I, D-090-65). The server

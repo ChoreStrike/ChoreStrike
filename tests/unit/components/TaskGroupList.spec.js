@@ -17,10 +17,6 @@ jest.mock('@nextcloud/vue', () => ({
 	NcButton: { name: 'NcButton', template: '<button type="button"><slot name="icon" /><slot /></button>' },
 }))
 
-jest.mock('../../../src/store/house.js', () => ({
-	useHouseStore: () => ({ timezone: 'UTC' }),
-}))
-
 jest.mock('../../../src/components/Tasks/TaskList.vue', () => ({
 	name: 'TaskList',
 	props: ['roomTasks'],
@@ -29,7 +25,7 @@ jest.mock('../../../src/components/Tasks/TaskList.vue', () => ({
 }))
 
 const item = (id) => ({ roomTask: { id, roomId: 10, isActive: true }, task: { id, name: `Task ${id}` } })
-const kitchen = { id: 10, floorId: 1, name: 'Kitchen', cleanliness: 85, lastCleaned: '2026-11-03T09:00:00Z', roomType: 'kitchen' }
+const kitchen = { id: 10, floorId: 1, name: 'Kitchen', cleanliness: 85, lastCleaned: '2026-11-03', roomType: 'kitchen' }
 const hall = { id: 11, floorId: 1, name: 'Hall', cleanliness: 100, lastCleaned: null }
 const roomSections = [{
 	key: 1,

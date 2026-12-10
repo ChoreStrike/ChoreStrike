@@ -48,10 +48,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import Icon from '../Common/Icon.vue'
 import { useSetupStore } from '../../store/setup.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { frequencyLabel } from '../../utils/taskDisplay.js'
 import { templateFill } from '../../utils/taskFormModel.js'

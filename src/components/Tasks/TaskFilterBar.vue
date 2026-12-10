@@ -81,12 +81,12 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
 import RoomPicker from './RoomPicker.vue'
 import TaskPeopleFilter from './TaskPeopleFilter.vue'
 import { ENERGY_LISTED_MAX, ENERGY_LONGER } from '../../constants/scheduling.js'
+import { t } from '../../utils/l10n.js'
 import { longerTaskLabel } from '../../utils/taskDisplay.js'
 
 // Panel values that count as "no filter" for the active-filter badge.

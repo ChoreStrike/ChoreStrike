@@ -76,12 +76,12 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { onMounted, ref } from 'vue'
 import Modal from '../Common/Modal.vue'
 import { useHouseStore } from '../../store/house.js'
 import { useMinigameStore } from '../../store/minigame.js'
 import { dateKeyInZone, formatDayKey } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Owner-only arcade reset (CS-PLAN-090 WP-J, D-090-63): every member with

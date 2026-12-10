@@ -72,7 +72,6 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import GameLeaderboard from './GameLeaderboard.vue'
 import GameShellDpad from './GameShellDpad.vue'
@@ -83,6 +82,7 @@ import { useGameLoop } from '../../composables/useGameLoop.js'
 import { useMinigameStore } from '../../store/minigame.js'
 import { usePreferencesStore } from '../../store/preferences.js'
 import { showErrorWithReference } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { unlockAudio } from '../../utils/sound.js'
 import { canvasPixelRatio, fitBoard, readBoardPalette } from './board.js'

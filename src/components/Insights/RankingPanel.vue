@@ -172,15 +172,15 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import ErrorState from '../Common/ErrorState.vue'
 import Icon from '../Common/Icon.vue'
 import MedalBadge, { MEDAL_LABELS } from '../Common/MedalBadge.vue'
 import { useGameStore } from '../../store/game.js'
 import { useRankingStore } from '../../store/ranking.js'
 import { useUserStore } from '../../store/user.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 /**
  * The opt-in weekly ranking with its medals, as a section of Insights

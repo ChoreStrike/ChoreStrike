@@ -16,9 +16,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { TIER_STYLES, titleLabel } from '../../constants/titles.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Renders a user's current role title with the tier colour from the design

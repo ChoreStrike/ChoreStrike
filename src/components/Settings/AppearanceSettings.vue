@@ -41,10 +41,10 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from '../Common/Icon.vue'
 import { usePreferencesStore } from '../../store/preferences.js'
 import { isHighContrast } from '../../utils/colorSchemes.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Personal settings → Appearance (CS-PLAN-090 WP-K, FEAT-UX-057): one of

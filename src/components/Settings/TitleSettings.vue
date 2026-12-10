@@ -20,10 +20,10 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import TitleBadge from '../Profile/TitleBadge.vue'
 import { useTitlesStore } from '../../store/titles.js'
 import { useUserStore } from '../../store/user.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 
 /**

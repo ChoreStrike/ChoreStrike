@@ -155,10 +155,17 @@ keeps its row (D-091-08).
   only projects the completion's frozen cycle facts; the cycle reopens and the
   next current cycle derives again. A reopened cycle keeps its postponement and
   its count of presses (D-091-62) and its sub-task ticks, also those the
-  completion set (D-091-60). A fixed cycle that does not become current
-  again because a later one is done, and whose window has ended, is recorded as
-  missed instead (D-091-43). The audit chain keeps the undo. Work facts,
-  shares and ledger rows follow ADR-014.
+  completion set (D-091-60). A room task stores one postponement: when it
+  holds a later cycle's by then, the reopened cycle takes its own back from
+  the window its latest undone completion froze — also where only that
+  postponement makes it current again, because its unmoved window has ended —
+  and the later cycle's goes. A cycle that was not moved leaves the stored
+  postponement alone, and so does a task that stores none
+  (CS-PLAN-092 D-092-39). A fixed cycle that does not become
+  current again because a later one is done is recorded as missed instead
+  once its window has ended: by the undo, or by the timeline job when the
+  window was still open then (D-091-43, CS-PLAN-092 D-092-38). The audit
+  chain keeps the undo. Work facts, shares and ledger rows follow ADR-014.
 - **Sleeping tasks** have no cycle. Completing one wakes it: the completion
   fulfils a fresh cycle anchored on its day, and the rhythm continues from it
   (D-091-22). Like a bonus task it is completed with `expectedVersion` and
@@ -175,9 +182,15 @@ A completion is classified once, at completion, and frozen with it (D-091-02):
   its row (`outcome = missed`) once the cycle stopped being current
   (decision 1), exactly once under the unique key, also under concurrent job
   runs. A completion records the misses before its own cycle that the job had
-  not reached yet, in its transaction (D-091-43). No window that ended before
-  its room task was created counts as missed. An after-completion or one-time
-  cycle is never missed; it stays red until it is done late.
+  not reached yet, in its transaction (D-091-43). A cycle an undo reopened
+  behind later valid work never becomes current again, so the walk of the rule
+  does not reach it: the job finds it by its latest undone completion and
+  records it with the window that completion froze. A cycle left behind
+  before `0.8.0-alpha.6` is recorded the same way by the first pass after
+  the update, for the members responsible then (CS-PLAN-092 D-092-38,
+  D-092-40). No window that
+  ended before its room task was created counts as missed. An after-completion
+  or one-time cycle is never missed; it stays red until it is done late.
 - **The week of a cycle** is the house-local week its final window ends
   (D-091-02). An open red cycle counts as not kept in that week while it is
   open, and stays not kept when done late.
@@ -399,13 +412,14 @@ for history.
 - The recognitions read two sources split at `cycles_from`.
 - `CompletionService` is already the largest named aggregate. Window logic,
   cycle targeting and the factor math go into new collaborators.
-- Two rare corrections of a fixed rhythm are known limits (final review of
-  CS-PLAN-091, [BUG-UX-018](../backlog/backlog.md#p3-bug-ux-018--two-rare-corrections-of-a-fixed-rhythm-lose-a-cycle-or-its-postponement)):
-  deleting the older of two cycles that were both done early leaves that cycle
-  neither open nor missed, because the current cycle follows the later valid
-  work; and undoing an entry after the next cycle was postponed reopens its
-  cycle without its own postponement, because a room task stores one
-  postponement (D-091-62 assumes it is still the reopened cycle's).
+- A room task stores one postponement. An undo that reopens a postponed cycle
+  after the next one was postponed gives the reopened cycle its own back and
+  drops the later one, which can be pressed again when that cycle comes
+  (BUG-UX-018, CS-PLAN-092 D-092-39).
+- The older of two cycles that were both done early cannot be done again once
+  its entry is deleted, because the current cycle follows the later valid
+  work. It counts as missed when its window ends, and is open work again when
+  the later entry is deleted too (BUG-UX-018, CS-PLAN-092 D-092-38).
 
 ### Neutral
 

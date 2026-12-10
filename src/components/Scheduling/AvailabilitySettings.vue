@@ -94,7 +94,6 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref } from 'vue'
 import EmptyState from '../Common/EmptyState.vue'
 import ErrorState from '../Common/ErrorState.vue'
@@ -102,6 +101,7 @@ import Icon from '../Common/Icon.vue'
 import AvailabilityEditModal from './AvailabilityEditModal.vue'
 import { getMemberEnergy, isMemberAvailable, weekDays } from '../../constants/scheduling.js'
 import { useSchedulingStore } from '../../store/scheduling.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The owner's view of every member's week: available days, energy,

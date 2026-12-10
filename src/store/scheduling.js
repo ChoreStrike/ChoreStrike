@@ -152,7 +152,7 @@ export const useSchedulingStore = defineStore('scheduling', {
 		 */
 		async updateMemberPreferences(userId, updates) {
 			try {
-				await api.put(`/api/v1/scheduling/members/${userId}`, updates)
+				await api.put(`/api/v1/scheduling/members/${encodeURIComponent(userId)}`, updates)
 
 				const index = this.memberAvailability.findIndex((m) => m.userId === userId)
 				if (index >= 0) {

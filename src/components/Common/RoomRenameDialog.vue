@@ -36,12 +36,12 @@
 </template>
 
 <script setup>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import Modal from './Modal.vue'
 import { useRoomsStore } from '../../store/rooms.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 /**
  * Owner-only room rename, shared by the room view and the Floors & Rooms

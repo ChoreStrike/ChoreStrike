@@ -230,6 +230,16 @@ describe('Scheduling Store', () => {
 				expect(store.memberAvailability[0].energyBudget.monday).toBe(15)
 			})
 
+			it('encodes a user ID with a space and an apostrophe in the path (BUG-API-002)', async () => {
+				store.memberAvailability = [{ userId: "o'neil x", maxDailyTasks: null }]
+				api.put.mockResolvedValue(undefined)
+
+				await store.updateMemberPreferences("o'neil x", { maxDailyTasks: 3 })
+
+				expect(api.put).toHaveBeenCalledWith("/api/v1/scheduling/members/o'neil%20x", { maxDailyTasks: 3 })
+				expect(store.memberAvailability[0].maxDailyTasks).toBe(3)
+			})
+
 			it('propagates errors', async () => {
 				api.put.mockRejectedValue(new Error('Forbidden'))
 

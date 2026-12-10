@@ -33,9 +33,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Shared styled confirmation dialog for destructive actions. Replaces the

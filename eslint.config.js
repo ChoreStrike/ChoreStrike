@@ -77,6 +77,58 @@ module.exports = [
 		},
 	},
 	{
+		// BUG-I18N-002: one `t()` and one pair of toasts. `utils/l10n.js`
+		// returns plain text, which Vue renders as text; `utils/toast.js`
+		// escapes it once for the toast, which decodes its input. Importing
+		// the originals elsewhere would bring back `&amp;` in names, or hand
+		// unescaped text to the toast's decode. The server's globals do the
+		// same as the packages, so they are closed as well. What a rule on
+		// names cannot see — a computed member, a re-export — is left to
+		// review.
+		files: ['src/**/*.js', 'src/**/*.vue'],
+		ignores: ['src/utils/l10n.js', 'src/utils/toast.js'],
+		rules: {
+			'no-restricted-imports': ['error', {
+				paths: [
+					{
+						name: '@nextcloud/l10n',
+						importNames: ['t', 'translate', 'n', 'translatePlural'],
+						message: 'Import t from src/utils/l10n.js (plain text for Vue text bindings).',
+					},
+					{
+						name: '@nextcloud/dialogs',
+						message: 'Import the toasts from src/utils/toast.js (they escape plain text once); anything else of the package gets a wrapper there first.',
+					},
+				],
+				patterns: [{
+					group: ['@nextcloud/l10n/*', '@nextcloud/dialogs/*'],
+					message: 'Deep imports pass by src/utils/l10n.js and src/utils/toast.js.',
+				}],
+			}],
+			'no-restricted-globals': ['error',
+				{ name: 't', message: 'Import t from src/utils/l10n.js (the global escapes its result).' },
+				{ name: 'n', message: 'Add a plural helper to src/utils/l10n.js (the global escapes its result).' },
+				{ name: 'OC', message: 'Use the @nextcloud packages, src/utils/l10n.js and src/utils/toast.js.' },
+				{ name: 'OCP', message: 'Use the @nextcloud packages, src/utils/l10n.js and src/utils/toast.js.' },
+			],
+			'no-restricted-properties': ['error',
+				{ object: 'window', property: 't', message: 'Import t from src/utils/l10n.js (the global escapes its result).' },
+				{ object: 'window', property: 'n', message: 'Add a plural helper to src/utils/l10n.js (the global escapes its result).' },
+				{ object: 'window', property: 'OCP', message: 'Import the toasts from src/utils/toast.js.' },
+			],
+			'no-restricted-syntax': ['error',
+				{
+					selector: 'ImportExpression[source.value=/^@nextcloud\\u002F(l10n|dialogs)/]',
+					message: 'Translations and toasts come from src/utils/l10n.js and src/utils/toast.js.',
+				},
+				{
+					selector: 'CallExpression[callee.name="require"][arguments.0.value=/^@nextcloud\\u002F(l10n|dialogs)/]',
+					message: 'Translations and toasts come from src/utils/l10n.js and src/utils/toast.js.',
+				},
+			],
+		},
+	},
+	{
 		// Playwright suites: console output and loose typing are acceptable,
 		// they never ship with the app.
 		files: ['tests/e2e/**/*.ts', 'tests/docs-screenshots/**/*.ts'],

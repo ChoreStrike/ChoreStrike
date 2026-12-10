@@ -94,10 +94,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, useId } from 'vue'
 import SegmentedSwitch from '../Common/SegmentedSwitch.vue'
 import { weekDays } from '../../constants/scheduling.js'
+import { t } from '../../utils/l10n.js'
 import { flexCapOf, rhythmProblem } from '../../utils/taskFormModel.js'
 
 /**

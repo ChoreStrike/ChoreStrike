@@ -24,8 +24,8 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Pager of the task list by due date (CS-PLAN-084 D-084-02). Stateless;

@@ -29,13 +29,13 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref } from 'vue'
 import ParticipationDialog from '../Common/ParticipationDialog.vue'
 import TaskChecklist from './TaskChecklist.vue'
 import { useChecklistStore } from '../../store/checklist.js'
 import { useUserStore } from '../../store/user.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 
 /**

@@ -12,7 +12,9 @@
 > 2026-12-09 (D-092-17, D-092-19 to D-092-26) and accepted by the operator in the GUI review of
 > 2026-12-10, with *Need cleaning* counting the rooms with a task past its due day (D-092-27); interim
 > Full review of WP-B `PASS-WITH-FIXES` 2026-12-10 (D-092-28 to D-092-31; BUG-SEC-005 joins
-> WP-E). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
+> WP-E). WP-E implemented 2026-12-10 (D-092-33 to D-092-40); interim Full review of WP-E
+> `PASS-WITH-FIXES` 2026-12-10 (Q-092-10 to Q-092-12 answered by the operator; RF-092-02 and
+> RF-092-03 go to WP-S). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
 > joins the same release later by an amendment of this plan (WP-S, D-092-02).
 > **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
 > steps, each with its own approval
@@ -383,6 +385,91 @@ D-092-21 to D-092-23 stand, and so does the help line as worded; a household tha
   completion had written could change its place in the floor's list; an order assertion of the
   new integration test failed on it. The read orders by id (`RoomMapperOrderTest`).
 
+### Implementation decisions (WP-E, for its interim review)
+
+- **D-092-33 Three member routes take every character of a Nextcloud user ID (BUG-API-002):**
+  the backlog item names two routes; `PUT /house/members/{userId}/coin-factor`
+  (CS-PLAN-091) copied the same pattern and is fixed with them. One pattern in
+  `appinfo/routes.php` holds the letters, digits, the space and `_.@-'`; a slash, `?`, `#`
+  and `%` stay refused. The scheduling store, which passed the ID raw, encodes it now; the
+  other two calls did already. A space at either end is refused too (operator, 2026-12-10, on
+  a finding of the interim review): no user ID has one, and MariaDB compares the padded value
+  as equal to the stored ID. For the same reason the arcade reset stores its start point and
+  the coin factor writes its receipt under the ID as stored, not as the caller spelled it.
+- **D-092-34 Translated text is plain text, and one module says so (BUG-I18N-002):**
+  `src/utils/l10n.js` exports the app's `t()`, which calls `translate()` with
+  `escape: false` and `sanitize: false`; Vue escapes when it renders. `sanitize` goes too,
+  because DOMPurify rewrites a name that holds `<`. Toasts are the one place that decodes
+  its text as HTML, once: `src/utils/toast.js` wraps `showError` and `showSuccess` and
+  escapes once, and `showErrorWithReference` builds on it. ESLint refuses the direct, deep
+  and dynamic imports from `@nextcloud/l10n` and `@nextcloud/dialogs` in `src/` and the
+  server's globals that do the same (`t`, `n`, `OC`, `OCP`); what a rule on names cannot
+  see, a computed member or a re-export, is left to review. 103 files changed one import line
+  for it, 21 a second one.
+- **D-092-35 *Last cleaned* is derived with the cleanliness (BUG-SEC-005):**
+  `CleanlinessService::roomReadings()` also yields, per room, the latest work day among the
+  valid completions of its household-visible tasks — bonus, sleeping and ended tasks
+  included, deleted ones not — and the one room payload carries it as `lastCleaned`, a
+  house-local day instead of an instant. The stored column leaves every payload; the journal
+  keeps writing it. The read keeps its statements, but where rooms are serialized it now takes
+  the ended room tasks as well and so grows with the one-time tasks a household has done; the
+  statistics, which show no day, read the active ones only. What only the journal knows is no
+  longer shown: retained `last_done` and `manual_delta` entries and the completions of a
+  deleted task (Q-092-10: accepted by the operator, 2026-12-10).
+- **D-092-36 Receipt hashes are keyed; old receipts replay until an erasure (BUG-SEC-004):**
+  the item offers internal ids in the payload identities or a keyed hash. The keyed hash
+  needs no change to any command's payload and no schema step: an HMAC of the canonical
+  payload under the instance secret (`ICrypto::calculateHMAC()`), 256 bits, stored as
+  `k1:` plus base64 (47 of the column's 64 characters). A receipt from before carries the
+  unkeyed SHA-256 and is compared against it, so it keeps replaying. The first erasure of an
+  account in a house replaces every unkeyed hash of that house by the marker `k1:-` in one
+  statement: nothing derived from a user ID stays, and a retry of such an old command then
+  answers 409 instead of replaying; it never runs twice. This is not the end state
+  (Q-092-11, operator, 2026-12-10, on a finding of the interim review): an account erased
+  before `0.8.0-alpha.6` may never see another erasure in its house, so a data step of WP-S
+  forgets every unkeyed hash at the update, and the comparison with it goes with that step
+  (RF-092-02).
+- **D-092-37 The erasure's two rewrites share one helper (CR-SVC-69):**
+  `Db/JsonColumnRewriter` lets the database filter the candidates with a LIKE on the column
+  as text (PostgreSQL has none on JSON), reads only `id` and the column in pages of 500 and
+  writes the rows that end with the same value in one statement. The filter is a superset —
+  the quoted wallet id for the factor map, its digits for the member list — and the rewrite
+  decides. The stored value is bound as the same JSON text the entity wrote.
+- **D-092-38 A cycle left behind later work is missed once its window ends (BUG-UX-018):**
+  of the two outcomes the item allows, the miss needs no change to the derivation of the
+  current cycle, which every read uses. The undo already records the miss when the window
+  has ended. When it has not, the timeline job finds the cycle by its latest undone
+  completion (`CycleMapper::findReopenedUnclosed()`, one statement per batch of the pass;
+  only a room task the batch found one for reads it again under its lock) and records it
+  with the window that completion froze, if it lies behind the latest fulfilled rule day and
+  not before the rule's anchor. Both paths are `CycleMisses`'s and differ on purpose: the
+  undo knows its own cycle and decides at once; the job decides later and therefore also
+  leaves out a task that sleeps or whose rule was anchored anew meanwhile. Deleting the later
+  entry too still makes it open work again (D-091-174).
+- **D-092-39 A reopened cycle takes its postponement back from the frozen window
+  (BUG-UX-018):** the width of the window a completion froze tells the flex days of that
+  time, its end the days moved, and both the presses (`WindowService::frozenPostponement()`).
+  After an undo every open cycle other than the one whose postponement is stored is tried,
+  oldest first, with the window its latest undone completion froze, and the first that is
+  current with it takes it (`CycleProjection::restorePostponementUnderLock()`). So a cycle
+  whose unmoved window has ended is current again with its own window instead of being
+  missed by the next pass, and the older of two cycles reopens with its own postponement
+  when both entries are deleted in turn (both found by the interim review). The later
+  cycle's postponement then goes, since one is stored, and can be pressed again (Q-092-12:
+  accepted by the operator, 2026-12-10). A cycle that was not moved leaves the stored
+  postponement alone, and a task that stores none takes nothing back: the cycle was never
+  moved, or a sleep cleared it (D-091-82). The rule covers an after-completion cycle as
+  well, whose successor disappears with the undo; the day of its `c` key comes from the rule
+  as it is now, so there only a move that presses can have made counts — an interval edited
+  since is no postponement.
+- **D-092-40 The first pass after the update records what alpha.5 left behind (BUG-UX-018;
+  operator, 2026-12-10):** the read of the undone completions has no lower bound in time, so
+  the first pass of the timeline job under `0.8.0-alpha.6` records as missed every fixed
+  cycle an undo left behind since the derived model began, for the members responsible on
+  that day. Rhythm and weekly goal of those weeks follow; no coin changes. The operator chose
+  this over a bound at the update: one rule for every cycle and no stored instant. P4 counts
+  these rows on the populated copy before the release.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -578,6 +665,10 @@ with a task past its due day (D-092-27).
 
 Planned by amendment (D-092-02). Until then nothing in WP-0..WP-E adds a migration step.
 
+Reserved for it by the interim review of WP-E (2026-12-10): the data step that forgets every
+unkeyed receipt hash at the update, with the removal of the comparison with it (RF-092-02);
+and the decision on an index for the pass's read of undone completions (RF-092-03).
+
 ### Runtime promotion (before the final review, D-092-11)
 
 The inventory and the derived compose/environment files move to the AIO release in production
@@ -589,7 +680,8 @@ read-only report (`php -v` in the Nextcloud container, `redis-server --version`,
 ### WP-G Release (RELEASE-002 slice)
 
 Candidate commit, full gates on both rows, the four-row matrix, proofs P1–P4 (P4: populated
-`0.8.0-alpha.5` → `0.8.0-alpha.6`), reproducible package build and smoke, changelog, the private
+`0.8.0-alpha.5` → `0.8.0-alpha.6`, with the number of misses the first pass records for
+cycles left behind before the update, D-092-40), reproducible package build and smoke, changelog, the private
 handoff with limitations derived from the candidate, export, deployment by the operator, record
 import. Each step needs the operator's approval; nothing lands on `master` between qualification
 and deployment.
@@ -651,6 +743,14 @@ modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
           docs/engineering/testing.md, deployment.md; CHANGELOG.md;
           docs/adr/ADR-014, ADR-021, ADR-022 (notes only), docs/adr/README.md;
           docs/concepts/energy-and-balancing.md, ui-use-cases.md
+new:      lib/Db/JsonColumnRewriter.php, src/utils/l10n.js, src/utils/toast.js and their
+          tests; tests/integration/Controller/MemberUserIdRouteTest.php,
+          tests/unit/Service/CycleCorrectionsTest.php, KeyedTestCrypto.php (WP-E)
+modified: lib/Service/CycleService.php, CycleProjection.php, CycleMisses.php,
+          CycleAdvanceService.php, CleanlinessService.php, RoomCleanliness.php,
+          ArcadeAccessService.php, CoinMultiplierService.php; lib/Db/CommandReceipt.php,
+          CommandReceiptMapper.php; eslint.config.js and one import line in every file
+          of src/ that translates or shows a toast (WP-E)
 ```
 
 ## 6. Implementation Order
@@ -722,6 +822,17 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       `anchorKey()` private again if nothing else needs it.
       **Resolved 2026-12-09 (D-092-26):** `WindowService::firstOpenFixedDay()` serves both;
       `anchorKey()` stays public, because the curve still needs the anchor itself.
+- [ ] **RF-092-02 (WP-S, interim review of WP-E, major; BUG-SEC-004):** WP-E forgets the
+      unkeyed receipt hashes of a house at an account erasure. An account erased before
+      `0.8.0-alpha.6` keeps its hashes until another account of the same house is erased,
+      which may never happen. Operator, 2026-12-10 (Q-092-11): a data step of WP-S replaces
+      every unkeyed hash by the marker at the update, with a populated-upgrade test, and
+      `CommandService` then no longer compares with the unkeyed hash; the API reference and
+      `architecture.md` follow.
+- [ ] **RF-092-03 (WP-S, interim review of WP-E, minor):** `CycleMapper::findReopenedUnclosed()`
+      runs once per batch of every timeline pass and is served by the index on
+      `completed_tasks.room_task_id` alone. The WP-S amendment decides on an index on
+      `(room_task_id, undone_at)`, or records with a measured budget why none is needed.
 
 ## Review Outcome
 
@@ -834,3 +945,34 @@ go directly to `backlog.md` (or fold into an existing item) instead.
   `agents:check`, `git diff --check`; the browser gate with 362 tests in five projects and no
   skip, on the GUI-review state and again on the reviewed and fixed state.
 - **Next:** WP-E (with BUG-SEC-005); no merge or push.
+
+**Full (interim, WP-E), 2026-12-10: `PASS-WITH-FIXES`.** The plan stays in `active/`.
+
+- **Scope:** the uncommitted WP-E package on `feat/alpha6-round` over base HEAD `473220bd`
+  (nothing staged; fingerprint `91fb2be4` at capture; 177 changed paths after the fixes, nine
+  of them untracked): the six defects BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004,
+  CR-SVC-69 and BUG-SEC-005. Four reviewers: correctness, architecture, security and data
+  flow, performance and code quality. Record:
+  [CODE_REVIEW_2026-12-10](../../backlog/archive/CODE_REVIEW_2026-12-10.md#full-interim---cs-plan-092-wp-e).
+- **Fixed (22 of 29 findings, one of them major):** a reopened cycle took its postponement
+  back only while its unmoved window was open, and was otherwise missed by the next pass
+  (major; D-092-39); the same restore after two undos in a row; presses read from an edited
+  interval; the latest of several undone completions of one cycle; the statistics loading
+  ended room tasks for nothing; the lint rule's gaps; a route test that never matched; a
+  filter the erasure test did not prove; the miss of an undo and the inverse of a window
+  moved to their owners; stale figures, sentences and docblocks.
+- **Decided by the operator (3):** the unkeyed receipt hashes of accounts erased before the
+  release go at the update, by a data step of WP-S (major; RF-092-02); a padded member ID is
+  refused by the three routes and never stored; the first pass after the update records the
+  cycles left behind before it (D-092-40).
+- **Not changed (3):** `findReopenedUnclosed()` stays with the mapper of the cycles; the
+  scan of a house's receipts at an erasure is accepted until RF-092-02 replaces it; the
+  readings keep their array shape. **Backlog:** `CommandService::runCommand()` joins CR-SVC-70.
+  **Plan-owned:** RF-092-02 and RF-092-03, both for WP-S.
+- **Decisions:** Q-092-10 to Q-092-12, the route pattern and D-092-40 by the operator, each
+  the recommended option; D-092-33 to D-092-39 as amended in the review. No open question.
+- **Gates:** Jest 2711 in 187 suites, ESLint, Stylelint, the build, `l10n:check-keys`; PHPUnit
+  unit 1931 and integration 758 on the canonical stack and on the MariaDB, PostgreSQL and
+  SQLite rows of the matrix; `php-cs-fixer`; `backlog:check`, `docs:encoding`,
+  `agents:check`, `git diff --check`; the browser gate on the reviewed and fixed state.
+- **Next:** WP-C, once the operator picked the catalog content, and WP-D; no merge or push.

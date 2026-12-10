@@ -37,6 +37,7 @@ require_once __DIR__ . '/__mocks__/OCP/Config/ValueType.php';
 require_once __DIR__ . '/__mocks__/OCP/Config/IUserConfig.php';
 require_once __DIR__ . '/__mocks__/OCP/ILogger.php';
 require_once __DIR__ . '/__mocks__/OCP/IL10N.php';
+require_once __DIR__ . '/__mocks__/OCP/Security/ICrypto.php';
 require_once __DIR__ . '/__mocks__/OCP/IUserManager.php';
 require_once __DIR__ . '/__mocks__/OCP/IRequest.php';
 require_once __DIR__ . '/__mocks__/OCP/IUser.php';

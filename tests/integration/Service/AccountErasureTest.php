@@ -8,11 +8,13 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Integration\Service;
 
+use OCA\ChoreStrike\Db\CommandReceipt;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\WalletMapper;
 use OCA\ChoreStrike\Service\AccountErasureService;
 use OCA\ChoreStrike\Service\ActivityService;
+use OCA\ChoreStrike\Service\CommandService;
 use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
@@ -337,6 +339,53 @@ class AccountErasureTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * BUG-SEC-004: after an erasure no receipt of the house carries a hash
+	 * that the erased user id leads to. Receipts of other members that
+	 * named the account — an owner's coin factor from before
+	 * 0.8.0-alpha.6, unkeyed — lose that hash; a keyed one stays and is
+	 * not the digest of its payload.
+	 */
+	public function testErasure_NoReceiptOfTheHouseIsDerivedFromTheErasedUserId(): void {
+		$f = $this->seedHouseWithTarget();
+		$ownerId = $this->findHouseUserId($f['houseId'], 'ae_owner');
+		$payload = ['userId' => 'ae_target', 'factor' => 2];
+		$canonical = '{"action":"house.coin_factor","payload":{"factor":2,"userId":"ae_target"}}';
+		$this->updateRow('chorestrike_commands', $f['receiptId'], ['payload_hash' => hash('sha256', $canonical)]);
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert('chorestrike_commands')
+			->values([
+				'house_id' => $qb->createNamedParameter($f['houseId'], IQueryBuilder::PARAM_INT),
+				'actor_house_user_id' => $qb->createNamedParameter($ownerId, IQueryBuilder::PARAM_INT),
+				'command_uuid' => $qb->createNamedParameter('22222222-2222-4222-8222-222222222223'),
+				'action' => $qb->createNamedParameter('house.coin_factor'),
+				'payload_hash' => $qb->createNamedParameter(hash('sha256', $canonical)),
+				'result_refs' => $qb->createNamedParameter('{"ok":true}'),
+				'status' => $qb->createNamedParameter('committed'),
+				'created_at' => $qb->createNamedParameter(date('Y-m-d H:i:s')),
+			])
+			->executeStatement();
+		$commands = \OC::$server->get(CommandService::class);
+		$keyed = $commands->runCommand($f['houseId'], $ownerId, '22222222-2222-4222-8222-222222222224', 'house.coin_factor', $payload, static fn (): array => ['ok' => true]);
+
+		\OC::$server->get(AccountErasureService::class)->eraseAccount('ae_target');
+
+		$result = $this->db->executeQuery('SELECT payload_hash FROM *PREFIX*chorestrike_commands WHERE house_id = ? ORDER BY id', [$f['houseId']]);
+		$hashes = array_column($result->fetchAll(), 'payload_hash');
+		$result->closeCursor();
+		self::assertSame(
+			[CommandReceipt::FORGOTTEN_HASH, CommandReceipt::FORGOTTEN_HASH, $keyed['receipt']->getPayloadHash()],
+			$hashes,
+			'both unkeyed hashes are forgotten, whoever recorded the command'
+		);
+		self::assertNotContains(hash('sha256', $canonical), $hashes);
+		self::assertStringStartsWith(CommandReceipt::KEYED_HASH_PREFIX, $hashes[2]);
+		self::assertTrue(
+			$commands->runCommand($f['houseId'], $ownerId, '22222222-2222-4222-8222-222222222224', 'house.coin_factor', $payload, static fn (): array => ['ok' => false])['replay'],
+			'the owner\'s keyed receipt keeps replaying'
+		);
+	}
+
+	/**
 	 * Erasure_DeletesTheArcadeStartPoint (CS-PLAN-090 D-090-64): the
 	 * per-user setting goes with the account; another member's stays.
 	 */
@@ -523,6 +572,71 @@ class AccountErasureTest extends IntegrationTestCase {
 			$shared => [\OCA\ChoreStrike\Db\Cycle::OUTCOME_MISSED, [$ownerWalletId]],
 			$own => [\OCA\ChoreStrike\Db\Cycle::OUTCOME_MISSED, []],
 		], $rows, 'both cycles stay, neither names the erased wallet');
+	}
+
+	/**
+	 * CR-SVC-69: the two rewrites run under the house lock, so a long
+	 * history must not cost a statement per row. Two pages of candidates
+	 * with one result each are two reads and two writes per table. The
+	 * reads filter in the statement: a frozen factor map that never named
+	 * the wallet is not read at all; a closed cycle is read when another
+	 * wallet's id holds the same digits, and left as it is.
+	 */
+	public function testErasure_ALongHistory_RewritesInAFewStatements(): void {
+		$f = $this->seedHouseWithTarget();
+		$owner = $this->createWallet($f['houseId'], 'ae_owner');
+		$target = $f['walletId'];
+		$ownerHouseUserId = $this->findHouseUserId($f['houseId'], 'ae_owner');
+		$history = [[500, [$target, $owner]], [20, [$target]], [15, [$owner]]];
+
+		$completions = [];
+		$cycles = [];
+		$day = 0;
+		foreach ($history as $group => [$count, $walletIds]) {
+			$completions[$group] = [];
+			$cycles[$group] = [];
+			for ($i = 0; $i < $count; $i++) {
+				$key = date('Y-m-d', strtotime('2024-01-01 +' . $day++ . ' days'));
+				$completions[$group][] = $this->insertCompletionRow($f['roomTaskId'], $ownerHouseUserId, $key . ' 10:00:00');
+				$cycles[$group][] = $this->insertClosedCycle($f['houseId'], $f['roomTaskId'], $key, $key, $walletIds);
+			}
+			$qb = $this->db->getQueryBuilder();
+			$qb->update('chorestrike_completed_tasks')
+				->set('coin_factors', $qb->createNamedParameter(json_encode(array_fill_keys($walletIds, 2))))
+				->where($qb->expr()->in('id', $qb->createNamedParameter($completions[$group], IQueryBuilder::PARAM_INT_ARRAY)))
+				->executeStatement();
+		}
+
+		$counter = \OCA\ChoreStrike\Tests\Integration\Support\QueryCounter::attach($this->db);
+		try {
+			\OC::$server->get(AccountErasureService::class)->eraseAccount('ae_target');
+			$statements = $counter->sqlStatements();
+		} finally {
+			$counter->detach();
+		}
+
+		$touching = static fn (string ...$words): int => count(array_filter(
+			$statements,
+			static fn (string $sql): bool => array_all($words, static fn (string $word): bool => str_contains($sql, $word))
+		));
+		self::assertSame(4, $touching('chorestrike_completed_tasks', 'coin_factors'), 'two pages of frozen factors: two reads, two writes');
+		self::assertSame(4, $touching('chorestrike_cycles', 'responsible'), 'two pages of closed cycles: two reads, two writes');
+		self::assertSame(2, $touching('SELECT', 'chorestrike_completed_tasks', 'coin_factors', ' LIKE '), 'the reads take only rows that name the wallet');
+		self::assertSame(2, $touching('SELECT', 'chorestrike_cycles', 'responsible', ' LIKE '));
+		self::assertLessThan(520, count($statements), 'the whole erasure runs fewer statements than the wallet has rows');
+
+		$factorsOf = fn (int $id): array => json_decode((string)$this->fetchColumn('chorestrike_completed_tasks', $id, 'coin_factors'), true);
+		$responsibleOf = fn (int $id): array => json_decode((string)$this->fetchColumn('chorestrike_cycles', $id, 'responsible'), true);
+		foreach ([0, 499] as $i) {
+			self::assertSame([$owner => 2], $factorsOf($completions[0][$i]), 'the other member keeps the frozen factor');
+			self::assertSame([$owner], $responsibleOf($cycles[0][$i]));
+		}
+		foreach ([0, 19] as $i) {
+			self::assertSame([], $factorsOf($completions[1][$i]));
+			self::assertSame([], $responsibleOf($cycles[1][$i]));
+		}
+		self::assertSame([$owner => 2], $factorsOf($completions[2][14]), 'a row that never named the wallet is untouched');
+		self::assertSame([$owner], $responsibleOf($cycles[2][14]));
 	}
 
 	/**

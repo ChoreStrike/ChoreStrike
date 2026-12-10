@@ -3,7 +3,7 @@
  * @license MIT
  */
 
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../../../utils/l10n.js'
 
 /**
  * Registry entry of Spot Sprint, the always-open entry game (unlock

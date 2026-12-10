@@ -66,6 +66,7 @@ class AccountErasureServiceTest extends TestCase {
 	private TaskAssigneeMapper&MockObject $taskAssigneeMapper;
 	private TaskMapper&MockObject $taskMapper;
 	private RoomTaskMapper&MockObject $roomTaskMapper;
+	private CommandReceiptMapper&MockObject $commandReceiptMapper;
 
 	protected function setUp(): void {
 		$this->houseUserMapper = $this->createMock(HouseUserMapper::class);
@@ -90,6 +91,7 @@ class AccountErasureServiceTest extends TestCase {
 		$this->taskAssigneeMapper = $this->createMock(TaskAssigneeMapper::class);
 		$this->taskMapper = $this->createMock(TaskMapper::class);
 		$this->roomTaskMapper = $this->createMock(RoomTaskMapper::class);
+		$this->commandReceiptMapper = $this->createMock(CommandReceiptMapper::class);
 	}
 
 	private function membership(int $id, int $houseId): HouseUser {
@@ -117,7 +119,7 @@ class AccountErasureServiceTest extends TestCase {
 			$this->minigameScoreMapper,
 			$this->walletMapper,
 			$this->walletEntryMapper,
-			$this->createMock(CommandReceiptMapper::class),
+			$this->commandReceiptMapper,
 			$this->completedTaskMapper,
 			$this->occMemberMapper,
 			$this->cycleMapper,
@@ -374,6 +376,11 @@ class AccountErasureServiceTest extends TestCase {
 		$byHouse($this->taskMapper, 'forgetOwnerInHouse', 0);
 		$byHouse($this->roomTaskMapper, 'forgetTakeoverUserInHouse', 0);
 		$byHouse($this->taskAssigneeMapper, 'forgetAssignerInHouse', 1);
+		// BUG-SEC-004: the house's unkeyed receipt hashes go in both paths.
+		$this->commandReceiptMapper->method('forgetUnkeyedHashes')->willReturnCallback(static function (int $houseId) use (&$userCalls): int {
+			$userCalls[$houseId][] = 'forgetUnkeyedHashes';
+			return 0;
+		});
 		$record($this->cycleMapper, 'forgetWallet');
 		$record($this->completedTaskMapper, 'forgetCoinFactorWallet');
 		$record($this->pauseMapper, 'deletePersonalByWalletId');
@@ -396,7 +403,7 @@ class AccountErasureServiceTest extends TestCase {
 		sort($calls[43]);
 		self::assertSame($expected(10), $calls[42], 'a current member\'s wallet');
 		self::assertSame($expected(20), $calls[43], 'a departed account\'s wallet, in its own house');
-		$userIdStep = ['forgetOwnerInHouse:erased_user', 'forgetTakeoverUserInHouse:erased_user', 'forgetAssignerInHouse:erased_user'];
-		self::assertSame([10 => $userIdStep, 20 => $userIdStep], $userCalls, 'the raw user id goes in both houses');
+		$userIdStep = ['forgetOwnerInHouse:erased_user', 'forgetTakeoverUserInHouse:erased_user', 'forgetAssignerInHouse:erased_user', 'forgetUnkeyedHashes'];
+		self::assertSame([10 => $userIdStep, 20 => $userIdStep], $userCalls, 'the raw user id and what derives from it go in both houses');
 	}
 }

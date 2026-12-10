@@ -168,6 +168,9 @@ jest.mock('../../../src/components/Setup/SetupWizard.vue', () => ({
 }))
 // Floors and rooms of the household settings (moved out of Settings.spec.js
 // with the split per category, CS-PLAN-090 WP-D).
+// The app's t() asks translate() for plain text (utils/l10n.js, BUG-I18N-002).
+const PLAIN_TEXT = { escape: false, sanitize: false }
+
 describe('StructureSettings', () => {
 	let pinia
 
@@ -362,8 +365,8 @@ describe('StructureSettings', () => {
 		})
 
 		await flushPromises()
-		expect(translate).toHaveBeenCalledWith('chorestrike', 'Edit floor')
-		expect(translate).toHaveBeenCalledWith('chorestrike', 'Delete floor')
+		expect(translate).toHaveBeenCalledWith('chorestrike', 'Edit floor', undefined, undefined, PLAIN_TEXT)
+		expect(translate).toHaveBeenCalledWith('chorestrike', 'Delete floor', undefined, undefined, PLAIN_TEXT)
 	})
 
 	it('deletes a floor via the styled confirm dialog (CS-PLAN-041)', async () => {

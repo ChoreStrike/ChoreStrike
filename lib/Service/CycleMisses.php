@@ -17,7 +17,8 @@ use OCA\ChoreStrike\Db\Task;
 /**
  * The closed-cycle rows (ADR-021 decisions 3 and 5, D-091-17) and the one
  * rule of a miss: a fixed cycle that stopped being current without the
- * work is recorded as `missed`, exactly once. Split off {@see CycleService}
+ * work is recorded as `missed`, exactly once — also one an undo reopened
+ * behind later valid work. Split off {@see CycleService}
  * (RF-091-10); the completion, the undo, sleep and the timeline job record
  * through it.
  *
@@ -66,6 +67,82 @@ class CycleMisses {
 			$this->windows->missedCycles($roomTask, $task, $history, $timeZone, $now, $recorded),
 			fn (CurrentCycle $cycle): bool => $this->countsAsMissed($house, $roomTask, $cycle, $timeZone)
 		));
+	}
+
+	/**
+	 * An undo deleted the done row of a fixed cycle UNDER LOCK. When the
+	 * cycle does not become current again — a later one is done, or its
+	 * successor has opened — and its window has ended, it is a miss at
+	 * once (D-091-43). When the window is still open, the timeline job
+	 * decides once it ends ({@see leftBehind()}), by then also knowing a
+	 * sleep or a new anchor in between, which count no miss.
+	 *
+	 * @param Cycle $closed The row the undo deleted
+	 * @param CurrentCycle|null $current The current cycle after the undo
+	 * @return bool Whether the miss was written
+	 */
+	public function recordReopenedUnderLock(House $house, RoomTask $roomTask, Task $task, Cycle $closed, ?CurrentCycle $current, \DateTimeZone $timeZone, \DateTime $now): bool {
+		$day = CurrentCycle::dayOfKey($closed->getCycleKey());
+		if ($day === null || $current?->key === $closed->getCycleKey()) {
+			return false;
+		}
+		$reopened = new CurrentCycle($closed->getCycleKey(), $day, $closed->getWindowStartOn()->format('Y-m-d'), $closed->getWindowEndOn()->format('Y-m-d'));
+		return $reopened->isOverdue(WindowService::todayKey($now, $timeZone))
+			&& $this->countsAsMissed($house, $roomTask, $reopened, $timeZone)
+			&& $this->insertMissed((int)$house->getId(), $roomTask, $task, $reopened, $timeZone, $now);
+	}
+
+	/**
+	 * Record UNDER LOCK the cycles an undo left behind later valid work
+	 * ({@see leftBehind()}), exactly once each.
+	 *
+	 * @return int Rows written
+	 */
+	public function recordLeftBehindUnderLock(House $house, RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTime $now): int {
+		if ($history?->fixedCentre === null || !self::canMiss($task)) {
+			return 0;
+		}
+		$roomTaskId = (int)$roomTask->getId();
+		$reopened = $this->cycleMapper->findReopenedUnclosed([$roomTaskId], WindowService::todayKey($now, $timeZone))[$roomTaskId] ?? [];
+		$written = 0;
+		$responsible = null;
+		foreach ($this->leftBehind($house, $roomTask, $task, $history, $reopened, $timeZone) as $cycle) {
+			$responsible ??= $this->responsibility->walletIdsOf((int)$house->getId(), $roomTaskId);
+			$written += $this->insertMissed((int)$house->getId(), $roomTask, $task, $cycle, $timeZone, $now, $responsible) ? 1 : 0;
+		}
+		return $written;
+	}
+
+	/**
+	 * The fixed cycles an undo reopened behind later valid work
+	 * (BUG-UX-018): the current cycle follows the latest fulfilled rule
+	 * day, so such a cycle never becomes current again and the walk of
+	 * {@see unrecordedMissed()} does not reach it. It is a miss once the
+	 * window its completion froze has ended. A cycle after the latest
+	 * fulfilled day is left to that walk, and one from before the rule's
+	 * anchor belongs to a rule that was replaced.
+	 *
+	 * @param array<string, array{startOn: string, endOn: string}> $reopened {@see CycleMapper::findReopenedUnclosed()}
+	 * @return list<CurrentCycle>
+	 */
+	public function leftBehind(House $house, RoomTask $roomTask, Task $task, ?CycleHistory $history, array $reopened, \DateTimeZone $timeZone): array {
+		if ($reopened === [] || $history?->fixedCentre === null || !self::canMiss($task)
+			|| !$roomTask->getIsActive() || $roomTask->getSleepingSince() !== null) {
+			return [];
+		}
+		$anchor = $this->windows->anchorKey($roomTask, $timeZone);
+		$cycles = [];
+		foreach ($reopened as $key => $window) {
+			$centre = CurrentCycle::dayOfKey((string)$key);
+			if ($centre === null || $centre < $anchor || $centre >= $history->fixedCentre) {
+				continue;
+			}
+			$cycle = new CurrentCycle((string)$key, $centre, $window['startOn'], $window['endOn']);
+			if ($this->countsAsMissed($house, $roomTask, $cycle, $timeZone)) {
+				$cycles[] = $cycle;
+			}
+		}
+		return $cycles;
 	}
 
 	/**

@@ -97,13 +97,13 @@
 
 <script setup>
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ConfirmDialog from '../Common/ConfirmDialog.vue'
 import { useHouseStore } from '../../store/house.js'
 import { useTaskCycleStore } from '../../store/taskCycle.js'
 import { dateKeyInZone, formatPastDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { entryPeople } from '../../utils/taskDisplay.js'
 
 /**

@@ -109,8 +109,9 @@ without a value counts as none of these. The threshold is one backend constant.
 - **The room journal stays.** Completions and their undo keep writing their
   `delta` events, which also maintain `last_cleaned`; retained `baseline`,
   `manual_delta`, `last_done` and `reset` events keep replaying. The cache
-  columns `cleanliness`, `monster_count` and `houses.house_health` stay in the
-  schema, unread. Dropping them would be its own schema step; none is planned.
+  columns `cleanliness`, `monster_count`, `last_cleaned` (decision 8) and
+  `houses.house_health` stay in the schema, unread. Dropping them would be its
+  own schema step; none is planned.
 - **The owner's house reset goes:** `POST /house/reset`,
   `HouseService::resetHouse()`, the journal's reset writer and the *Danger
   Zone* category of the Settings, whose only content it was. Nothing is left
@@ -124,9 +125,12 @@ without a value counts as none of these. The threshold is one backend constant.
 inputs the window reads already hold: each task's rule, anchor and last valid
 completion, and names the rooms with a task past its due day in the same
 pass. It is pure. `RoomCleanliness` reads those inputs for it, per house
-or per room and never per task: four statements for up to 500 active room
-tasks (the room tasks, their definitions and two for the last valid
-completions; two more per further 500), one when no room task is active. The floor read and the statistics read the
+or per room and never per task: four statements for up to 500 room tasks
+(the room tasks, their definitions and two for the last valid completions;
+two more per further 500), one when there is none. A read that serializes
+rooms takes the ended room tasks as well, whose work is when a room was last
+cleaned (decision 8), so it grows with the one-time tasks a household has
+done; the statistics read the active ones only. The floor read and the statistics read the
 house once; a completion, undo or correction answer reads its own room after
 its write. A write that changes which tasks count without answering a room —
 a task created, saved, deleted, put to sleep or woken — makes the client read
@@ -138,6 +142,22 @@ budgets of those reads pin it. Nothing is written on a read.
 The value is not stored. A chart of cleanliness over time (FEAT-UX-058) needs
 either a stored value per room and day or a derivation from the closed cycles;
 that is decided with the schema part of CS-PLAN-092 (WP-S).
+
+### 8. Last cleaned (CS-PLAN-092 D-092-35, BUG-SEC-005)
+
+The day a room was *last cleaned* is derived on the same read: the latest work
+day among the valid completions of the room's tasks that the whole household
+may see (decision 2's visibility rule). Unlike the value it also counts bonus,
+sleeping and ended tasks, since work on them cleaned the room; a deleted task
+counts no longer. A room payload carries it as `lastCleaned`, a house-local
+day (`Y-m-d`) or `null`.
+
+The stored `rooms.last_cleaned` leaves every payload. The room journal records
+every completion in a room whatever the visibility of its task, so the stored
+day also moved with private and owner-only work, which a member may not see
+(ADR-010 D2). The journal keeps maintaining the column; nothing reads it. Days
+that only the journal knows are no longer shown: a retained `last_done` or
+`manual_delta` entry, and the completions of a deleted task.
 
 ## Consequences
 
@@ -159,7 +179,8 @@ that is decided with the schema part of CS-PLAN-092 (WP-S).
 
 ### Neutral
 
-- The journal and its replay keep their contract; `last_cleaned` is unchanged.
+- The journal and its replay keep their contract; the stored `last_cleaned`
+  is still written and no longer read (decision 8).
 - The unused cache columns stay until a reviewed schema step removes them.
 
 ## Alternatives Considered

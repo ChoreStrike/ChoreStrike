@@ -27,8 +27,8 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import Modal from '../Common/Modal.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The question of a save that changes a definition several rooms share

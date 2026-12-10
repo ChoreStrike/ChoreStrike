@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Service;
 
+use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Db\RoomTask;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\Task;
@@ -29,6 +30,7 @@ class CycleProjection {
 		private RoomTaskMapper $roomTaskMapper,
 		private TaskMapper $taskMapper,
 		private CalendarService $calendar,
+		private CompletedTaskMapper $completedTaskMapper,
 	) {
 	}
 
@@ -55,6 +57,49 @@ class CycleProjection {
 		}
 		$histories ??= $this->windows->historiesFor([(int)$roomTask->getId()]);
 		return $this->windows->currentCycle($roomTask, $task, $histories[(int)$roomTask->getId()] ?? null, $timeZone, $now);
+	}
+
+	/**
+	 * A cycle an undo makes current again takes back UNDER LOCK the
+	 * postponement its completion froze (BUG-UX-018). The room task stores
+	 * one postponement (D-091-62); while it holds a later cycle's, the
+	 * reopened one would start over with an unmoved window and three new
+	 * presses. A fixed cycle whose unmoved window has ended is current
+	 * again only with its own postponement, so every open cycle is tried,
+	 * oldest first, with the window its latest undone completion froze.
+	 * The later cycle's postponement is then lost. Where nothing is stored
+	 * the cycle was never moved, or a sleep cleared it (D-091-82): nothing
+	 * is taken back. The caller persists the room task.
+	 */
+	public function restorePostponementUnderLock(RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTimeInterface $now): void {
+		$stored = $roomTask->getCycleKey();
+		$open = $stored === null ? [] : array_values(array_filter(
+			$this->windows->openCycles($roomTask, $task, $history, $timeZone, $now),
+			static fn (CurrentCycle $cycle): bool => $cycle->key !== $stored
+		));
+		if ($open === []) {
+			return;
+		}
+		$frozen = $this->completedTaskMapper->findUndoneWindows((int)$roomTask->getId(), array_map(static fn (CurrentCycle $cycle): string => $cycle->key, $open));
+		foreach ($open as $cycle) {
+			$restore = isset($frozen[$cycle->key]) ? WindowService::frozenPostponement($cycle, $frozen[$cycle->key]) : null;
+			if ($restore === null) {
+				continue;
+			}
+			$probe = clone $roomTask;
+			self::storePostponement($probe, $cycle->key, $restore);
+			if ($this->windows->currentCycle($probe, $task, $history, $timeZone, $now)?->key === $cycle->key) {
+				self::storePostponement($roomTask, $cycle->key, $restore);
+				return;
+			}
+		}
+	}
+
+	/** @param array{days: int, count: int} $postponement */
+	private static function storePostponement(RoomTask $roomTask, string $cycleKey, array $postponement): void {
+		$roomTask->setCycleKey($cycleKey);
+		$roomTask->setPostponeDays($postponement['days']);
+		$roomTask->setPostponeCount($postponement['count']);
 	}
 
 	/**

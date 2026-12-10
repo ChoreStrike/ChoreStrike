@@ -65,9 +65,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from '../Common/Icon.vue'
 import { ENERGY_MAX, ENERGY_MIN, weekDays } from '../../constants/scheduling.js'
+import { t } from '../../utils/l10n.js'
 
 defineProps({
 	/** Budget map keyed by weekday */

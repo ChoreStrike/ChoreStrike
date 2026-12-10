@@ -95,7 +95,7 @@ class OwnerCommandAuthorizationTest extends IntegrationTestCase {
 			return $realHouses->findForUpdate($houseId);
 		});
 		$commands = new CommandService(new TransactionExecutor($this->db), $houses,
-			\OC::$server->get(CommandReceiptMapper::class), $logger, \OC::$server->getL10N('chorestrike'));
+			\OC::$server->get(CommandReceiptMapper::class), $logger, \OC::$server->getL10N('chorestrike'), \OC::$server->get(\OCP\Security\ICrypto::class));
 		$property = new \ReflectionProperty($service, 'commands');
 		$property->setAccessible(true);
 		$property->setValue($service, $commands);

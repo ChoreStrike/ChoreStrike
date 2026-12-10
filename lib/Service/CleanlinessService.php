@@ -34,30 +34,41 @@ class CleanlinessService {
 	/**
 	 * What one read of the rooms yields: the unrounded value of every
 	 * room with counted tasks, their mean weighted by priority 1 to 3
-	 * (decision 3), and the rooms that need cleaning, those with a counted
-	 * task past its due day *X1* (decision 4). Pure: it reads nothing. A
-	 * caller hands in one read of the room tasks, their definitions and
-	 * their histories ({@see WindowService::historiesFor()}) for the whole
-	 * house, never one per room or task.
+	 * (decision 3), the rooms that need cleaning, those with a counted
+	 * task past its due day *X1* (decision 4), and the day a room was last
+	 * cleaned (decision 8): the latest work day among its tasks that the
+	 * whole household may see, whatever their kind and also when they have
+	 * ended. Pure: it reads nothing. A caller hands in one read of the
+	 * room tasks, their definitions and their histories
+	 * ({@see WindowService::historiesFor()}) for the whole house, never one
+	 * per room or task.
 	 *
 	 * @param list<RoomTask> $roomTasks
 	 * @param array<int, Task> $tasks By task id
 	 * @param array<int, CycleHistory> $histories By room task id
-	 * @return array{values: array<int, float>, pastDue: list<int>} Values by room id, rooms without counted tasks absent; ids of the rooms with a task past its due day
+	 * @return array{values: array<int, float>, pastDue: list<int>, lastDone: array<int, string>} Values by room id, rooms without counted tasks absent; ids of the rooms with a task past its due day; house-local days (`Y-m-d`) by room id, rooms without visible work absent
 	 */
 	public function roomReadings(array $roomTasks, array $tasks, array $histories, \DateTimeZone $timeZone, \DateTimeInterface $now): array {
 		$day = WindowService::todayKey($now, $timeZone);
 		$sums = [];
 		$weights = [];
 		$pastDue = [];
+		$lastDone = [];
 		foreach ($roomTasks as $roomTask) {
 			$task = $tasks[(int)$roomTask->getTaskId()] ?? null;
-			$points = $task === null ? null : $this->points($roomTask, $task, $histories[(int)$roomTask->getId()] ?? null, $timeZone, $now);
-			if ($task === null || $points === null) {
+			if ($task === null) {
+				continue;
+			}
+			$roomId = (int)$roomTask->getRoomId();
+			$history = $histories[(int)$roomTask->getId()] ?? null;
+			if ($history?->latestWorkDay !== null && $task->getVisibilityType() === Task::VISIBILITY_PUBLIC) {
+				$lastDone[$roomId] = max($lastDone[$roomId] ?? '', $history->latestWorkDay);
+			}
+			$points = $this->points($roomTask, $task, $history, $timeZone, $now);
+			if ($points === null) {
 				continue;
 			}
 			$weight = max(1, min(3, (int)$task->getPriority()));
-			$roomId = (int)$roomTask->getRoomId();
 			$sums[$roomId] = ($sums[$roomId] ?? 0.0) + self::curve($day, ...$points) * $weight;
 			$weights[$roomId] = ($weights[$roomId] ?? 0) + $weight;
 			// After the due day the task is below 50 on the curve.
@@ -67,7 +78,7 @@ class CleanlinessService {
 		foreach ($sums as $roomId => $sum) {
 			$values[$roomId] = $sum / $weights[$roomId];
 		}
-		return ['values' => $values, 'pastDue' => array_keys(array_filter($pastDue))];
+		return ['values' => $values, 'pastDue' => array_keys(array_filter($pastDue)), 'lastDone' => $lastDone];
 	}
 
 	/**

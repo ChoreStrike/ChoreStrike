@@ -60,6 +60,9 @@ class CoinMultiplierService {
 		if (!in_array($factor, EffortAllocationService::COIN_FACTORS, true)) {
 			throw new \InvalidArgumentException($this->l10n->t('The coin factor must be 1, 2 or 3'));
 		}
+		$this->authorization->requireHouseOwner($houseId);
+		// The receipt names the member as stored, whatever the caller's spelling: MariaDB compares a padded ID as equal.
+		$userId = $this->memberOrNotFound($houseId, $userId)->getNextcloudUserId();
 		$this->ownerCommand($houseId, $commandId, self::ACTION_FACTOR, ['userId' => $userId, 'factor' => $factor], function () use ($houseId, $userId, $factor): array {
 			$member = $this->houseUserMapper->findForUpdate((int)$this->memberOrNotFound($houseId, $userId)->getId());
 			$member->setCoinFactor($factor);

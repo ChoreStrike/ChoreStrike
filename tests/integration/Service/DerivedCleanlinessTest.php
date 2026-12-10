@@ -11,6 +11,8 @@ namespace OCA\ChoreStrike\Tests\Integration\Service;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
+use OCA\ChoreStrike\Db\RoomTaskMapper;
+use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Service\CompletionDateCommand;
 use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\FloorService;
@@ -97,7 +99,7 @@ class DerivedCleanlinessTest extends IntegrationTestCase {
 	public function testRooms_CarryThePriorityWeightedMeanOfTheirCountedTasks(): void {
 		$f = $this->household();
 
-		$values = \OC::$server->get(RoomCleanliness::class)->valuesOf($this->house($f['houseId']));
+		$values = \OC::$server->get(RoomCleanliness::class)->readingsOf($this->house($f['houseId']))['values'];
 
 		self::assertEqualsWithDelta(37.5, $values[$f['kitchen']], 1e-9, '(0 x 1 + 50 x 3) / 4');
 		self::assertSame(100.0, $values[$f['bath']], 'the private task does not count');
@@ -165,7 +167,43 @@ class DerivedCleanlinessTest extends IntegrationTestCase {
 
 		self::assertSame(38, $cleanliness->payloadOf($this->house($f['houseId']), $kitchen)['cleanliness']);
 		self::assertNull($cleanliness->payloadOf($this->house($otherHouseId), $kitchen)['cleanliness']);
-		self::assertSame([], $cleanliness->valuesOf($this->house($otherHouseId), $f['kitchen']));
+		self::assertSame(['values' => [], 'pastDue' => [], 'lastDone' => []], $cleanliness->readingsOf($this->house($otherHouseId), $f['kitchen']));
+	}
+
+	/**
+	 * BUG-SEC-005 (ADR-024 decision 8): the day a room was last cleaned
+	 * follows only the work the whole household may see. A private and an
+	 * owner-only completion stamp the room journal's cache, and no payload;
+	 * a one-time task that ended with its work still names its day.
+	 */
+	public function testLastCleaned_FollowsOnlyTheWorkTheWholeHouseholdMaySee(): void {
+		$f = $this->household();
+		$private = $this->mount($f['houseId'], $f['kitchen'], 'Private shelf', 0, ['visibility_type' => Task::VISIBILITY_PRIVATE]);
+		$ownerOnly = $this->mount($f['houseId'], $f['kitchen'], 'Fuse box', 0, ['visibility_type' => Task::VISIBILITY_ADMIN_ONLY]);
+		$once = $this->mount($f['houseId'], $f['attic'], 'Clear out', 0, ['recurrence_mode' => Task::RECURRENCE_ONCE]);
+		$done = [];
+		foreach ([$private, $ownerOnly, $once] as $roomTaskId) {
+			$done[$roomTaskId] = (int)$this->completeOccurrence($this->completions, $f['houseId'], self::OWNER, $roomTaskId)['completionId'];
+		}
+		// The day the work was stamped with, should the clock pass midnight meanwhile.
+		$clearedOn = \OC::$server->get(\OCA\ChoreStrike\Db\CompletedTaskMapper::class)->find($done[$once])->getWorkDate()->format('Y-m-d');
+		$rooms = \OC::$server->get(RoomMapper::class);
+		self::assertNotNull($rooms->find($f['kitchen'])->getLastCleaned(), 'the journal stamps every completion');
+		self::assertFalse((bool)\OC::$server->get(RoomTaskMapper::class)->find($once)->getIsActive(), 'the one-time task ended with its work');
+
+		$this->actingAs(self::HELPER);
+		$house = $this->house($f['houseId']);
+		$floors = \OC::$server->get(FloorService::class)->getFloorsWithRooms($house);
+
+		self::assertSame(
+			[$f['kitchen'] => null, $f['bath'] => $this->today, $f['attic'] => $clearedOn],
+			array_column(array_merge($floors[0]['rooms'], $floors[1]['rooms']), 'lastCleaned', 'id'),
+			'the Kitchen saw private and owner-only work only; the Attic an ended one-time task'
+		);
+		$cleanliness = \OC::$server->get(RoomCleanliness::class);
+		self::assertNull($cleanliness->payloadOf($house, $rooms->find($f['kitchen']))['lastCleaned'], 'the room of a command\'s answer carries the same day');
+		self::assertSame($clearedOn, $cleanliness->payloadOf($house, $rooms->find($f['attic']))['lastCleaned']);
+		self::assertNull($cleanliness->payloadOf($house, $rooms->find($f['attic']))['cleanliness'], 'an ended task counts for no cleanliness');
 	}
 
 	public function testHouseStats_HouseWithoutCountedTasks_HasNoHealth(): void {
@@ -225,7 +263,7 @@ class DerivedCleanlinessTest extends IntegrationTestCase {
 
 	/**
 	 * ADR-024 decision 6: a read costs the same for ten and for a hundred
-	 * tasks: the active room tasks, their definitions and two statements
+	 * tasks: the room tasks that are not deleted, their definitions and two statements
 	 * for their last valid completions. The floor read adds its floors and
 	 * rooms, the statistics the house as well.
 	 */
@@ -246,7 +284,7 @@ class DerivedCleanlinessTest extends IntegrationTestCase {
 			$counter = QueryCounter::attach($this->db);
 			try {
 				$counter->mark();
-				$values = \OC::$server->get(RoomCleanliness::class)->valuesOf($house);
+				$values = \OC::$server->get(RoomCleanliness::class)->readingsOf($house)['values'];
 				$counts[$size]['values'] = $counter->count();
 				$counter->mark();
 				\OC::$server->get(FloorService::class)->getFloorsWithRooms($house);

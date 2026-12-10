@@ -50,10 +50,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref } from 'vue'
 import { useUserStore } from '../../store/user.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Owner-only coin factor per member (CS-PLAN-091 WP-B5, ADR-021 decision

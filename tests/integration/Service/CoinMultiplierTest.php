@@ -108,6 +108,15 @@ class CoinMultiplierTest extends IntegrationTestCase {
 		} catch (NotFoundException $e) {
 			// 404, as the API reference says.
 		}
+		// A padded ID is nobody where the database compares exactly, and the stored member on MariaDB:
+		// there the receipt names the member, so the exact spelling replays it.
+		$commandId = $this->newCommandId();
+		try {
+			self::assertSame(self::KID, $this->multipliers->setFactor($f['houseId'], self::KID . ' ', 1, $commandId)->getNextcloudUserId());
+			self::assertSame(1, $this->multipliers->setFactor($f['houseId'], self::KID, 1, $commandId)->getCoinFactor());
+		} catch (NotFoundException $e) {
+			self::assertSame(2, $this->member($f['houseId'], self::KID)->getCoinFactor());
+		}
 
 		$this->actingAs(self::HELPER);
 		$this->expectException(ForbiddenException::class);

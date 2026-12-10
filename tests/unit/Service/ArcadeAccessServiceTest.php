@@ -416,6 +416,16 @@ class ArcadeAccessServiceTest extends TestCase {
 		$this->assertSame(['lock', 'maxId', 'set'], $calls);
 	}
 
+	/** Review of CS-PLAN-092 WP-E: MariaDB finds a member by a padded ID; the start point is the member's. */
+	public function testResetMember_StoresTheStartPointUnderTheStoredUserId(): void {
+		$this->auth->method('requireHouseOwner')->willReturn($this->member(null, 'owner', 'Owner', 1));
+		$this->houseUsers->method('findByHouseAndUser')->with(1, 'kid ')->willReturn($this->member());
+		$this->completedTasks->method('maxId')->willReturn(42);
+		$this->startPoints->expects($this->once())->method('set')->with('kid', 42, $this->anything());
+
+		$this->service->resetMember(1, 'kid ');
+	}
+
 	public function testResetMember_AuditsTheTargetByMemberId(): void {
 		$this->auth->method('requireHouseOwner')->willReturn($this->member(null, 'owner', 'Owner', 1));
 		$this->houseUsers->method('findByHouseAndUser')->willReturn($this->member());

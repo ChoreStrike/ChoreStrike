@@ -25,10 +25,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { useHouseStore } from '../../store/house.js'
 import { addDaysToKey, dateKeyInZone, formatDayKey, todayKeyInZone } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 import { asleepLabel } from '../../utils/taskDisplay.js'
 
 /**

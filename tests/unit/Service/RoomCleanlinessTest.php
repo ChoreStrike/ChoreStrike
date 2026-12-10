@@ -88,6 +88,7 @@ class RoomCleanlinessTest extends TestCase {
 		// The stored caches of the room journal: no payload carries them.
 		$room->setCleanliness(100);
 		$room->setMonsterCount(4);
+		$room->setLastCleaned(new \DateTime('2026-12-09 18:00:00 UTC'));
 		return $room;
 	}
 
@@ -100,8 +101,9 @@ class RoomCleanlinessTest extends TestCase {
 		return [$roomTaskId => ['id' => 5, 'workDay' => '2026-12-01', 'cycleKey' => 'c4', 'fixedCentre' => null]];
 	}
 
-	public function testValuesOf_House_ReadsTheHouseOnceAndLeavesOutRoomsWithoutCountedTasks(): void {
-		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, true, null)
+	public function testReadingsOf_House_ReadsTheHouseOnceAndLeavesOutRoomsWithoutCountedTasks(): void {
+		// Ended tasks are read too: their work is when a room was last cleaned.
+		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, false, null)
 			->willReturn([$this->roomTask(11, 7, 3), $this->roomTask(12, 8, 4)]);
 		$this->roomTaskMapper->expects($this->never())->method('findByRoomId');
 		$this->taskMapper->expects($this->once())->method('findByIds')->with([7, 8])
@@ -109,23 +111,36 @@ class RoomCleanlinessTest extends TestCase {
 		$this->completedTaskMapper->expects($this->once())->method('findCycleAnchorsByRoomTasks')->with([11, 12])
 			->willReturn($this->doneOnTheFirst(11));
 
-		$values = $this->roomCleanliness->valuesOf($this->house, null, $this->onDay('2026-12-04'));
+		$readings = $this->roomCleanliness->readingsOf($this->house, null, $this->onDay('2026-12-04'));
 
-		self::assertSame([3], array_keys($values), 'the room whose only task is private has no value');
-		self::assertEqualsWithDelta(100 - 50 * 3 / 7, $values[3], 1e-9);
+		self::assertSame([3], array_keys($readings['values']), 'the room whose only task is private has no value');
+		self::assertEqualsWithDelta(100 - 50 * 3 / 7, $readings['values'][3], 1e-9);
+		self::assertSame([3 => '2026-12-01'], $readings['lastDone']);
 	}
 
-	public function testValuesOf_OneRoom_ReadsOnlyThatRoomOfTheHouse(): void {
-		// Scoped to the house: a room of another house would have no room tasks here.
-		$this->roomTaskMapper->expects($this->never())->method('findByRoomId');
-		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, true, 3)
+	/** Review of CS-PLAN-092 WP-E: the statistics read no day, so they leave the ended tasks unread. */
+	public function testReadingsOf_ForTheFiguresAlone_ReadsOnlyTheActiveTasks(): void {
+		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, true, null)
 			->willReturn([$this->roomTask(11, 7, 3)]);
 		$this->taskMapper->method('findByIds')->willReturn([7 => $this->task(7)]);
 		$this->completedTaskMapper->method('findCycleAnchorsByRoomTasks')->willReturn($this->doneOnTheFirst(11));
 
-		$values = $this->roomCleanliness->valuesOf($this->house, 3, $this->onDay('2026-12-08'));
+		$readings = $this->roomCleanliness->readingsOf($this->house, null, $this->onDay('2026-12-08'), false);
 
-		self::assertSame([3 => 50.0], $values, 'on the due day in the house timezone');
+		self::assertSame([3 => 50.0], $readings['values']);
+	}
+
+	public function testReadingsOf_OneRoom_ReadsOnlyThatRoomOfTheHouse(): void {
+		// Scoped to the house: a room of another house would have no room tasks here.
+		$this->roomTaskMapper->expects($this->never())->method('findByRoomId');
+		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, false, 3)
+			->willReturn([$this->roomTask(11, 7, 3)]);
+		$this->taskMapper->method('findByIds')->willReturn([7 => $this->task(7)]);
+		$this->completedTaskMapper->method('findCycleAnchorsByRoomTasks')->willReturn($this->doneOnTheFirst(11));
+
+		$readings = $this->roomCleanliness->readingsOf($this->house, 3, $this->onDay('2026-12-08'));
+
+		self::assertSame([3 => 50.0], $readings['values'], 'on the due day in the house timezone');
 	}
 
 	public function testReadingsOf_NamesTheRoomsWithATaskPastItsDueDay(): void {
@@ -136,39 +151,44 @@ class RoomCleanlinessTest extends TestCase {
 		$onTheDueDay = $this->roomCleanliness->readingsOf($this->house, null, $this->onDay('2026-12-08'));
 		$theDayAfter = $this->roomCleanliness->readingsOf($this->house, null, $this->onDay('2026-12-09'));
 
-		self::assertSame(['values' => [3 => 50.0], 'pastDue' => []], $onTheDueDay);
+		self::assertSame(['values' => [3 => 50.0], 'pastDue' => [], 'lastDone' => [3 => '2026-12-01']], $onTheDueDay);
 		self::assertSame([3], $theDayAfter['pastDue'], 'the private task of room 4, never done, does not count');
 	}
 
-	public function testValuesOf_WithoutRoomTasks_StopsAfterTheFirstRead(): void {
+	public function testReadingsOf_WithoutRoomTasks_StopsAfterTheFirstRead(): void {
 		$this->roomTaskMapper->method('findByHouse')->willReturn([]);
 		$this->taskMapper->expects($this->never())->method('findByIds');
 		$this->completedTaskMapper->expects($this->never())->method('findCycleAnchorsByRoomTasks');
 
-		self::assertSame(['values' => [], 'pastDue' => []], $this->roomCleanliness->readingsOf($this->house));
-		self::assertSame([], $this->roomCleanliness->valuesOf($this->house));
+		self::assertSame(['values' => [], 'pastDue' => [], 'lastDone' => []], $this->roomCleanliness->readingsOf($this->house));
 	}
 
 	public function testPayload_CarriesTheRoundedDerivedValueInPlaceOfTheStoredCaches(): void {
-		$payload = RoomCleanliness::payload($this->room(3), [3 => 78.5, 4 => 12.0]);
+		$payload = RoomCleanliness::payload($this->room(3), ['values' => [3 => 78.5, 4 => 12.0], 'pastDue' => [], 'lastDone' => [3 => '2026-12-02']]);
 
 		self::assertSame(79, $payload['cleanliness'], 'rounded half up, not the stored 100');
+		self::assertSame('2026-12-02', $payload['lastCleaned'], 'the derived day, not the stored instant of the journal');
 		self::assertSame(3, $payload['id']);
 		self::assertSame('Room 3', $payload['name']);
 		self::assertArrayNotHasKey('monsterCount', $payload);
 	}
 
 	public function testPayload_RoomWithoutAValue_SendsNull(): void {
-		$payload = RoomCleanliness::payload($this->room(9), [3 => 78.5]);
+		$payload = RoomCleanliness::payload($this->room(9), ['values' => [3 => 78.5], 'pastDue' => [], 'lastDone' => [3 => '2026-12-02']]);
 
 		self::assertArrayHasKey('cleanliness', $payload);
 		self::assertNull($payload['cleanliness']);
+		self::assertArrayHasKey('lastCleaned', $payload);
+		self::assertNull($payload['lastCleaned'], 'the stored instant never reaches a payload');
 	}
 
 	public function testPayloadOf_ReadsTheRoomOfACommand(): void {
-		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, true, 3)->willReturn([]);
+		$this->roomTaskMapper->expects($this->once())->method('findByHouse')->with(1, false, 3)->willReturn([]);
 
-		self::assertNull($this->roomCleanliness->payloadOf($this->house, $this->room(3))['cleanliness']);
+		$payload = $this->roomCleanliness->payloadOf($this->house, $this->room(3));
+
+		self::assertNull($payload['cleanliness']);
+		self::assertNull($payload['lastCleaned']);
 	}
 
 	public function testFigures_MeanOfTheRoomsWithAValueAndTheThresholdOnTheRoundedValue(): void {

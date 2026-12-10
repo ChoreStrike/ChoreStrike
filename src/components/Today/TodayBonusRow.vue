@@ -69,7 +69,6 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import HoldButton from '../Common/HoldButton.vue'
 import Icon from '../Common/Icon.vue'
@@ -78,6 +77,7 @@ import TaskMeta from '../Tasks/TaskMeta.vue'
 import { useRoomsStore } from '../../store/rooms.js'
 import { useRoomTasksStore } from '../../store/roomTasks.js'
 import { useUserStore } from '../../store/user.js'
+import { t } from '../../utils/l10n.js'
 import { assignmentLabel, locationLabel, memberNames, taskEnergy } from '../../utils/taskDisplay.js'
 
 /**

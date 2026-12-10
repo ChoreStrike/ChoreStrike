@@ -27,8 +27,8 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The sub-tasks of a task's current cycle, to tick (ADR-021 decision 3):

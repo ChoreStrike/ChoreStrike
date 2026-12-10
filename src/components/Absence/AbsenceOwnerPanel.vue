@@ -42,11 +42,11 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import AbsenceRangeForm from './AbsenceRangeForm.vue'
 import { usePausesStore } from '../../store/pauses.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 const EMPTY_RANGE = () => ({ startDate: '', endDate: '' })
 

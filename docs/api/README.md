@@ -121,6 +121,12 @@ applies to coins of completions recorded from now on; completed work keeps the
 factors frozen on it. Answers with the member; the member list (`GET /users`)
 carries each member's `coinFactor`. A repeated `commandId` replays.
 
+`{userId}` is the member's Nextcloud user ID, here and in the two member routes
+below (arcade reset, scheduling). The routes take every character Nextcloud
+allows in a user ID — letters, digits, the space and `_.@-'` — and nothing
+else, the space not at either end; clients percent-encode the segment
+(BUG-API-002).
+
 #### POST /house/bonus-periods · DELETE /house/bonus-periods/{id}
 Owner only (ADR-021 §11, CS-PLAN-091 WP-B5). `POST` takes
 `{ "commandId": "<uuid>", "startsOn": "Y-m-d", "days": 1 }` (`days` 1–3,
@@ -207,7 +213,8 @@ anew. Highscores stay. The start point lives in the member's per-user app
 config (`arcade_reset`) and is deleted with the account. Audited. No body.
 Response: the progress list of `GET /house/arcade-progress`. Failure
 envelopes: `403 FORBIDDEN` for non-owners and for a `userId` that is not a
-member of the house (no write), `500 ARCADE_SETTINGS_ERROR`.
+member of the house (no write), `500 ARCADE_SETTINGS_ERROR`. `{userId}` as in
+`PUT /house/members/{userId}/coin-factor`.
 
 #### GET /house/arcade-progress
 Owner-only list of every member's finished chores since their last reset,
@@ -599,7 +606,10 @@ the pre-check fails the whole apply with `400` and zero persisted rows.
 > (`{ totalRooms, averageCleanliness, roomsNeedingCleaning }`, the last as in `GET /house/stats`).
 > The `room` block of a task row
 > (`GET /room-tasks`, *Today*, the range) names the room and carries no `cleanliness`.
-> `lastCleaned` still comes from the room journal. The rooms of a floor come in the order
+> `lastCleaned` is the house-local day (`Y-m-d`, or `null`) of the latest work on a task of
+> the room that the whole household may see, derived on the same read (ADR-024 decision 8);
+> before `0.8.0-alpha.6` it was an instant from the room journal, which also moved with
+> private work. The rooms of a floor come in the order
 > they were created. The aggregates drop
 > `rewards.cleanlinessChange`, the journal delta no client shows.
 
@@ -844,7 +854,10 @@ task's sub-tasks is a `400`.
   an unchanged sleep state is never checked again.
 - **Receipt:** a version that moved on answers `409 STALE_TARGET`, an inactive
   task `409 CONFLICT`. A repeated `commandId` with the same body replays
-  (`replay: true`); with another body it is a `409 CONFLICT`. Execution and
+  (`replay: true`); with another body it is a `409 CONFLICT`, and so is the
+  retry of a command from before `0.8.0-alpha.6` once an account erasure in
+  the house forgot the payload hashes of that time (BUG-SEC-004) — nothing
+  runs twice. Execution and
   replay decide with the member as they are now: whoever left the house, lost
   sight of the task or became a child gets the refusal, never the stored
   answer. A committed save writes one audit event.
@@ -1674,7 +1687,8 @@ member's `preferredWeekdays` and `maxDailyTasks` child limit (`null` =
 unlimited, integer = finite bound, decision D5).
 
 #### PUT /scheduling/members/{userId}
-Update another member's weekday availability/energy (house owner only).
+Update another member's weekday availability/energy (house owner only);
+`{userId}` as in `PUT /house/members/{userId}/coin-factor`.
 The closed payload also accepts `preferredWeekdays` (a list of weekday keys
 that replaces the stored one) and the child limit (decision D5):
 `maxDailyTasks` omitted = unchanged, explicit `null` = unlimited,

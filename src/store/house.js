@@ -3,10 +3,10 @@
  * @license MIT
  */
 
-import { translate as t } from '@nextcloud/l10n'
 import { defineStore } from 'pinia'
 import { api, setCatalogEnabled } from '../services/api.js'
 import { generateCommandId, rememberCommand, settleCommand } from '../utils/commandId.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 import { DEFAULT_CATEGORY_LIST } from '../utils/taskCategories.js'
 

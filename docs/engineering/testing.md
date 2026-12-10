@@ -1429,8 +1429,14 @@ fixtures or lock choreography elsewhere:
   window-changing command (creation, assignees, rule, flex, first date,
   completion, undo, house zone, job pass), missed fixed-day cycles written
   exactly once — repeated and concurrent job passes — never before the
-  cutover day and never for an after-completion rule, sub-task ticks per
-  cycle with partly ticked work kept, and bonus tasks without a cycle.
+  cutover day and never for an after-completion rule, the older of two
+  cycles done early whose entry is deleted (missed once its frozen window
+  ended, open again when the later entry goes too), an entry deleted after
+  its cycle's unmoved window ended and both entries of two cycles deleted in
+  turn (the cycle is current again with its own postponement), a cycle done
+  and deleted twice (the window of its latest entry counts; BUG-UX-018), sub-task
+  ticks per cycle with partly ticked work kept, and bonus tasks without a
+  cycle.
 - `tests/integration/Service/RecordingForOthersTest.php` — recording for
   someone else with the recorder kept on the entry, the default split of a
   hold, a private task crediting only who may see it, the takeover of a red
@@ -1439,7 +1445,10 @@ fixtures or lock choreography elsewhere:
   one closed cycle.
 - `tests/integration/Service/PostponeAndHistoryTest.php` — the postpone
   command (half the flex days, three times, every member, the refusals, the
-  replay, the count frozen on the completion and reset for the next cycle),
+  replay, the count frozen on the completion and reset for the next cycle,
+  and an undo after the next cycle was postponed, which gives the reopened
+  cycle its own window and presses back under a fixed and an
+  after-completion rule; BUG-UX-018),
   the date correction with what hangs on the day (class, closed cycle, room
   event, next window, the follower of an older entry, weekly goal and
   rhythm, the neighbour rule), the narrowed rights of members, and the recent
@@ -1542,7 +1551,8 @@ fixtures or lock choreography elsewhere:
   the rooms that need cleaning (from the day after a due day, also when the
   room is clean).
   `tests/unit/Service/RoomCleanlinessTest.php` pins the read (one per house
-  or room, one statement when nothing is active) and the one room payload
+  or room, one statement when there is no room task, the ended tasks only
+  where rooms are serialized) and the one room payload
   without the stored caches; `roomTasks.spec.js` and `taskCycle.spec.js` pin
   that a created, saved, deleted, sleeping or woken task rereads the loaded
   rooms; `RoomTest` pins the keys of the plain room
@@ -1562,6 +1572,52 @@ fixtures or lock choreography elsewhere:
   pins that the reset, its category and its route are gone. The seed answer
   carries no cleanliness: specs read it from `GET /floors/with-rooms`
   (`listRoomValues()` in `fixtures/rooms.ts`).
+- The defects of CS-PLAN-092 WP-E:
+  - *Names in translated text (BUG-I18N-002).* `tests/unit/utils/l10n.spec.js`
+    runs the real `@nextcloud/l10n` behind the app's `t()`: names with `&`, an
+    apostrophe, `<` and markup come back unchanged, a Vue text binding shows
+    them as typed, and no file under `src/` uses `v-html`.
+    `tests/unit/utils/toast.spec.js` pins that a toast escapes its text once.
+    Specs that assert the arguments of the library's `translate` expect the
+    plain-text options.
+  - *Member routes (BUG-API-002).* `RouteMatrixTest` pins the three routes'
+    requirement on every character Nextcloud allows in a user ID and on what
+    it refuses, a space at either end included;
+    `tests/integration/Controller/MemberUserIdRouteTest.php`
+    generates and matches the URLs with Nextcloud's own router, as a request
+    with the route's verb, and runs the three services for a member named
+    with a space and an apostrophe; `ArcadeAccessServiceTest` and
+    `CoinMultiplierTest` pin that a padded ID, which MariaDB compares as
+    equal, acts on the member as stored;
+    `scheduling.spec.js` pins the encoded path, and `members-owner.spec.ts`
+    edits, rewards and resets such a member in the browser (a required
+    scenario of the gate).
+  - *Last cleaned (BUG-SEC-005).* `CleanlinessServiceTest` and
+    `RoomCleanlinessTest` pin the day per room and the payload;
+    `DerivedCleanlinessTest` completes a private and an owner-only task in a
+    room and reads no day for it while the journal's column moved, and still
+    reads the day of an ended one-time task; `RoomTest` pins that the plain
+    serialization carries no `lastCleaned`; `TaskGroupList.spec.js` shows the
+    day key.
+  - *Receipt hashes (BUG-SEC-004).* `CommandServiceTest` pins that the stored
+    hash is not the digest of the payload alone, that a receipt with the
+    unkeyed hash keeps replaying and that it conflicts once the house forgot
+    its hash; `AccountErasureTest` shows that after an erasure no receipt of
+    the house carries a hash derived from the erased user ID. Unit tests
+    build the service with `tests/unit/Service/KeyedTestCrypto.php`.
+  - *Erasure rewrites (CR-SVC-69).* `AccountErasureTest` erases an account
+    with 520 completions and 520 closed cycles that name its wallet and 15
+    that do not: two reads and two writes per table, both reads filtered in
+    the statement, and fewer statements for the whole erasure than the wallet
+    has rows. The suite runs it on PostgreSQL, MariaDB and SQLite; PostgreSQL
+    compares the JSON column as text.
+  - *Two corrections of a rhythm (BUG-UX-018).* The integration tests
+    named above, on PostgreSQL, MariaDB and SQLite, and
+    `tests/unit/Service/CycleCorrectionsTest.php` for the rules alone: the
+    days and presses a frozen window tells (after a completion only what
+    presses can have moved), the restore while the unmoved window is open and
+    after it ended, the cases that leave the stored postponement alone, and
+    which reopened cycles are behind valid work.
 - Browser layer: `family-rhythm.spec.ts`, describes *"Family rhythm —
   derived cycles"* (the receipt and its coded conflicts) and *"Family rhythm
   — absences, limits & visibility"* (absences and a house pause leaving the

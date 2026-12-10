@@ -197,6 +197,51 @@ class PostponeAndHistoryTest extends IntegrationTestCase {
 		self::assertSame(ConflictException::REASON_NOT_POSTPONABLE, $this->reasonOf(fn () => $this->postpone($f, self::HELPER)));
 	}
 
+	/**
+	 * BUG-UX-018: a room task stores one postponement. A cycle was
+	 * postponed and done, the cycle after it was postponed too, and the
+	 * first entry is then deleted: the reopened cycle takes back its own
+	 * postponement and its presses from the window its completion froze.
+	 *
+	 * @dataProvider ruleShapes
+	 */
+	public function testUndo_AfterTheNextCycleWasPostponed_ReopensTheCycleWithItsOwnPostponement(bool $fixed): void {
+		// The weekday of the fixture's today, not of the moment the suite was built.
+		$rule = $fixed ? ['scheduling_mode' => 'static', 'fixed_schedule_days' => json_encode([strtolower((new \DateTime($this->today))->format('l'))])] : [];
+		$f = $this->fixture($rule + ['frequency_type' => 'weekly', 'flex_days' => 3]);
+		$shown = $this->block($f);
+		$this->postpone($f, self::HELPER);
+		$this->postpone($f, self::HELPER);
+		$completionId = $this->complete($f, self::OWNER);
+		$entry = $this->entry($completionId);
+		self::assertSame([$this->day(1), $this->day(7)], [substr((string)$entry['window_start_on'], 0, 10), substr((string)$entry['window_end_on'], 0, 10)]);
+		// The next cycle takes the one stored postponement for its own key.
+		$next = $this->postpone($f, self::HELPER)['cycle'];
+		self::assertSame([$this->day(6), $this->day(12), 1], [$next['windowStartOn'], $next['windowEndOn'], $next['postponeCount']]);
+
+		$this->completionService->undo($f['houseId'], $this->member($f['houseId'], self::OWNER), $completionId, $this->newCommandId(), 0, null);
+
+		$reopened = $this->block($f);
+		self::assertSame(
+			[$shown['cycleKey'], $this->day(1), $this->day(7), 2, true],
+			[$reopened['cycleKey'], $reopened['windowStartOn'], $reopened['windowEndOn'], $reopened['postponeCount'], $reopened['canPostpone']],
+			'the window and the presses of the reopened cycle, not of the one after it'
+		);
+		self::assertSame($this->day(7), substr((string)$this->rows('chorestrike_room_tasks', 'id', $f['roomTaskId'])[0]['next_due'], 0, 10), 'the projection follows');
+		self::assertSame(3, $this->postpone($f, self::HELPER)['cycle']['postponeCount'], 'the limit counts the presses before the undo');
+		self::assertSame(ConflictException::REASON_NOT_POSTPONABLE, $this->reasonOf(fn () => $this->postpone($f, self::HELPER)));
+
+		// Done again, the cycle after it starts without the postponement it had: one is stored.
+		$this->complete($f, self::OWNER);
+		$after = $this->block($f);
+		self::assertSame([$this->day(4), $this->day(10), 0], [$after['windowStartOn'], $after['windowEndOn'], $after['postponeCount']]);
+	}
+
+	/** @return array<string, array{0: bool}> A fixed rule on today's weekday, and after completion. */
+	public static function ruleShapes(): array {
+		return ['fixed days' => [true], 'after completion' => [false]];
+	}
+
 	/** D-091-60: an undo keeps the sub-task ticks; the next completion marks every sub-task anyway. */
 	public function testUndo_KeepsTheSubTaskTicksOfTheCycle(): void {
 		$f = $this->fixture(['frequency_type' => 'weekly']);

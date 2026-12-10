@@ -466,6 +466,161 @@ class CycleTimelineTest extends IntegrationTestCase {
 		self::assertSame([['d' . $older, Cycle::OUTCOME_DONE]], $this->outcomes($f), 'late work closes it once');
 	}
 
+	/**
+	 * BUG-UX-018: two fixed cycles were both done early and the older entry
+	 * is deleted while its window is still to come. The current cycle
+	 * follows the later valid work, so no walk of the rule reaches the
+	 * older cycle again: the timeline job records it as missed once the
+	 * window its completion froze has ended, exactly once. Deleting the
+	 * later entry too makes it open work again.
+	 */
+	public function testUndo_OfAnOlderFixedCompletion_BeforeItsWindowEnded_IsMissedOnceTheWindowEnds(): void {
+		$first = $this->day(2);
+		$f = $this->fixture([
+			'frequency_type' => 'weekly',
+			'scheduling_mode' => 'static',
+			'fixed_schedule_days' => json_encode([strtolower((new \DateTime($first))->format('l'))]),
+			'flex_days' => 0,
+		], $first);
+		$owner = $this->owner($f['houseId']);
+		$early = $this->insertCompletionRow($f['roomTaskId'], (int)$owner->getId(), $this->day(-1) . ' 12:00:00');
+		$this->insertClosedCycle($f['houseId'], $f['roomTaskId'], $first, $first, [(int)$owner->getWalletId()], $early);
+		$later = $this->complete($f);
+		self::assertSame([['d' . $first, Cycle::OUTCOME_DONE], ['d' . $this->day(9), Cycle::OUTCOME_DONE]], $this->outcomes($f), 'both cycles were done early');
+
+		$this->reopen($f, $early);
+
+		self::assertSame([['d' . $this->day(9), Cycle::OUTCOME_DONE]], $this->outcomes($f), 'its window is still to come: no miss yet');
+		self::assertSame('d' . $this->day(16), $this->block($f)['cycleKey'], 'the current cycle follows the later valid work');
+		self::assertSame(['tasks' => 0, 'missed' => 0], $this->jobPass($f, new \DateTime($first . ' 12:00:00 UTC')), 'the last day of its window is not over');
+
+		self::assertSame(['tasks' => 1, 'missed' => 1], $this->jobPass($f, new \DateTime($this->day(3) . ' 12:00:00 UTC')));
+		$missed = $this->rows('chorestrike_cycles', 'room_task_id', $f['roomTaskId'])[1];
+		self::assertSame(
+			['d' . $first, Cycle::OUTCOME_MISSED, null, $first, $first, json_encode([(int)$owner->getWalletId()])],
+			[
+				$missed['cycle_key'], $missed['outcome'], $missed['completion_id'],
+				substr((string)$missed['window_start_on'], 0, 10), substr((string)$missed['window_end_on'], 0, 10),
+				json_encode(json_decode((string)$missed['responsible'], true)),
+			],
+			'the miss carries the frozen window and counts for the responsible member'
+		);
+		self::assertSame(['tasks' => 0, 'missed' => 0], $this->jobPass($f, new \DateTime($this->day(4) . ' 12:00:00 UTC')), 'recorded once');
+
+		$this->reopen($f, $later);
+		self::assertSame([], $this->outcomes($f), 'without the later work the older cycle is open again, not missed');
+		self::assertSame('d' . $first, $this->block($f)['cycleKey']);
+	}
+
+	/**
+	 * Interim review of CS-PLAN-092 WP-E: a cycle that needed presses is
+	 * usually done after its unmoved window ended. Deleting that entry
+	 * makes it current again only with its own postponement — with the
+	 * unmoved window the next pass of the job would record it as missed.
+	 */
+	public function testUndo_AfterTheUnmovedWindowEnded_ReopensTheCycleWithItsOwnPostponement(): void {
+		[$f, $first, $walletId, $ownerId] = $this->weeklyFromFiveDaysAgo();
+		// Moved twice (flex 3: two days per press) and done today; the cycle after it was moved once.
+		$done = $this->insertCompletionRow($f['roomTaskId'], $ownerId, $this->today . ' 08:00:00', 3, $first);
+		$this->insertClosedCycle($f['houseId'], $f['roomTaskId'], $this->day(-4), $this->day(2), [$walletId], $done, CompletedTask::CLASS_ON_TIME, 'd' . $first);
+		$this->storePostponement($f, 'd' . $this->day(2), 1, 2);
+
+		$this->reopen($f, $done);
+
+		$block = $this->block($f);
+		self::assertSame(['d' . $first, $this->day(-4), $this->day(2), 2], [$block['cycleKey'], $block['windowStartOn'], $block['windowEndOn'], $block['postponeCount']]);
+		self::assertSame(0, $this->jobPass($f)['missed'], 'open work, not a miss');
+		self::assertSame([], $this->outcomes($f));
+
+		self::assertSame(1, $this->jobPass($f, new \DateTime($this->day(3) . ' 12:00:00 UTC'))['missed']);
+		$missed = $this->rows('chorestrike_cycles', 'room_task_id', $f['roomTaskId'])[0];
+		self::assertSame(
+			['d' . $first, Cycle::OUTCOME_MISSED, $this->day(-4), $this->day(2)],
+			[$missed['cycle_key'], $missed['outcome'], substr((string)$missed['window_start_on'], 0, 10), substr((string)$missed['window_end_on'], 0, 10)],
+			'missed once its own window has ended'
+		);
+	}
+
+	/**
+	 * Interim review of CS-PLAN-092 WP-E: the older of two entries was
+	 * deleted while the later one stood, then the later one too. The
+	 * older cycle is current again and takes back what its own latest
+	 * entry froze, although the undo was of another cycle's entry.
+	 */
+	public function testUndo_OfBothEntries_ReopensTheOlderCycleWithItsOwnPostponement(): void {
+		[$f, $first, $walletId, $ownerId] = $this->weeklyFromFiveDaysAgo();
+		$older = $this->insertCompletionRow($f['roomTaskId'], $ownerId, $this->today . ' 08:00:00', 3, $first);
+		$this->insertClosedCycle($f['houseId'], $f['roomTaskId'], $this->day(-4), $this->day(2), [$walletId], $older, CompletedTask::CLASS_ON_TIME, 'd' . $first);
+		// The cycle after it was moved once (1..7) and done early.
+		$later = $this->insertCompletionRow($f['roomTaskId'], $ownerId, $this->today . ' 09:00:00', 3, $this->day(2));
+		$this->insertClosedCycle($f['houseId'], $f['roomTaskId'], $this->day(1), $this->day(7), [$walletId], $later, CompletedTask::CLASS_ON_TIME, 'd' . $this->day(2));
+		$this->storePostponement($f, 'd' . $this->day(2), 1, 2);
+
+		$this->reopen($f, $older);
+		self::assertSame([['d' . $this->day(2), Cycle::OUTCOME_DONE]], $this->outcomes($f), 'left behind the later work; its window is still open');
+		self::assertSame('d' . $this->day(9), $this->block($f)['cycleKey']);
+
+		$this->reopen($f, $later);
+		$block = $this->block($f);
+		self::assertSame(['d' . $first, $this->day(-4), $this->day(2), 2], [$block['cycleKey'], $block['windowStartOn'], $block['windowEndOn'], $block['postponeCount']]);
+		self::assertSame([], $this->outcomes($f));
+	}
+
+	/** Interim review of CS-PLAN-092 WP-E: a cycle done and deleted twice has the window its latest entry froze. */
+	public function testReopenedUnclosed_TheLatestUndoneCompletionSpeaksForItsCycle(): void {
+		$f = $this->fixture(['scheduling_mode' => 'static']);
+		$ownerId = (int)$this->owner($f['houseId'])->getId();
+		$key = 'd' . $this->day(-3);
+		foreach ([[$this->day(-3), $this->day(-1)], [$this->day(-1), $this->day(1)]] as [$startOn, $endOn]) {
+			$id = $this->insertCompletionRow($f['roomTaskId'], $ownerId, $this->day(-3) . ' 10:00:00');
+			$qb = $this->db->getQueryBuilder();
+			$qb->update('chorestrike_completed_tasks')
+				->set('cycle_key', $qb->createNamedParameter($key))
+				->set('window_start_on', $qb->createNamedParameter($startOn))
+				->set('window_end_on', $qb->createNamedParameter($endOn))
+				->set('undone_at', $qb->createNamedParameter(date('Y-m-d H:i:s')))
+				->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+				->executeStatement();
+		}
+		$mapper = \OC::$server->get(CycleMapper::class);
+
+		self::assertSame([], $mapper->findReopenedUnclosed([$f['roomTaskId']], $this->today), 'the window of the later entry is still open');
+		self::assertSame(
+			[$f['roomTaskId'] => [$key => ['startOn' => $this->day(-1), 'endOn' => $this->day(1)]]],
+			$mapper->findReopenedUnclosed([$f['roomTaskId']], $this->day(2))
+		);
+	}
+
+	/**
+	 * A weekly fixed rule with three flex days whose first rule day was
+	 * five days ago: its unmoved window (-8..-2) is over and the window of
+	 * the cycle after it (-1..5) has opened.
+	 *
+	 * @return array{0: array<string, int>, 1: string, 2: int, 3: int} Fixture, first rule day, the owner's wallet and member id
+	 */
+	private function weeklyFromFiveDaysAgo(): array {
+		$first = $this->day(-5);
+		$f = $this->fixture([
+			'frequency_type' => 'weekly',
+			'scheduling_mode' => 'static',
+			'fixed_schedule_days' => json_encode([strtolower((new \DateTime($first))->format('l'))]),
+			'flex_days' => 3,
+		], $first);
+		$owner = $this->owner($f['houseId']);
+		return [$f, $first, (int)$owner->getWalletId(), (int)$owner->getId()];
+	}
+
+	/** The one postponement a room task stores (D-091-62). */
+	private function storePostponement(array $f, string $cycleKey, int $count, int $days): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('chorestrike_room_tasks')
+			->set('cycle_key', $qb->createNamedParameter($cycleKey))
+			->set('postpone_count', $qb->createNamedParameter($count, IQueryBuilder::PARAM_INT))
+			->set('postpone_days', $qb->createNamedParameter($days, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($f['roomTaskId'], IQueryBuilder::PARAM_INT)))
+			->executeStatement();
+	}
+
 	/** Undo one completion the way the aggregate does after its own writes. */
 	private function reopen(array $f, int $completionId): void {
 		$qb = $this->db->getQueryBuilder();

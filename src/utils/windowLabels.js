@@ -9,8 +9,8 @@
  * the house-local keys come from the caller.
  */
 
-import { translate as t } from '@nextcloud/l10n'
 import { addDaysToKey, daysBetweenKeys, formatDayKey, formatWeekdayKey } from './dateKeys.js'
+import { t } from './l10n.js'
 
 /** Today lies before the due day. */
 export const DUE_AHEAD = 'ahead'

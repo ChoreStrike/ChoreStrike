@@ -166,8 +166,6 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { mapStores } from 'pinia'
 import EmptyState from '../Common/EmptyState.vue'
 import ErrorState from '../Common/ErrorState.vue'
@@ -175,8 +173,10 @@ import HelpEntry from '../Help/HelpEntry.vue'
 import { useGameStore } from '../../store/game.js'
 import { useRewardsStore } from '../../store/rewards.js'
 import { useUserStore } from '../../store/user.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { formatCoinMinor } from '../../utils/minorUnits.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 /**
  * Own and (owner-only) household reward-request lists (CS-PLAN-070 WP8

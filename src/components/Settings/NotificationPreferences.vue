@@ -153,11 +153,11 @@
 </template>
 
 <script>
-import { showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { NcButton, NcCheckboxRadioSwitch, NcNoteCard } from '@nextcloud/vue'
 import { usePreferencesStore } from '../../store/preferences.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showSuccess } from '../../utils/toast.js'
 
 /**
  * Self-only delivery preferences (CS-PLAN-070 WP6 §3.3 on the WP5

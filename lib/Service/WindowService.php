@@ -66,17 +66,31 @@ class WindowService {
 	 * bounded rule after its last cycle.
 	 */
 	public function currentCycle(RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTimeInterface $now): ?CurrentCycle {
+		$open = $this->openCycles($roomTask, $task, $history, $timeZone, $now);
+		return $open === [] ? null : $open[count($open) - 1];
+	}
+
+	/**
+	 * The cycles no valid completion fulfils, from the oldest that could
+	 * still be the current one to the current one, which is last. Only a
+	 * fixed rule yields more than one: the ones before the last ended
+	 * and their successor opened.
+	 *
+	 * @return list<CurrentCycle>
+	 */
+	public function openCycles(RoomTask $roomTask, Task $task, ?CycleHistory $history, \DateTimeZone $timeZone, \DateTimeInterface $now): array {
 		if (!$roomTask->getIsActive() || $roomTask->getSleepingSince() !== null) {
-			return null;
+			return [];
 		}
 		$rule = CycleRule::fromTask($task);
 		if ($rule->bonus) {
-			return null;
+			return [];
 		}
 		$history ??= new CycleHistory();
 		$anchor = $this->anchorKey($roomTask, $timeZone);
 		if ($rule->once || !$rule->fixed) {
-			return $this->anchoredCycle($roomTask, $rule, $history, $anchor);
+			$cycle = $this->anchoredCycle($roomTask, $rule, $history, $anchor);
+			return $cycle === null ? [] : [$cycle];
 		}
 		$today = self::todayKey($now, $timeZone);
 		// Every cycle that ended more than one rule period and the longest
@@ -89,7 +103,7 @@ class WindowService {
 			// the walk starts there instead of at the anchor.
 			$steps = $this->fixedCycles($roomTask, $rule, $history, $anchor, $today, RecurrenceCalculator::offsetDays($rule->activeUntil, -self::periodDays($rule) - 1));
 		}
-		return $steps === [] ? null : $steps[count($steps) - 1];
+		return $steps;
 	}
 
 	/**
@@ -371,6 +385,34 @@ class WindowService {
 			$postponed ? (int)$roomTask->getPostponeCount() : 0,
 			$shift,
 		);
+	}
+
+	/**
+	 * The postponement a window shows that a completion froze, or null
+	 * when it was not moved — the inverse of {@see window()}: that window
+	 * is the rule day plus and minus the flex days of the time, moved by
+	 * the postponement, so its width tells the flex days, its end the days
+	 * moved, and both the presses. A `d` key names its rule day. The day
+	 * of a `c` key comes from the rule as it is now, so there only a move
+	 * presses can have made counts: an interval edited since is no
+	 * postponement.
+	 *
+	 * @param CurrentCycle $cycle The cycle as the rule derives it
+	 * @param array{startOn: string, endOn: string} $frozen
+	 * @return array{days: int, count: int}|null
+	 */
+	public static function frozenPostponement(CurrentCycle $cycle, array $frozen): ?array {
+		$flexDays = intdiv(RecurrenceCalculator::daysBetween($frozen['startOn'], $frozen['endOn']), 2);
+		$days = RecurrenceCalculator::daysBetween($cycle->centreOn, $frozen['endOn']) - $flexDays;
+		$step = self::postponeStep($flexDays);
+		if ($days <= 0 || $step === 0) {
+			return null;
+		}
+		$pressed = $days % $step === 0 && $days <= self::MAX_POSTPONEMENTS * $step;
+		if (!$pressed && CurrentCycle::dayOfKey($cycle->key) === null) {
+			return null;
+		}
+		return ['days' => $days, 'count' => min(self::MAX_POSTPONEMENTS, max(1, intdiv($days, $step)))];
 	}
 
 	/**

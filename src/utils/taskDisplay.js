@@ -10,9 +10,9 @@
  * house timezone) is passed in by the caller.
  */
 
-import { translate as t } from '@nextcloud/l10n'
 import { ENERGY_LISTED_MAX, ENERGY_LONGER, ENERGY_MAX } from '../constants/scheduling.js'
 import { dateKeyInZone, formatDayKey, todayKeyInZone } from './dateKeys.js'
+import { t } from './l10n.js'
 import { DUE_AHEAD, DUE_BUFFER, DUE_TODAY, dueDayLabel, dueDayState } from './windowLabels.js'
 
 /**

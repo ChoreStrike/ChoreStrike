@@ -23,10 +23,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, nextTick, ref } from 'vue'
 import { useTaskCycleStore } from '../../store/taskCycle.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { asleepLabel } from '../../utils/taskDisplay.js'
 
 /**

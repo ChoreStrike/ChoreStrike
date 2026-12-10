@@ -156,8 +156,6 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { mapStores } from 'pinia'
 import EmptyState from '../components/Common/EmptyState.vue'
 import ErrorState from '../components/Common/ErrorState.vue'
@@ -169,8 +167,10 @@ import { useHouseStore } from '../store/house.js'
 import { usePreferencesStore } from '../store/preferences.js'
 import { useRewardsStore } from '../store/rewards.js'
 import { useUserStore } from '../store/user.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 import { formatCoinMinor } from '../utils/minorUnits.js'
+import { showError, showSuccess } from '../utils/toast.js'
 
 /**
  * The optional reward catalog surface (CS-PLAN-070 WP8 §3.1/§3.4). Both

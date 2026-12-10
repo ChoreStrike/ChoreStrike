@@ -109,9 +109,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { ref } from 'vue'
 import { prefersReducedMotion } from '../../utils/confetti.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Start, pause, game-over and load-state overlays of GameShell

@@ -32,6 +32,9 @@ jest.mock('@nextcloud/l10n', () => ({
 import { api } from '../../../src/services/api.js'
 import { translate as t } from '@nextcloud/l10n'
 
+// The app's t() asks translate() for plain text (utils/l10n.js, BUG-I18N-002).
+const PLAIN_TEXT = { escape: false, sanitize: false }
+
 describe('User Store', () => {
 	let store
 
@@ -249,7 +252,7 @@ describe('User Store', () => {
 
 			it('throws error for invalid role', async () => {
 				await expect(store.inviteUser('test@test.com', 'invalid')).rejects.toThrow('Invalid role')
-				expect(t).toHaveBeenCalledWith('chorestrike', 'Invalid role')
+				expect(t).toHaveBeenCalledWith('chorestrike', 'Invalid role', undefined, undefined, PLAIN_TEXT)
 			})
 		})
 

@@ -24,10 +24,10 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { useTaskCycleStore } from '../../store/taskCycle.js'
 import { showPostponeError } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Postpone the current window of a task (CS-PLAN-091 WP-B3): every member

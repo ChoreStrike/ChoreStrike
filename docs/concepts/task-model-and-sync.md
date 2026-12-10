@@ -209,8 +209,9 @@ and non-punitive recovery. WP1-WP4 implement the approved rules below.
   work keeps its energy (BUG-UX-014).
 - Recording when a task was last done (FEAT-UX-045) is retired with ADR-021
   (D-091-19): a new task's first date sets its window until the first
-  completion. Retained "last done" entries keep showing as "Last cleaned" in
-  the room journal.
+  completion. Retained "last done" entries stay in the room journal; since
+  ADR-024 decision 8 *Last cleaned* follows the completions the whole household
+  may see and shows them no longer.
 - Repeated misses produce one visible catch-up item per recurring chore, not an
   accumulating list of identical cards. Missed occurrences remain historical
   misses; completing once does not turn every missed occurrence into a success.
@@ -473,7 +474,9 @@ A task instance can be completed from:
 Completion, undo and attribution share one transactional aggregate with one
 lock order and one command-receipt seam (every mutation carries a client
 `commandId` UUID; an identical retry replays the stored outcome, a changed
-payload under the same UUID conflicts). The domain model:
+payload under the same UUID conflicts, and so does the retry of a command
+whose stored payload hash an account erasure forgot, BUG-SEC-004). The domain
+model:
 
 - **Work is the immutable fact.** A completion freezes the attributed work
   evidence — the occurrence identity (`schedule_rev_id`, `occurrence_ordinal`),

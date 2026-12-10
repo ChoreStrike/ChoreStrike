@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Integration\Service;
 
+use OCA\ChoreStrike\Db\CommandReceipt;
+use OCA\ChoreStrike\Db\CommandReceiptMapper;
 use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Service\CommandService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
@@ -83,7 +85,7 @@ class CommandServiceTest extends IntegrationTestCase {
 		$row = $this->fetchReceipt($houseId, '33333333-3333-4333-8333-333333333333');
 		self::assertNotNull($row, 'the receipt row must be committed');
 		self::assertSame('test.action', $row['action']);
-		self::assertSame(64, strlen((string)$row['payload_hash']), 'the payload hash is a SHA-256 hex digest');
+		self::assertStringStartsWith(CommandReceipt::KEYED_HASH_PREFIX, (string)$row['payload_hash'], 'the payload hash is keyed (BUG-SEC-004)');
 		self::assertStringContainsString('"taskId"', (string)$row['result_refs'], 'the result identity is stored');
 	}
 
@@ -154,6 +156,90 @@ class CommandServiceTest extends IntegrationTestCase {
 		// Exactly one receipt exists.
 		$rows = $this->fetchReceipts($houseId);
 		self::assertCount(1, $rows);
+	}
+
+	/**
+	 * BUG-SEC-004: the stored hash is keyed with the instance secret. The
+	 * unkeyed SHA-256 of the canonical payload, which anyone holding the
+	 * database could compute for a guessed user id, is not what a receipt
+	 * carries.
+	 */
+	public function testReceiptHash_IsKeyed_NotTheDigestOfThePayloadAlone(): void {
+		$houseId = $this->createTestHouse('cmd_owner', 'CMD House');
+		$actorId = $this->findHouseUserId($houseId, 'cmd_owner');
+		$run = fn (string $uuid, string $userId): array => $this->service()->runCommand(
+			$houseId, $actorId, $uuid, 'test.action', ['userId' => $userId, 'factor' => 2], static fn (): array => ['ok' => true],
+		);
+
+		$run('66666666-6666-4666-8666-666666666661', 'cmd_owner');
+		$run('66666666-6666-4666-8666-666666666662', 'cmd_other');
+
+		$hashes = array_column($this->fetchReceipts($houseId), 'payload_hash');
+		self::assertCount(2, array_unique($hashes), 'another payload has another hash');
+		foreach ($hashes as $hash) {
+			self::assertMatchesRegularExpression('{^k1:[A-Za-z0-9+/]{43}=$}', $hash, '256 keyed bits behind the marker');
+		}
+		self::assertNotContains(self::unkeyedHashOf('cmd_owner'), $hashes);
+		self::assertTrue($run('66666666-6666-4666-8666-666666666661', 'cmd_owner')['replay'], 'the keyed receipt replays');
+	}
+
+	/**
+	 * BUG-SEC-004: a receipt from before 0.8.0-alpha.6 carries the unkeyed
+	 * hash. It keeps replaying and keeps refusing other details — until an
+	 * account erasure makes the house forget such hashes: then a retry
+	 * conflicts and nothing is carried out twice. Keyed receipts stay.
+	 */
+	public function testUnkeyedReceipt_KeepsReplaying_UntilTheHouseForgetsItsHash(): void {
+		$houseId = $this->createTestHouse('cmd_owner', 'CMD House');
+		$actorId = $this->findHouseUserId($houseId, 'cmd_owner');
+		$receipts = \OC::$server->get(CommandReceiptMapper::class);
+		$old = new CommandReceipt();
+		$old->setHouseId($houseId);
+		$old->setActorHouseUserId($actorId);
+		$old->setCommandUuid('77777777-7777-4777-8777-777777777771');
+		$old->setAction('test.action');
+		$old->setPayloadHash(self::unkeyedHashOf('cmd_owner'));
+		$old->setResultRefs(['ok' => 'then']);
+		$old->setStatus(CommandReceipt::STATUS_COMMITTED);
+		$old->setCreatedAt(new \DateTime('-30 days'));
+		$receipts->insert($old);
+		$executions = 0;
+		$run = function (string $uuid, string $userId) use ($houseId, $actorId, &$executions): array {
+			return $this->service()->runCommand($houseId, $actorId, $uuid, 'test.action', ['userId' => $userId, 'factor' => 2], static function () use (&$executions): array {
+				$executions++;
+				return ['ok' => 'now'];
+			});
+		};
+		$run('77777777-7777-4777-8777-777777777772', 'cmd_owner');
+
+		$replayed = $run('77777777-7777-4777-8777-777777777771', 'cmd_owner');
+		self::assertTrue($replayed['replay']);
+		self::assertSame(['ok' => 'then'], $replayed['result'], 'the original identity of the old receipt');
+		try {
+			$run('77777777-7777-4777-8777-777777777771', 'cmd_other');
+			self::fail('other details under the key of an old receipt conflict');
+		} catch (ConflictException) {
+		}
+
+		self::assertSame(1, $receipts->forgetUnkeyedHashes($houseId), 'only the unkeyed hash goes');
+		self::assertSame(0, $receipts->forgetUnkeyedHashes($houseId), 'and only once');
+
+		try {
+			$run('77777777-7777-4777-8777-777777777771', 'cmd_owner');
+			self::fail('a forgotten hash no longer replays');
+		} catch (ConflictException) {
+		}
+		self::assertTrue($run('77777777-7777-4777-8777-777777777772', 'cmd_owner')['replay'], 'the keyed receipt still replays');
+		self::assertSame(1, $executions, 'nothing was carried out twice');
+		self::assertEqualsCanonicalizing(
+			[CommandReceipt::FORGOTTEN_HASH, $this->service()->hashPayload(['action' => 'test.action', 'payload' => ['userId' => 'cmd_owner', 'factor' => 2]])],
+			array_column($this->fetchReceipts($houseId), 'payload_hash')
+		);
+	}
+
+	/** The hash a receipt carried before 0.8.0-alpha.6: SHA-256 of the canonical JSON, keys sorted. */
+	private static function unkeyedHashOf(string $userId): string {
+		return hash('sha256', '{"action":"test.action","payload":{"factor":2,"userId":"' . $userId . '"}}');
 	}
 
 	/**

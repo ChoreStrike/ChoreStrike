@@ -164,7 +164,6 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import ErrorState from '../components/Common/ErrorState.vue'
 import ExpandChevron from '../components/Common/ExpandChevron.vue'
 import Icon from '../components/Common/Icon.vue'
@@ -182,6 +181,7 @@ import { useRoomsStore } from '../store/rooms.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useUserStore } from '../store/user.js'
 import { formatLongDayKey, todayKeyInZone } from '../utils/dateKeys.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 import { buildTodaySections, viewerFilters } from '../utils/todaySections.js'
 

@@ -24,8 +24,8 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from './Icon.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Shared error state with retry action (CS-PLAN-044, FEAT-UX-031).

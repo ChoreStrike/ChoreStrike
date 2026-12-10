@@ -69,9 +69,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useMinigameStore } from '../../store/minigame.js'
+import { t } from '../../utils/l10n.js'
 import { findGame } from './gameRegistry.js'
 
 /**

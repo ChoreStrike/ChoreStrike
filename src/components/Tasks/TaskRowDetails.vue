@@ -53,7 +53,6 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, onMounted, ref, watch } from 'vue'
 import ErrorState from '../Common/ErrorState.vue'
 import PostponeButton from './PostponeButton.vue'
@@ -66,6 +65,7 @@ import { useRoomTasksStore } from '../../store/roomTasks.js'
 import { useUserStore } from '../../store/user.js'
 import { dateKeyInZone, formatDayKey } from '../../utils/dateKeys.js'
 import { showRefusal } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { asleepLabel, memberNames, recurrenceLabel } from '../../utils/taskDisplay.js'
 
 /**

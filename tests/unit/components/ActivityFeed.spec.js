@@ -26,6 +26,9 @@ function mountFeed(items, props = {}) {
 const row = (wrapper, id) => wrapper.get(`[data-testid="activity-row-${id}"]`)
 const share = (userId, coinMinor, sharePct = 100) => ({ userId, displayName: userId[0].toUpperCase() + userId.slice(1), sharePct, energyMinor: coinMinor / 10, coinMinor })
 
+// The app's t() asks translate() for plain text (utils/l10n.js, BUG-I18N-002).
+const PLAIN_TEXT = { escape: false, sanitize: false }
+
 describe('ActivityFeed', () => {
 	afterEach(() => {
 		jest.useRealTimers()
@@ -236,21 +239,21 @@ describe('ActivityFeed', () => {
 			const { translate } = jest.requireMock('@nextcloud/l10n')
 			mountFeed([], { events })
 
-			expect(translate).toHaveBeenCalledWith('chorestrike', '{task} postponed', { task: 'Tidy room' })
+			expect(translate).toHaveBeenCalledWith('chorestrike', '{task} postponed', { task: 'Tidy room' }, undefined, PLAIN_TEXT)
 			// The limit is the server's, not a constant of the client.
-			expect(translate).toHaveBeenCalledWith('chorestrike', '{count} of {limit}', { count: 2, limit: 3 })
-			expect(translate).toHaveBeenCalledWith('chorestrike', '{task}: date changed', { task: 'Unknown task' })
-			expect(translate).toHaveBeenCalledWith('chorestrike', '{task}: entry deleted', { task: 'Vacuum' })
+			expect(translate).toHaveBeenCalledWith('chorestrike', '{count} of {limit}', { count: 2, limit: 3 }, undefined, PLAIN_TEXT)
+			expect(translate).toHaveBeenCalledWith('chorestrike', '{task}: date changed', { task: 'Unknown task' }, undefined, PLAIN_TEXT)
+			expect(translate).toHaveBeenCalledWith('chorestrike', '{task}: entry deleted', { task: 'Vacuum' }, undefined, PLAIN_TEXT)
 			// The absent person is named, in whole sentences per kind.
-			expect(translate).toHaveBeenCalledWith('chorestrike', '{name} away {from} – {to}', expect.objectContaining({ name: 'Kid' }))
-			expect(translate).toHaveBeenCalledWith('chorestrike', 'Household absence {from} – {to} removed', expect.objectContaining({ from: expect.any(String), to: expect.any(String) }))
+			expect(translate).toHaveBeenCalledWith('chorestrike', '{name} away {from} – {to}', expect.objectContaining({ name: 'Kid' }), undefined, PLAIN_TEXT)
+			expect(translate).toHaveBeenCalledWith('chorestrike', 'Household absence {from} – {to} removed', expect.objectContaining({ from: expect.any(String), to: expect.any(String) }), undefined, PLAIN_TEXT)
 		})
 
 		it('names a member who left as a former member', () => {
 			const { translate } = jest.requireMock('@nextcloud/l10n')
 			mountFeed([], { events: [{ type: 'absence_removed', at: at('2026-11-11T16:00:00Z'), displayName: 'Mom', scope: 'personal', subjectDisplayName: null, from: '2026-11-23', to: '2026-11-27' }] })
 
-			expect(translate).toHaveBeenCalledWith('chorestrike', 'Absence of {name} {from} – {to} removed', expect.objectContaining({ name: 'Former member' }))
+			expect(translate).toHaveBeenCalledWith('chorestrike', 'Absence of {name} {from} – {to} removed', expect.objectContaining({ name: 'Former member' }), undefined, PLAIN_TEXT)
 		})
 
 		it('shows whose work it was when someone recorded it for others', async () => {

@@ -646,7 +646,9 @@ tail -f /path/to/nextcloud/data/nextcloud.log
 
 1. **Mark strings for translation** in Vue:
    ```javascript
-   import { translate as t } from '@nextcloud/l10n'
+   // The app's wrapper, never '@nextcloud/l10n' directly (ESLint refuses it):
+   // it returns plain text, which Vue escapes when it renders it.
+   import { t } from '../utils/l10n.js'
    
    const message = t('chorestrike', 'Hello World')
    ```

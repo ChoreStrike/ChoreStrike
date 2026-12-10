@@ -67,8 +67,8 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Modal from '../Common/Modal.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The review step of a history correction that did not go through (WP3

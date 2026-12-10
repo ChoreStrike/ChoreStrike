@@ -161,15 +161,15 @@
 </template>
 
 <script setup>
-import { showError, showSuccess } from '@nextcloud/dialogs'
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref } from 'vue'
 import Modal from '../Common/Modal.vue'
 import { ENERGY_MAX, ENERGY_MIN, MAX_DAILY_TASKS_MAX, MAX_DAILY_TASKS_MIN, weekDays } from '../../constants/scheduling.js'
 import { useSchedulingStore } from '../../store/scheduling.js'
 import { resolveCurrentUser } from '../../utils/currentUser.js'
 import { createDefaultEnergyBudget } from '../../utils/energyBudgets.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
+import { showError, showSuccess } from '../../utils/toast.js'
 
 const props = defineProps({
 	member: {

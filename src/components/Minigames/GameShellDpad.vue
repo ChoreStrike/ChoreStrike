@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
+import { t } from '../../utils/l10n.js'
 
 /**
  * On-screen direction pad of the `dpad` input mode (CS-PLAN-086 §3.4):

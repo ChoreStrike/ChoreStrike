@@ -24,9 +24,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import ArcadeCatalog from '../components/Minigames/ArcadeCatalog.vue'
 import { usePreferencesStore } from '../store/preferences.js'
+import { t } from '../utils/l10n.js'
 
 /**
  * The optional arcade surface (CS-PLAN-070 WP6 §3.3, Q-077-05 Option A):

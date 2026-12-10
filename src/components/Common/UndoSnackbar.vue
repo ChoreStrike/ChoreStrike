@@ -48,15 +48,15 @@
 </template>
 
 <script>
-import { showError } from '@nextcloud/dialogs'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
 import Icon from './Icon.vue'
 import { useRoomTasksStore } from '../../store/roomTasks.js'
 import { useUserStore } from '../../store/user.js'
 import { showErrorWithReference } from '../../utils/errorToast.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { formatCoinMinor } from '../../utils/minorUnits.js'
+import { showError } from '../../utils/toast.js'
 
 const SNACKBAR_TIMEOUT_MS = 5000
 const MAX_QUEUE_ENTRIES = 3

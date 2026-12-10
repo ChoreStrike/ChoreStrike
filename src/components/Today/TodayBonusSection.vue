@@ -18,8 +18,8 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import TodayBonusRow from './TodayBonusRow.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The bonus tasks of Today in their own section (CS-PLAN-091 WP-B4,

@@ -29,12 +29,12 @@
 </template>
 
 <script>
+import { resolveEnergyForDay, WEEKDAY_KEYS } from '../../utils/energyBudgets.js'
 // CS-PLAN-070 WP3 cutover: the Coin column, freeze columns and freeze badge
 // are gone — money is the wallet (caller-safe own block only, never a
 // foreign balance in member DTOs) and dated pauses replaced freezes. The
 // exact contributionMinor is the work evidence (100 = 1 energy).
-import { translate as t } from '@nextcloud/l10n'
-import { resolveEnergyForDay, WEEKDAY_KEYS } from '../../utils/energyBudgets.js'
+import { t } from '../../utils/l10n.js'
 import { ENERGY_MINOR_PER_UNIT, formatEnergyMinor, formatMinor } from '../../utils/minorUnits.js'
 
 export default {

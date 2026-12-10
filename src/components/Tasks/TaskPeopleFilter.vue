@@ -47,9 +47,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref, useId } from 'vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
+import { t } from '../../utils/l10n.js'
 import { peopleOfScope, scopeOfPeople } from '../../utils/taskFilters.js'
 
 /**

@@ -570,7 +570,7 @@ class HouseService {
 	 */
 	public function getHouseStats(House $house): array {
 		$rooms = $this->roomMapper->findByHouseId((int)$house->getId());
-		$figures = RoomCleanliness::figures($rooms, $this->roomCleanliness->readingsOf($house));
+		$figures = RoomCleanliness::figures($rooms, $this->roomCleanliness->readingsOf($house, lastCleaned: false));
 
 		return [
 			'totalRooms' => count($rooms),

@@ -3,11 +3,11 @@
  * @license MIT
  */
 
-import { showSuccess } from '@nextcloud/dialogs'
 import { subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { translate as t } from '@nextcloud/l10n'
 import { titleLabel } from '../constants/titles.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
+import { showSuccess } from '../utils/toast.js'
 
 /**
  * Subscribe to ChoreStrike event-bus events and surface them as Nextcloud

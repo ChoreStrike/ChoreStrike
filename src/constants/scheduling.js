@@ -3,8 +3,8 @@
  * @license MIT
  */
 
-import { translate as t } from '@nextcloud/l10n'
 import { resolveEnergyForDay } from '../utils/energyBudgets.js'
+import { t } from '../utils/l10n.js'
 
 /** Minimum allowed daily or task energy value (backend-enforced bound). */
 export const ENERGY_MIN = 1

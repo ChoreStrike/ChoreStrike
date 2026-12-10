@@ -64,9 +64,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import { VISIBILITY_ADMIN_ONLY, VISIBILITY_PRIVATE, VISIBILITY_PUBLIC } from '../../constants/taskVisibility.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The folded part of the one form (D-091-85): description, instructions,

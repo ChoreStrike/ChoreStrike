@@ -41,7 +41,7 @@
 						<span v-if="group.room" class="group-room-facts">
 							<span v-if="hasCleanliness(group.room)" :title="t('chorestrike', 'Cleanliness')" data-testid="cleanliness-value">{{ percentLabel(group.room.cleanliness) }}</span>
 							<span v-if="group.room.lastCleaned" data-testid="room-last-cleaned">
-								{{ t('chorestrike', 'Last cleaned: {date}', { date: dayLabel(group.room.lastCleaned) }) }}
+								{{ t('chorestrike', 'Last cleaned: {date}', { date: formatDayKey(group.room.lastCleaned) }) }}
 							</span>
 						</span>
 					</button>
@@ -65,21 +65,20 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { NcButton } from '@nextcloud/vue'
 import EmptyState from '../Common/EmptyState.vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
 import TaskList from './TaskList.vue'
-import { useHouseStore } from '../../store/house.js'
-import { dateKeyInZone, formatDayKey } from '../../utils/dateKeys.js'
+import { formatDayKey } from '../../utils/dateKeys.js'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The grouped task list (CS-PLAN-090 WP-C): sections (floors, or one
  * unnamed section of people) of collapsible groups with their open and
  * overdue counts. A floor shows the cleanliness of its rooms; a room group
  * shows its own (derived on read, ADR-024; none without counted tasks)
- * and "Last cleaned" and offers *New*. Presentation only — the view groups the rows
+ * and "Last cleaned", a house-local day, and offers *New*. Presentation only — the view groups the rows
  * (`utils/taskGrouping.js`) and owns which group is open.
  */
 export default {
@@ -109,12 +108,9 @@ export default {
 
 	emits: ['toggle', 'add', 'complete'],
 
-	setup() {
-		return { houseStore: useHouseStore() }
-	},
-
 	methods: {
 		t,
+		formatDayKey,
 
 		openLabel(count) {
 			return t('chorestrike', '{count} open', { count })
@@ -137,10 +133,6 @@ export default {
 		 */
 		percentLabel(percent) {
 			return t('chorestrike', '{percent}%', { percent })
-		},
-
-		dayLabel(instant) {
-			return formatDayKey(dateKeyInZone(instant, this.houseStore.timezone))
 		},
 	},
 }

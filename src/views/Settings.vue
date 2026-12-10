@@ -120,7 +120,6 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { useRoute, useRouter } from 'vue-router'
 import Icon from '../components/Common/Icon.vue'
 import SegmentedSwitch from '../components/Common/SegmentedSwitch.vue'
@@ -138,6 +137,7 @@ import TaskCategorySettings from '../components/Settings/TaskCategorySettings.vu
 import TitleSettings from '../components/Settings/TitleSettings.vue'
 import { usePreferencesStore } from '../store/preferences.js'
 import { useUserStore } from '../store/user.js'
+import { t } from '../utils/l10n.js'
 import { logger } from '../utils/logger.js'
 
 // Categories per area; a `?category=` link opens one of them.

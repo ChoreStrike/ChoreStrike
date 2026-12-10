@@ -298,7 +298,54 @@ class CleanlinessServiceTest extends TestCase {
 
 		$readings = $this->cleanliness->roomReadings($roomTasks, $tasks, $histories, new \DateTimeZone(self::ZONE), new \DateTime('2026-12-15 10:00', new \DateTimeZone(self::ZONE)));
 
-		self::assertSame(['values' => [3 => 75.0], 'pastDue' => [3]], $readings, 'the private task of room 4 is neither a value nor past due');
+		self::assertSame(
+			['values' => [3 => 75.0], 'pastDue' => [3], 'lastDone' => [3 => '2026-12-15']],
+			$readings,
+			'the private task of room 4 is neither a value nor past due, and its work is not when the room was last cleaned'
+		);
+	}
+
+	/**
+	 * Decision 7 (BUG-SEC-005): a room was last cleaned on the latest work
+	 * day among its tasks that the whole household may see — whatever their
+	 * kind, also when they have ended; private and owner-only work never
+	 * moves that day.
+	 */
+	public function testRoomReadings_LastDone_FollowsOnlyTheWorkTheWholeHouseholdMaySee(): void {
+		$tasks = [
+			1 => $this->task(['id' => 1]),
+			2 => $this->task(['id' => 2, 'visibility' => Task::VISIBILITY_PRIVATE]),
+			3 => $this->task(['id' => 3, 'visibility' => Task::VISIBILITY_ADMIN_ONLY]),
+			4 => $this->task(['id' => 4, 'recurrence' => Task::RECURRENCE_ONCE]),
+			5 => $this->task(['id' => 5, 'bonus' => true]),
+		];
+		$roomTasks = [
+			// Room 3: public work on the 2nd, private on the 9th, owner-only on the 10th.
+			$this->roomTask('2026-11-20', ['id' => 21, 'taskId' => 1, 'roomId' => 3]),
+			$this->roomTask('2026-11-20', ['id' => 22, 'taskId' => 2, 'roomId' => 3]),
+			$this->roomTask('2026-11-20', ['id' => 23, 'taskId' => 3, 'roomId' => 3]),
+			// Room 4: a one-time task that ended with its work on the 6th, a task asleep done on the 4th.
+			$this->roomTask('2026-11-20', ['id' => 24, 'taskId' => 4, 'roomId' => 4, 'active' => false]),
+			$this->roomTask('2026-11-20', ['id' => 25, 'taskId' => 1, 'roomId' => 4, 'sleepingSince' => '2026-12-05']),
+			// Room 5: a bonus task done on the 7th. Room 6: private work only. Room 7: never done.
+			$this->roomTask('2026-11-20', ['id' => 26, 'taskId' => 5, 'roomId' => 5]),
+			$this->roomTask('2026-11-20', ['id' => 27, 'taskId' => 2, 'roomId' => 6]),
+			$this->roomTask('2026-11-20', ['id' => 28, 'taskId' => 1, 'roomId' => 7]),
+		];
+		$histories = [
+			21 => new CycleHistory(5, '2026-12-02', 'c4'),
+			22 => new CycleHistory(6, '2026-12-09', 'c2'),
+			23 => new CycleHistory(7, '2026-12-10', 'c2'),
+			24 => new CycleHistory(8, '2026-12-06', 'c1'),
+			25 => new CycleHistory(9, '2026-12-04', 'c3'),
+			26 => new CycleHistory(10, '2026-12-07', null),
+			27 => new CycleHistory(11, '2026-12-10', 'c2'),
+		];
+
+		$readings = $this->cleanliness->roomReadings($roomTasks, $tasks, $histories, new \DateTimeZone(self::ZONE), new \DateTime('2026-12-10 10:00', new \DateTimeZone(self::ZONE)));
+
+		self::assertSame([3 => '2026-12-02', 4 => '2026-12-06', 5 => '2026-12-07'], $readings['lastDone']);
+		self::assertSame([3, 7], array_keys($readings['values']), 'the cleanliness still counts only the awake recurring tasks');
 	}
 
 	/**

@@ -41,10 +41,10 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
 import EmptyState from '../Common/EmptyState.vue'
 import TaskRow from './TaskRow.vue'
+import { t } from '../../utils/l10n.js'
 import { compareTaskItems } from '../../utils/taskDisplay.js'
 
 /**

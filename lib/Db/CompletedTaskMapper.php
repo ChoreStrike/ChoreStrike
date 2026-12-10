@@ -468,6 +468,40 @@ class CompletedTaskMapper extends QBMapper {
 	}
 
 	/**
+	 * The window the latest undone completion of each given cycle froze
+	 * (highest id): what a cycle an undo reopens takes its postponement
+	 * back from (BUG-UX-018).
+	 *
+	 * @param string[] $cycleKeys
+	 * @return array<string, array{startOn: string, endOn: string}> By cycle key; a cycle without such a completion is absent
+	 */
+	public function findUndoneWindows(int $roomTaskId, array $cycleKeys): array {
+		if ($cycleKeys === []) {
+			return [];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('cycle_key', 'window_start_on', 'window_end_on')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('room_task_id', $qb->createNamedParameter($roomTaskId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->in('cycle_key', $qb->createNamedParameter(array_values($cycleKeys), IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->isNotNull('undone_at'))
+			->andWhere($qb->expr()->isNotNull('window_start_on'))
+			->andWhere($qb->expr()->isNotNull('window_end_on'))
+			->orderBy('id', 'ASC');
+		$result = $qb->executeQuery();
+		$windows = [];
+		foreach ($result->fetchAll() as $row) {
+			// A later completion of the cycle replaces an earlier one.
+			$windows[(string)$row['cycle_key']] = [
+				'startOn' => substr((string)$row['window_start_on'], 0, 10),
+				'endOn' => substr((string)$row['window_end_on'], 0, 10),
+			];
+		}
+		$result->closeCursor();
+		return $windows;
+	}
+
+	/**
 	 * The completion inputs of derived windows (ADR-021 decision 1) for
 	 * many room tasks in two queries: the latest valid completion of each
 	 * (highest id; a date correction never reorders completions) and the
@@ -536,30 +570,21 @@ class CompletedTaskMapper extends QBMapper {
 	 * person. Shares and ledger rows keep what was paid.
 	 */
 	public function forgetCoinFactorWallet(int $houseId, int $walletId): void {
-		$afterId = 0;
-		do {
-			$qb = $this->db->getQueryBuilder();
-			$qb->select('ct.*')
-				->from($this->getTableName(), 'ct')
-				->innerJoin('ct', 'chorestrike_room_tasks', 'rt', $qb->expr()->eq('ct.room_task_id', 'rt.id'))
+		$inHouse = static function (IQueryBuilder $qb) use ($houseId): void {
+			$qb->innerJoin(JsonColumnRewriter::ALIAS, 'chorestrike_room_tasks', 'rt', $qb->expr()->eq(JsonColumnRewriter::ALIAS . '.room_task_id', 'rt.id'))
 				->innerJoin('rt', 'chorestrike_rooms', 'r', $qb->expr()->eq('rt.room_id', 'r.id'))
 				->innerJoin('r', 'chorestrike_floors', 'f', $qb->expr()->eq('r.floor_id', 'f.id'))
-				->where($qb->expr()->eq('f.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-				->andWhere($qb->expr()->isNotNull('ct.coin_factors'))
-				->andWhere($qb->expr()->gt('ct.id', $qb->createNamedParameter($afterId, IQueryBuilder::PARAM_INT)))
-				->orderBy('ct.id', 'ASC')
-				->setMaxResults(500);
-			$page = $this->findEntities($qb);
-			foreach ($page as $completion) {
-				$afterId = (int)$completion->getId();
-				$factors = $completion->getCoinFactors() ?? [];
-				if (array_key_exists($walletId, $factors)) {
-					unset($factors[$walletId]);
-					$completion->setCoinFactors($factors);
-					$this->update($completion);
-				}
+				->andWhere($qb->expr()->eq('f.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
+		};
+		$withoutWallet = static function (array $factors) use ($walletId): ?array {
+			if (!array_key_exists($walletId, $factors)) {
+				return null;
 			}
-		} while (count($page) === 500);
+			unset($factors[$walletId]);
+			return $factors;
+		};
+		// The map is keyed by wallet id, so its JSON names the wallet in quotes.
+		JsonColumnRewriter::rewrite($this->db, $this->getTableName(), 'coin_factors', '"' . $walletId . '"', $inHouse, $withoutWallet);
 	}
 
 	/**

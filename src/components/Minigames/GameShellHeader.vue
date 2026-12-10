@@ -35,8 +35,8 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed } from 'vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * Score header of GameShell (CS-PLAN-086 §3.4): score, the time left of a

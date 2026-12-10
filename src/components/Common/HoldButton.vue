@@ -53,9 +53,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from './Icon.vue'
 import { HOLD_MS, useHoldPress } from '../../composables/useHoldPress.js'
+import { t } from '../../utils/l10n.js'
 
 export { HOLD_MS }
 

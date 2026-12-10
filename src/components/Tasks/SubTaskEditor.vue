@@ -56,9 +56,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { nextTick, ref } from 'vue'
 import Icon from '../Common/Icon.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * The sub-tasks of the one form (CS-PLAN-091 WP-B6): saved with the form

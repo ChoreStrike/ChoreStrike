@@ -40,9 +40,9 @@
 </template>
 
 <script setup>
-import { translate as t } from '@nextcloud/l10n'
 import { computed, ref, watch } from 'vue'
 import { useHouseStore } from '../../store/house.js'
+import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 
 /**

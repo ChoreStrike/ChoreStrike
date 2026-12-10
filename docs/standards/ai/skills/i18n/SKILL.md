@@ -15,6 +15,7 @@ description: Adding and changing user-facing strings and translation artifacts
 ## Rules
 
 - Every user-visible string uses the Nextcloud `t()` l10n helper. No hardcoded EN/DE copy in UI flows.
+- Frontend: import `t` from `src/utils/l10n.js` and toasts from `src/utils/toast.js`, never from `@nextcloud/l10n` or `@nextcloud/dialogs` (ESLint refuses it). Translated text is plain text for Vue to escape; never give it to `v-html`.
 - Keep copy short, clear, age-appropriate, and consistent across views. No sarcasm, blame, or punitive tone.
 - Keep machine-readable API fields separate from translated display messages.
 - Don't trust client-sent text to be localized or safe.

@@ -22,8 +22,8 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import Icon from './Icon.vue'
+import { t } from '../../utils/l10n.js'
 
 /**
  * App-wide authorization state (CS-PLAN-061 §3.9): rendered instead of the

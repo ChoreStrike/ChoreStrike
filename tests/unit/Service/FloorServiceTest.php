@@ -642,7 +642,7 @@ class FloorServiceTest extends TestCase {
 			->expects($this->once())
 			->method('readingsOf')
 			->with($house)
-			->willReturn(['values' => [1 => 80.0, 2 => 30.4], 'pastDue' => [1, 2]]);
+			->willReturn(['values' => [1 => 80.0, 2 => 30.4], 'pastDue' => [1, 2], 'lastDone' => [2 => '2026-12-02']]);
 
 		// The plural path never re-fetches floors or per-floor rooms.
 		$this->floorMapper->expects($this->never())->method('find');
@@ -653,6 +653,7 @@ class FloorServiceTest extends TestCase {
 		$this->assertCount(3, $result);
 		$this->assertEquals('Ground Floor', $result[0]['floor']->getName());
 		$this->assertSame([80, 30], array_column($result[0]['rooms'], 'cleanliness'), 'the derived values, not the stored 100');
+		$this->assertSame([null, '2026-12-02'], array_column($result[0]['rooms'], 'lastCleaned'), 'the derived day of the read');
 		$this->assertSame(['totalRooms' => 2, 'averageCleanliness' => 55, 'roomsNeedingCleaning' => 2], $result[0]['stats']);
 		$this->assertSame([null], array_column($result[1]['rooms'], 'cleanliness'), 'a room without counted tasks has no value');
 		$this->assertSame(['totalRooms' => 1, 'averageCleanliness' => null, 'roomsNeedingCleaning' => 0], $result[1]['stats']);
