@@ -1,6 +1,12 @@
 {
-  "version": "2.0.0",
-  "description": "ChoreStrike Task Templates v2 — room-type-based, two cleaning levels (putzteufel/putzmuffel). English source text; localized at runtime via IL10N::t(). A template matches a room type when the type is in its roomTypes[] array; house-wide templates belong to the 'household' room type, floor-wide to 'hallway'. levels.putzmuffel === null means the task is omitted from the relaxed plan.",
+  "version": "2.1.0",
+  "description": "ChoreStrike Task Templates v2 — room-type-based, two cleaning levels (putzteufel/putzmuffel). English source text; localized at runtime via IL10N::t(). A template matches a room type when the type is in its roomTypes[] array; house-wide templates belong to the 'household' room type, floor-wide to 'hallway'. A template may also name one topic of the 'topics' list (pets, houseplants, laundry, car and bike); a topic is no room type, so the setup wizard creates nothing for it. levels.putzmuffel === null means the task is omitted from the relaxed plan.",
+  "topics": [
+    { "id": "pets", "name": "Pets" },
+    { "id": "plants", "name": "Houseplants" },
+    { "id": "laundry", "name": "Laundry" },
+    { "id": "vehicles", "name": "Car & bike" }
+  ],
   "templates": [
     {
       "id": "kitchen_dishes",
@@ -123,6 +129,51 @@
       "tags": ["monthly", "deep-clean", "appliance"]
     },
     {
+      "id": "kitchen_cabinets",
+      "name": "Wipe kitchen cabinet fronts",
+      "description": "Wipe fingerprints and splashes off the fronts.",
+      "instructions": "Wipe the cabinet doors, drawer fronts and handles with a damp cloth and a little dish soap, then dry them.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["kitchen"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 20 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 3, "estimatedMinutes": 20 }
+      },
+      "tags": ["monthly", "grease"]
+    },
+    {
+      "id": "kitchen_bin",
+      "name": "Wash out the kitchen bin",
+      "description": "Clean the bin inside and out.",
+      "instructions": "Empty the bin, wash it inside and out with hot soapy water, let it dry, and put in a fresh bag.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["kitchen"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 10 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "trash", "hygiene"]
+    },
+    {
+      "id": "kitchen_hood",
+      "name": "Clean extractor hood and filter",
+      "description": "Degrease the hood and wash its filter.",
+      "instructions": "Take out the grease filter, wash it in hot soapy water or in the dishwasher, wipe the hood inside and out, and put the dry filter back.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 1,
+      "roomTypes": ["kitchen"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 2, "estimatedMinutes": 25 },
+        "putzmuffel": null
+      },
+      "tags": ["deep-clean", "grease", "appliance"]
+    },
+    {
       "id": "bathroom_toilet",
       "name": "Clean toilet",
       "description": "Scrub the bowl, seat, and outside.",
@@ -213,6 +264,51 @@
       "tags": ["monthly", "deep-clean"]
     },
     {
+      "id": "bathroom_towels",
+      "name": "Change towels",
+      "description": "Swap the used towels for fresh ones.",
+      "instructions": "Collect the used hand and bath towels, put them in the laundry, and hang up fresh ones.",
+      "category": "cleaning",
+      "energyCost": 1,
+      "priority": 2,
+      "roomTypes": ["bathroom"],
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 5 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 5 }
+      },
+      "tags": ["weekly", "quick", "hygiene", "laundry"]
+    },
+    {
+      "id": "bathroom_mat",
+      "name": "Wash bath mat and shower curtain",
+      "description": "Freshen up the bath mat and the shower curtain.",
+      "instructions": "Wash the bath mat and the shower curtain as their labels say, let them dry completely, and put them back.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["bathroom"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 15 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 2, "estimatedMinutes": 15 }
+      },
+      "tags": ["monthly", "laundry", "hygiene"]
+    },
+    {
+      "id": "bathroom_drain",
+      "name": "Clean bathroom drains",
+      "description": "Clear hair and residue out of the drains.",
+      "instructions": "Lift out the drain covers, remove hair and residue, rinse with hot water, and put the covers back.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["bathroom"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 10 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "hygiene"]
+    },
+    {
       "id": "bedroom_bed",
       "name": "Make the bed",
       "description": "Straighten sheets and fluff pillows.",
@@ -288,6 +384,21 @@
       "tags": ["weekly", "laundry", "bedding"]
     },
     {
+      "id": "bedroom_mattress",
+      "name": "Vacuum and turn mattress",
+      "description": "Freshen up the mattress.",
+      "instructions": "Strip the bed, vacuum the mattress on both sides, turn or rotate it, and make the bed with fresh sheets.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 1,
+      "roomTypes": ["bedroom"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 3, "estimatedMinutes": 20 },
+        "putzmuffel": null
+      },
+      "tags": ["deep-clean", "allergens", "bedding"]
+    },
+    {
       "id": "living_vacuum",
       "name": "Vacuum living room",
       "description": "Vacuum carpets, rugs, and upholstery.",
@@ -331,6 +442,21 @@
         "putzmuffel": null
       },
       "tags": ["weekly", "quick", "organize"]
+    },
+    {
+      "id": "living_upholstery",
+      "name": "Vacuum upholstery",
+      "description": "Vacuum the sofa and the armchairs.",
+      "instructions": "Take off the cushions, vacuum the seats, backs and gaps with the upholstery nozzle, and put the cushions back.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["living"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 15 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "vacuum", "dust"]
     },
     {
       "id": "kids_tidy",
@@ -491,6 +617,7 @@
       "energyCost": 4,
       "priority": 2,
       "roomTypes": ["household"],
+      "topic": "laundry",
       "levels": {
         "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 90 },
         "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 90 }
@@ -551,6 +678,7 @@
       "energyCost": 1,
       "priority": 2,
       "roomTypes": ["household"],
+      "topic": "plants",
       "levels": {
         "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 15 },
         "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 15 }
@@ -601,6 +729,21 @@
         "putzmuffel": null
       },
       "tags": ["monthly", "appliance"]
+    },
+    {
+      "id": "household_windows",
+      "name": "Clean windows",
+      "description": "Wash the windows inside and out.",
+      "instructions": "Wipe the frames and sills, wash the panes with window cleaner, squeegee them dry, and polish the edges.",
+      "category": "cleaning",
+      "energyCost": 4,
+      "priority": 1,
+      "roomTypes": ["household"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 2, "estimatedMinutes": 60 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 6, "estimatedMinutes": 60 }
+      },
+      "tags": ["deep-clean", "glass"]
     },
     {
       "id": "basement_tidy",
@@ -678,6 +821,66 @@
       "tags": ["weekly", "outdoor"]
     },
     {
+      "id": "outdoor_mow",
+      "name": "Mow the lawn",
+      "description": "Cut the grass.",
+      "instructions": "Clear toys and branches off the lawn, mow it in even strips, trim the edges, and empty the grass catcher.",
+      "category": "maintenance",
+      "energyCost": 4,
+      "priority": 2,
+      "roomTypes": ["outdoor"],
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 45 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 45 }
+      },
+      "tags": ["weekly", "garden"]
+    },
+    {
+      "id": "outdoor_leaves",
+      "name": "Sweep leaves and paths",
+      "description": "Clear the leaves off the paths and the lawn.",
+      "instructions": "Rake the leaves off the lawn, sweep the paths and the entrance, and put the leaves on the compost or in the garden waste bin.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 2,
+      "roomTypes": ["outdoor"],
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 20 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 20 }
+      },
+      "tags": ["weekly", "garden", "outdoor"]
+    },
+    {
+      "id": "outdoor_hedge",
+      "name": "Trim hedge and shrubs",
+      "description": "Cut the hedge and the shrubs back into shape.",
+      "instructions": "Check for nesting birds first, trim the hedge and the shrubs into shape, and collect the cuttings.",
+      "category": "maintenance",
+      "energyCost": 4,
+      "priority": 1,
+      "roomTypes": ["outdoor"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 3, "estimatedMinutes": 90 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 6, "estimatedMinutes": 90 }
+      },
+      "tags": ["garden"]
+    },
+    {
+      "id": "outdoor_furniture",
+      "name": "Clean garden furniture",
+      "description": "Wipe down the garden furniture.",
+      "instructions": "Brush off leaves and dirt, wipe the table and the chairs with soapy water, rinse them, and let them dry.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": ["outdoor"],
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 20 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "outdoor"]
+    },
+    {
       "id": "generic_dust",
       "name": "Dust surfaces",
       "description": "Dust the surfaces in the room.",
@@ -721,6 +924,214 @@
         "putzmuffel": null
       },
       "tags": ["weekly", "quick", "organize"]
+    },
+    {
+      "id": "pets_litter_scoop",
+      "name": "Scoop the litter box",
+      "description": "Take clumps and waste out of the litter box.",
+      "instructions": "Scoop out clumps and waste, top up the litter if needed, and take the bag to the bin.",
+      "category": "cleaning",
+      "energyCost": 1,
+      "priority": 3,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "daily", "frequencyValue": 1, "estimatedMinutes": 5 },
+        "putzmuffel": { "frequencyType": "daily", "frequencyValue": 2, "estimatedMinutes": 5 }
+      },
+      "tags": ["daily", "quick", "hygiene", "pets"]
+    },
+    {
+      "id": "pets_litter_change",
+      "name": "Change the litter completely",
+      "description": "Empty, wash and refill the litter box.",
+      "instructions": "Empty the litter box, wash it with hot water and mild soap, dry it, and fill it with fresh litter.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 2,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 15 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 15 }
+      },
+      "tags": ["weekly", "hygiene", "pets"]
+    },
+    {
+      "id": "pets_bowls",
+      "name": "Wash pet bowls",
+      "description": "Wash the food and water bowls.",
+      "instructions": "Wash the food and water bowls with hot water and dish soap, rinse them well, and fill up fresh water.",
+      "category": "cleaning",
+      "energyCost": 1,
+      "priority": 3,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "daily", "frequencyValue": 1, "estimatedMinutes": 5 },
+        "putzmuffel": { "frequencyType": "daily", "frequencyValue": 2, "estimatedMinutes": 5 }
+      },
+      "tags": ["daily", "quick", "hygiene", "pets"]
+    },
+    {
+      "id": "pets_bedding",
+      "name": "Wash pet beds and blankets",
+      "description": "Freshen up where the pets sleep.",
+      "instructions": "Shake out the beds and blankets, wash the covers as their labels say, and vacuum the spot underneath.",
+      "category": "cleaning",
+      "energyCost": 2,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 20 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 20 }
+      },
+      "tags": ["laundry", "pets"]
+    },
+    {
+      "id": "pets_cage",
+      "name": "Clean out the cage or enclosure",
+      "description": "Replace the bedding and wipe the cage.",
+      "instructions": "Move the animals somewhere safe, take out the old bedding, wipe the tray and the furnishings, and put in fresh bedding and hay.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 2,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 25 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 25 }
+      },
+      "tags": ["weekly", "hygiene", "pets"]
+    },
+    {
+      "id": "pets_aquarium",
+      "name": "Change part of the aquarium water",
+      "description": "Swap part of the water and clean the panes.",
+      "instructions": "Siphon off about a quarter of the water, clean the panes, rinse the filter in the old water, and refill with water of the same temperature.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 2,
+      "roomTypes": [],
+      "topic": "pets",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 30 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 30 }
+      },
+      "tags": ["pets"]
+    },
+    {
+      "id": "plants_fertilize",
+      "name": "Fertilize houseplants",
+      "description": "Feed the plants.",
+      "instructions": "Add liquid fertilizer to the watering can as its label says and water the plants with it. Leave out plants that are resting.",
+      "category": "maintenance",
+      "energyCost": 1,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "plants",
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 10 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 2, "estimatedMinutes": 10 }
+      },
+      "tags": ["monthly", "plants"]
+    },
+    {
+      "id": "plants_dust",
+      "name": "Dust plant leaves",
+      "description": "Wipe the dust off the leaves.",
+      "instructions": "Wipe large leaves with a damp cloth, rinse small plants gently in the shower, and pick off dead leaves.",
+      "category": "cleaning",
+      "energyCost": 1,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "plants",
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 15 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "plants", "dust"]
+    },
+    {
+      "id": "laundry_fold",
+      "name": "Fold and put away laundry",
+      "description": "Fold the clean laundry and put it away.",
+      "instructions": "Fold the dry laundry, sort it by person, and put it away in the wardrobes.",
+      "category": "organizing",
+      "energyCost": 2,
+      "priority": 2,
+      "roomTypes": [],
+      "topic": "laundry",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 20 },
+        "putzmuffel": { "frequencyType": "weekly", "frequencyValue": 2, "estimatedMinutes": 20 }
+      },
+      "tags": ["weekly", "laundry", "organize"]
+    },
+    {
+      "id": "laundry_iron",
+      "name": "Iron laundry",
+      "description": "Iron the shirts and whatever else needs it.",
+      "instructions": "Set up the ironing board, iron the shirts, blouses and anything else that needs it, and hang or fold it right away.",
+      "category": "organizing",
+      "energyCost": 3,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "laundry",
+      "levels": {
+        "putzteufel": { "frequencyType": "weekly", "frequencyValue": 1, "estimatedMinutes": 30 },
+        "putzmuffel": null
+      },
+      "tags": ["weekly", "laundry"]
+    },
+    {
+      "id": "vehicles_car_vacuum",
+      "name": "Vacuum the car interior",
+      "description": "Vacuum the seats, the mats and the boot.",
+      "instructions": "Take out the floor mats and shake them out, vacuum the seats, the footwells and the boot, and wipe the dashboard.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "vehicles",
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 30 },
+        "putzmuffel": null
+      },
+      "tags": ["monthly", "vacuum", "car"]
+    },
+    {
+      "id": "vehicles_car_wash",
+      "name": "Wash the car",
+      "description": "Wash the car from the outside.",
+      "instructions": "Take the car to a car wash or wash it where that is allowed, dry the panes, and clean the mirrors.",
+      "category": "cleaning",
+      "energyCost": 3,
+      "priority": 1,
+      "roomTypes": [],
+      "topic": "vehicles",
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 2, "estimatedMinutes": 30 },
+        "putzmuffel": null
+      },
+      "tags": ["car"]
+    },
+    {
+      "id": "vehicles_bike",
+      "name": "Bike care: chain and tyres",
+      "description": "Oil the chain and check the tyre pressure.",
+      "instructions": "Wipe the chain clean, oil it lightly, pump the tyres up to the pressure printed on them, and test the brakes and the lights.",
+      "category": "maintenance",
+      "energyCost": 2,
+      "priority": 2,
+      "roomTypes": [],
+      "topic": "vehicles",
+      "levels": {
+        "putzteufel": { "frequencyType": "monthly", "frequencyValue": 1, "estimatedMinutes": 15 },
+        "putzmuffel": { "frequencyType": "monthly", "frequencyValue": 3, "estimatedMinutes": 15 }
+      },
+      "tags": ["monthly", "bike"]
     }
   ]
 }

@@ -13,7 +13,7 @@ const DYNAMIC = {
 	'src/components/Common/MedalBadge.vue': ['key'],
 	'src/components/Insights/RankingPanel.vue': ['MEDAL_LABELS[medal.medalType]'],
 	'lib/Service/TaskService.php': ['$message'],
-	'lib/Service/TemplateService.php': ["(string)$rt['defaultName']", "(string)$template['name']", "(string)($template['description']??'')", "(string)($template['instructions']??'')", "(string)$t['name']", "(string)($t['description']??'')", "(string)($t['instructions']??'')"],
+	'lib/Service/TemplateService.php': ["(string)$rt['defaultName']", "(string)$topic['name']", "(string)$template['name']", "(string)($template['description']??'')", "(string)($template['instructions']??'')", "(string)$t['name']", "(string)($t['description']??'')", "(string)($t['instructions']??'')"],
 }
 
 function decodeLiteral(token, php = false) {
@@ -97,6 +97,7 @@ function collectSourceKeys(root = ROOT) {
 	for (const title of titles) keys.add(decodeLiteral(title[1], true))
 	for (const [file, property, fields] of [
 		['TaskTemplates.json', 'templates', ['name', 'description', 'instructions']],
+		['TaskTemplates.json', 'topics', ['name']],
 		['RoomTypes.json', 'roomTypes', ['defaultName']],
 	]) {
 		for (const entry of JSON.parse(fs.readFileSync(path.join(root, 'lib/Templates', file), 'utf8'))[property]) {

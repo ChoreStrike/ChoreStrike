@@ -47,6 +47,12 @@ If a spec interacts with or asserts on an element, that element **must** carry
 either a semantic role/label **or** a `data-testid`. Adding a new E2E step
 without a stable hook is a defect.
 
+A `data-testid` (or `class`) passed to a child component only lands on its root
+when the template has one root node. The build keeps template comments, so a
+comment **before** the root element makes the component a fragment in the built
+app and the passed attribute is dropped without a warning; Jest still sees it.
+Keep the comment inside the root of a component that takes such attributes.
+
 ## 4. `NcAppNavigationItem` — the nav testid caveat
 
 The Nextcloud `<NcAppNavigationItem>` component renders a single `<li>` root and

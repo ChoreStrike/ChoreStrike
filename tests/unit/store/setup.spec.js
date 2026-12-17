@@ -32,6 +32,7 @@ describe('Setup Store', () => {
 	const catalog = {
 		levels: [{ id: 'putzteufel', label: 'Putzteufel' }, { id: 'putzmuffel', label: 'Putzmuffel' }],
 		roomTypes: [{ id: 'kitchen', defaultName: 'Kitchen', icon: 'Utensils', templateIds: [] }],
+		topics: [{ id: 'pets', name: 'Pets' }],
 		templates: [{ id: 'kitchen_counters', name: 'Wipe counters', roomTypes: ['kitchen'], levels: {} }],
 	}
 
@@ -45,6 +46,7 @@ describe('Setup Store', () => {
 		expect(store.hasCatalog).toBe(true)
 		expect(store.levels).toHaveLength(2)
 		expect(store.roomTypes[0].id).toBe('kitchen')
+		expect(store.topics).toEqual([{ id: 'pets', name: 'Pets' }])
 	})
 
 	it('fetchCatalog sets error and rethrows on failure', async () => {

@@ -10,6 +10,7 @@ import { useMinigameStore } from '../store/minigame.js'
 import { usePausesStore } from '../store/pauses.js'
 import { usePreferencesStore } from '../store/preferences.js'
 import { useRankingStore } from '../store/ranking.js'
+import { useRegularityStore } from '../store/regularity.js'
 import { useRewardsStore } from '../store/rewards.js'
 import { useRoomsStore } from '../store/rooms.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
@@ -39,6 +40,7 @@ export function resetIdentityStores() {
 	useUserStore().reset()
 	usePreferencesStore().reset()
 	useRankingStore().reset()
+	useRegularityStore().reset()
 	useGameStore().reset()
 	useMinigameStore().reset()
 	useHouseStore().reset()

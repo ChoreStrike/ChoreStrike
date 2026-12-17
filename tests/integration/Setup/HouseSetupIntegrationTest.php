@@ -140,6 +140,44 @@ class HouseSetupIntegrationTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * FEAT-UX-043 (catalog part): a topic (pets, laundry, …) is no room type.
+	 * A house with a room of every type gets one task per room-type template
+	 * and none of the templates that only a topic holds.
+	 */
+	public function testSetupOfEveryRoomType_CreatesNothingForTheTopics(): void {
+		$catalog = \OCP\Server::get(TemplateService::class)->getCatalog();
+		$topicOnly = array_filter($catalog['templates'], static fn (array $template): bool => $template['roomTypes'] === []);
+		$this->assertNotSame([], $topicOnly);
+		$this->assertNotSame([], $catalog['topics']);
+		$pairs = array_sum(array_map(static fn (array $template): int => count($template['roomTypes']), $catalog['templates']));
+
+		$result = $this->setupService->applySetup($this->houseId, [
+			'intensityLevel' => TemplateService::LEVEL_PUTZTEUFEL,
+			'options' => ['createHouseholdRoom' => false, 'createHallways' => false],
+			'floors' => [[
+				'name' => 'Everything',
+				'rooms' => array_map(static fn (array $roomType): array => ['name' => 'Room ' . $roomType['id'], 'roomType' => $roomType['id']], $catalog['roomTypes']),
+			]],
+		]);
+
+		$this->assertSame([], $result['skipped']);
+		$this->assertSame($pairs, $result['tasks']);
+		$roomIds = $this->collectIdsIn('chorestrike_rooms', 'id', 'floor_id', $this->collectIds('chorestrike_floors', 'id', 'house_id', $this->houseId));
+		$taskIds = $this->collectIdsIn('chorestrike_room_tasks', 'task_id', 'room_id', $roomIds);
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('name')->from('chorestrike_tasks')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($taskIds, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)));
+		$names = [];
+		$res = $qb->executeQuery();
+		while ($row = $res->fetch()) {
+			$names[] = $row['name'];
+		}
+		$res->closeCursor();
+		$this->assertCount($pairs, $names);
+		$this->assertSame([], array_values(array_intersect(array_column($topicOnly, 'name'), $names)));
+	}
+
+	/**
 	 * D-091-88 (FEAT-UX-043): two rooms of one type get a definition each,
 	 * so an edit in one room never changes the other room's task.
 	 */

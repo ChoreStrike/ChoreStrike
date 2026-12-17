@@ -1,0 +1,109 @@
+# Household Statistics
+
+> Which tasks get done regularly and which do not (FEAT-UX-058). The first
+> evaluations shipped with CS-PLAN-092 WP-D; this document is the home of their
+> definitions. The chart of cleanliness over time is not part of it yet: it needs
+> a value stored per room and day (CS-PLAN-092 WP-S).
+
+## 1. What is compared
+
+The statistics compare **tasks, not people**. They name no member, sum nothing per
+person and rank nobody, so the comparison rules of
+[ADR-015](../adr/ADR-015-ranking-consent-and-privacy.md) do not apply. Who did how much stays
+where it is: in *Fairness* and in the opt-in ranking.
+
+A task that one person alone is responsible for is still a task: its row is in effect
+that person's record, also for a cycle missed while they were away. The household
+decided to show it like every other task (operator, 2026-12-17, D-092-49): whoever sees
+the task in the task list, with its assignees, its state and its history, sees its
+row here. Nobody sees the row of a task that is hidden from them (section 4).
+
+The unit is the **closed cycle** of a task in a room
+([ADR-021](../adr/ADR-021-derived-due-windows.md)): a cycle is closed when a valid
+completion fulfilled it (`done`) or, on a fixed rhythm, when its window ended without
+one (`missed`). A closed cycle stores its final window, its outcome and its completion.
+Its **due day** is the middle of that window: the day *Today* showed as the target,
+a postponement included ([ADR-023](../adr/ADR-023-due-day-as-the-target.md)).
+
+## 2. The four outcomes
+
+Every closed cycle has exactly one outcome:
+
+| Outcome | Definition |
+|---------|------------|
+| **By the due day** | Done on the due day or earlier. |
+| **In the buffer** | Done after the due day, on or before the last day of the window. |
+| **Late** | Done after the window had ended (the completion is classed `late`). |
+| **Missed** | A fixed cycle whose window ended without a completion and whose next window opened. |
+
+The day of a completion is its **work day**: the house-local day the completion counts
+for, which a date correction moves with it. The same day decided whether the completion
+was late, so the statistics never disagree with what the task showed and paid.
+
+**Regular** means *by the due day*: a task is the more regular, the larger the share
+of its closed cycles that were done by the due day. *By the due day* and *in the
+buffer* together are the cycles done **on time**.
+
+## 3. The period
+
+The evaluation covers the last **4 or 12 weeks**: the 28 or 84 house-local days that
+end today. A cycle counts on the **day it closed**: a done cycle on the work day of
+its completion, a missed cycle on the day the miss was recorded. A task done late
+yesterday, for a window that ended six weeks ago, therefore counts in the last four
+weeks: that is when the household dealt with it.
+
+A fixed cycle is only missed once its **next window opens**; until then the task can
+still be done late. The timeline job records the miss on that day, and that day counts.
+The last day of the window would not do: a monthly task with a short window is recorded
+as missed four weeks after its window ended, so its misses would never reach the
+four-week view. If the job did not run for some days, the misses it then records count
+on the day it caught up.
+
+Closed cycles exist since the household moved to derived due windows (`cycles_from`
+of the house, 2026-11-24 for the first deployment). A period that reaches further back
+starts on that day, and the section says from which day it counts.
+
+## 4. What does not count
+
+- **Open cycles**, also overdue ones: a task after completion that nobody has done for
+  weeks has no closed cycle until it is done, and then counts as late. *Today* and
+  the cleanliness show such a task; the statistics show how it ended.
+- **Bonus tasks** and **sleeping tasks**: they close no cycles. The cycles a task
+  closed in the period before it became a bonus task, went to sleep or was paused
+  stay counted, and the task keeps its row.
+- **Undone work**: deleting a history entry deletes the closed cycle with it.
+- **Deleted tasks**: their cycles stay stored, but the evaluation lists the tasks
+  that exist.
+- **Tasks the viewer may not see**: a private or owner-only task is left out for
+  everyone else, in the list of tasks **and in every category figure**. A category
+  therefore never reveals that a hidden task exists or how it went; two members can
+  see different figures for the same category.
+
+Absences do not enter: they decide whether a missed cycle counts against a person, and
+the statistics count no person.
+
+**Cost.** The read is bounded by the period in what it returns, not yet in what it
+scans: no index serves the work day of a completion or the day a miss was recorded, so
+the statement walks the closed cycles of the house. At household size that is small;
+the index belongs to the next schema step (CS-PLAN-092 WP-S).
+
+## 5. Per task and per category
+
+- **Per task:** one row for every task in a room with at least one closed cycle in
+  the period, with its four counts. The least regular task comes first: the smallest
+  share *by the due day*, then the larger number of closed cycles, then the name
+  (whatever its case).
+- **Per category:** the same four counts, summed over the visible tasks of the
+  category. The category is the one the task has now; a key the household's list no
+  longer holds counts as *Other*. Categories come in the order of the household's
+  list; a category without a closed cycle is left out.
+
+Shares are shown in whole percent of the closed cycles of the row. With few cycles a
+share says little, so every row also gives its counts.
+
+## 6. Where it lives
+
+`GET /api/v1/house/regularity?weeks=4|12` (any member) returns the counts;
+`RegularityService` reads the closed cycles of the period in one statement and the
+visible tasks in four more, whatever the period. *Insights* shows the section
+*Regularity* with the period switch, the categories and the tasks.

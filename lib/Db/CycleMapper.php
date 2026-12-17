@@ -208,6 +208,47 @@ class CycleMapper extends QBMapper {
 	}
 
 	/**
+	 * The closed cycles of a house that closed on or after a day, for the
+	 * statistics (FEAT-UX-058). A done cycle closes on the work day of its
+	 * completion, which a date correction moves with it; a missed one when
+	 * it was recorded, the day its next window opened. One statement, in no
+	 * particular order.
+	 *
+	 * @param string $fromKey First house-local day of the period
+	 * @param \DateTimeInterface $fromInstant The instant that day begins
+	 * @return list<array{roomTaskId: int, startOn: string, endOn: string, outcome: string, completionClass: ?string, doneOn: ?string}>
+	 */
+	public function findClosedSince(int $houseId, string $fromKey, \DateTimeInterface $fromInstant): array {
+		$fromUtc = \DateTime::createFromInterface($fromInstant)->setTimezone(new \DateTimeZone('UTC'));
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('c.room_task_id', 'c.window_start_on', 'c.window_end_on', 'c.outcome', 'c.completion_class', 'ct.work_date')
+			->from($this->getTableName(), 'c')
+			->leftJoin('c', 'chorestrike_completed_tasks', 'ct', $qb->expr()->eq('ct.id', 'c.completion_id'))
+			->where($qb->expr()->eq('c.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->orX(
+				$qb->expr()->andX(
+					$qb->expr()->eq('c.outcome', $qb->createNamedParameter(Cycle::OUTCOME_MISSED)),
+					$qb->expr()->gte('c.created_at', $qb->createNamedParameter($fromUtc, IQueryBuilder::PARAM_DATE))
+				),
+				$qb->expr()->andX(
+					$qb->expr()->eq('c.outcome', $qb->createNamedParameter(Cycle::OUTCOME_DONE)),
+					$qb->expr()->gte('ct.work_date', $qb->createNamedParameter($fromKey))
+				)
+			));
+		$result = $qb->executeQuery();
+		$rows = array_map(static fn (array $row): array => [
+			'roomTaskId' => (int)$row['room_task_id'],
+			'startOn' => substr((string)$row['window_start_on'], 0, 10),
+			'endOn' => substr((string)$row['window_end_on'], 0, 10),
+			'outcome' => (string)$row['outcome'],
+			'completionClass' => $row['completion_class'] === null ? null : (string)$row['completion_class'],
+			'doneOn' => $row['work_date'] === null ? null : substr((string)$row['work_date'], 0, 10),
+		], $result->fetchAll());
+		$result->closeCursor();
+		return $rows;
+	}
+
+	/**
 	 * Account erasure: the wallet leaves the responsibility of every closed
 	 * cycle of the house. The cycle itself stays as a shared fact; like an
 	 * erased work share it no longer names the person.

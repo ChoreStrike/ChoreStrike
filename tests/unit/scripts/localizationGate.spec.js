@@ -26,8 +26,10 @@ describe('global localization gate', () => {
 		const actual = collectSourceKeys()
 		const titles = fs.readFileSync(path.join(ROOT, 'lib/Titles/TitleCatalog.php'), 'utf8')
 		for (const match of titles.matchAll(/'labelKey' => '([^']+)'/g)) expect(actual.has(match[1])).toBe(true)
-		const templates = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/Templates/TaskTemplates.json'), 'utf8')).templates
+		const { templates, topics } = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/Templates/TaskTemplates.json'), 'utf8'))
 		for (const template of templates) for (const field of ['name', 'description', 'instructions']) expect(actual.has(template[field])).toBe(true)
+		expect(topics.length).toBeGreaterThan(0)
+		for (const topic of topics) expect(actual.has(topic.name)).toBe(true)
 		// WP5 (CS-PLAN-070): 'Team Anchor' left the live surface with the
 		// retired team medals — the pin follows the current MEDAL_LABELS.
 		for (const label of ['Daily', 'Every {n} days', 'Rhythm 3', 'Weekly Milestone']) expect(actual.has(label)).toBe(true)

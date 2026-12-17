@@ -141,9 +141,10 @@ test.describe('Canonical household journey', () => {
 				await page.getByTestId('wizard-next').click()
 
 				await page.getByTestId('wizard-step-preview').waitFor({ state: 'visible' })
-				await expect(page.getByTestId('wizard-room-task-count-0-0')).toContainText('8')
-				await expect(page.getByTestId('wizard-room-task-count-0-1')).toContainText('5')
-				await expect(page.getByTestId('wizard-preview-task-count')).toContainText('13')
+				// The Putzteufel templates of the catalog (74 since CS-PLAN-092 WP-C): kitchen 11, bedroom 6.
+				await expect(page.getByTestId('wizard-room-task-count-0-0')).toContainText('11')
+				await expect(page.getByTestId('wizard-room-task-count-0-1')).toContainText('6')
+				await expect(page.getByTestId('wizard-preview-task-count')).toContainText('17')
 				await page.getByTestId('wizard-apply').click()
 
 				await page.getByTestId('wizard-step-invite').waitFor({ state: 'visible' })
@@ -157,7 +158,7 @@ test.describe('Canonical household journey', () => {
 				const roomNames = floors[0].rooms.map((room: { name: string }) => room.name)
 				expect(roomNames.sort()).toEqual(['Bedroom', 'Kitchen'])
 				const roomTaskRows = await page.request.get('/apps/chorestrike/api/v1/room-tasks')
-				expect((await roomTaskRows.json()).data).toHaveLength(13)
+				expect((await roomTaskRows.json()).data).toHaveLength(17)
 
 				// Wizard invite step: dad joins as a member.
 				await page.getByTestId('wizard-invite-email-0').fill(DAD_EMAIL)

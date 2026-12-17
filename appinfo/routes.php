@@ -16,6 +16,9 @@ return [
         ['name' => 'house#update', 'url' => '/api/v1/house', 'verb' => 'PUT'],
         ['name' => 'house#stats', 'url' => '/api/v1/house/stats', 'verb' => 'GET'],
         ['name' => 'house#activity', 'url' => '/api/v1/house/activity', 'verb' => 'GET'],
+        // Which tasks get done regularly (FEAT-UX-058): closed cycles per
+        // task and category, for the tasks the member may see.
+        ['name' => 'regularity#index', 'url' => '/api/v1/house/regularity', 'verb' => 'GET'],
         // Pruned 2026-11-21 (CS-PLAN-091 WP-B7, RF-091-11): `house#health`
         // (GET /house/health) — no client since Today replaced the Dashboard
         // (D-090-38); GET /house/stats computes the health it reports.

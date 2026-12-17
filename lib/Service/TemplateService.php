@@ -15,12 +15,15 @@ use OCP\IL10N;
  *
  * The catalog is two JSON files in lib/Templates/:
  *  - RoomTypes.json     room-type registry (id, defaultName, icon, templateIds)
- *  - TaskTemplates.json leveled task templates (v2 schema)
+ *  - TaskTemplates.json leveled task templates (v2 schema) and their topics
  *
  * A template applies to a room type when the type is present in the
  * template's roomTypes[] array. House-wide chores live under the
  * `household` room type, floor-wide chores under `hallway`, so the
  * materialization stays 100% room-based (no floor/house scope columns).
+ * A template may also name one topic (pets, laundry, …): a topic is no
+ * room type, so only the *From template* picker offers it and the setup
+ * creates nothing for it.
  *
  * Catalog strings are English source text; they are localized at runtime
  * via IL10N::t() so the German (l10n/de.json) and other translations are
@@ -51,11 +54,17 @@ class TemplateService {
 		'priority',
 	];
 
+	/** The templates and the topics. */
+	private const TASK_CATALOG = __DIR__ . '/../Templates/TaskTemplates.json';
+
 	private IL10N $l10n;
 	private TaskCategoryService $categories;
 	private ?array $templatesCache = null;
 	private ?array $templatesById = null;
 	private ?array $roomTypesCache = null;
+	private ?array $topicsCache = null;
+	/** @var array<string, array> Decoded catalog files by path: each is read once */
+	private array $documents = [];
 
 	public function __construct(IL10N $l10n, TaskCategoryService $categories) {
 		$this->l10n = $l10n;
@@ -72,10 +81,7 @@ class TemplateService {
 			return $this->templatesCache;
 		}
 
-		$this->templatesCache = $this->loadJsonFile(
-			__DIR__ . '/../Templates/TaskTemplates.json',
-			'templates'
-		);
+		$this->templatesCache = $this->loadJsonFile(self::TASK_CATALOG, 'templates');
 		return $this->templatesCache;
 	}
 
@@ -97,29 +103,28 @@ class TemplateService {
 	}
 
 	/**
-	 * Decode a JSON file and return the keyed section, or [] on any failure.
+	 * The keyed section of a JSON catalog file, or [] on any failure.
 	 *
 	 * @param string $path Absolute path to the JSON catalog file
 	 * @param string $section Top-level key to extract
 	 * @return array<int, array>
 	 */
 	private function loadJsonFile(string $path, string $section): array {
-		if (!is_file($path)) {
-			return [];
-		}
+		$this->documents[$path] ??= self::decodeJsonFile($path);
+		$section = $this->documents[$path][$section] ?? [];
+		return is_array($section) ? array_values($section) : [];
+	}
 
-		$content = file_get_contents($path);
+	/**
+	 * @return array The decoded document, or [] when the file is missing or no JSON object
+	 */
+	private static function decodeJsonFile(string $path): array {
+		$content = is_file($path) ? file_get_contents($path) : false;
 		if (!is_string($content) || $content === '') {
 			return [];
 		}
-
 		$data = json_decode($content, true);
-		if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-			return [];
-		}
-
-		$section = $data[$section] ?? [];
-		return is_array($section) ? array_values($section) : [];
+		return json_last_error() === JSON_ERROR_NONE && is_array($data) ? $data : [];
 	}
 
 	/**
@@ -144,12 +149,13 @@ class TemplateService {
 	 * Build the localized catalog payload for the wizard and the per-room
 	 * template picker.
 	 *
-	 * @return array{levels: array<int, array>, roomTypes: array<int, array>, templates: array<int, array>}
+	 * @return array{levels: array<int, array>, roomTypes: array<int, array>, topics: array<int, array>, templates: array<int, array>}
 	 */
 	public function getCatalog(): array {
 		return [
 			'levels' => $this->getLevelDefinitions(),
 			'roomTypes' => $this->getRoomTypes(),
+			'topics' => $this->getTopics(),
 			'templates' => array_map(fn ($t) => $this->localizeTemplate($t), $this->loadTemplates()),
 		];
 	}
@@ -191,6 +197,20 @@ class TemplateService {
 				'templateIds' => $templateIds,
 			];
 		}, $this->loadRoomTypes());
+	}
+
+	/**
+	 * Localized topics: groups of templates that belong to no room type.
+	 *
+	 * @return array<int, array{id: string, name: string}>
+	 */
+	public function getTopics(): array {
+		$this->topicsCache ??= $this->loadJsonFile(self::TASK_CATALOG, 'topics');
+
+		return array_map(fn (array $topic): array => [
+			'id' => (string)$topic['id'],
+			'name' => $this->l10n->t((string)$topic['name']),
+		], $this->topicsCache);
 	}
 
 	/**
@@ -318,6 +338,7 @@ class TemplateService {
 			'energyCost' => (int)$t['energyCost'],
 			'priority' => (int)$t['priority'],
 			'roomTypes' => array_values(array_map('strval', $t['roomTypes'] ?? [])),
+			'topic' => isset($t['topic']) ? (string)$t['topic'] : null,
 			'levels' => $this->normalizeLevels($t['levels'] ?? []),
 			'tags' => array_values(array_map('strval', $t['tags'] ?? [])),
 		];

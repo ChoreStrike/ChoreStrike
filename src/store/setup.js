@@ -8,8 +8,8 @@ import { api } from '../services/api.js'
 import { logger } from '../utils/logger.js'
 
 /**
- * Setup wizard store (CS-PLAN-027): fetches the localized catalog (room types
- * + leveled templates) and applies the first-run wizard payload.
+ * Setup wizard store (CS-PLAN-027): fetches the localized catalog (room types,
+ * topics and leveled templates) and applies the first-run wizard payload.
  */
 export const useSetupStore = defineStore('setup', {
 	state: () => ({
@@ -22,6 +22,7 @@ export const useSetupStore = defineStore('setup', {
 	getters: {
 		levels: (state) => state.catalog?.levels ?? [],
 		roomTypes: (state) => state.catalog?.roomTypes ?? [],
+		topics: (state) => state.catalog?.topics ?? [],
 		templates: (state) => state.catalog?.templates ?? [],
 		hasCatalog: (state) => state.catalog !== null,
 	},

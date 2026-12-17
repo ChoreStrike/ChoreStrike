@@ -180,6 +180,7 @@ visibility should be read-only). **Entry points:** Settings; Insights.
 | House health bar | — | — | ⛔ removed with the Dashboard (CS-PLAN-090 WP-B, D-090-11); house health shows in the Insights statistics, which compute it on read; the refresh route is pruned (CS-PLAN-091 RF-091-11) |
 | Household weekly goal | TodayView status line (`TodayStatusLine`) | `GET /game/state` | ✅ (CS-PLAN-090 WP-B; the Dashboard bar is gone) |
 | House statistics | InsightsView `HouseStatsCards` | `GET /house/stats` | ✅ (live since CS-PLAN-040; wrapper renamed to `fetchInsights`) |
+| Which tasks get done regularly | InsightsView `TaskRegularity` (period switch, categories, tasks with a thin bar and their counts) | `GET /house/regularity` | ✅ (CS-PLAN-092 WP-D, FEAT-UX-058: tasks are compared, not people) |
 | Reset house (typed `RESET` confirm) | — | — | ⛔ removed with the derived cleanliness (CS-PLAN-092 WP-B, ADR-024): nothing is left to reset; the *Danger Zone* category went with it |
 | Personal and household areas with collapsible categories (FEAT-UX-054) | Settings: switch *Personal \| Household*, one component per category, all closed at first; `?category=` opens one and names the one opened last | — | ✅ (CS-PLAN-090 WP-D, D-090-18, D-090-47) |
 | Role-gate owner controls in Settings | Settings: the household area exists for the owner only, also by a link | — | ✅ (CS-PLAN-042: house/floors/members sections hidden for members — no 403 paths) |
@@ -269,7 +270,7 @@ and the same single house read feeds all three.
 
 | Action | Where | Endpoint | Status |
 |---|---|---|---|
-| Fill from a cleaning template | `TaskForm` → *From template* (`TaskTemplateFill`: the chosen room's type first, the setup wizard's default level) | `GET /setup/catalog`, then the form's `POST /room-tasks` | ✅ (CS-PLAN-091 WP-B6: a template only fills the form; `POST /room-tasks/from-template` pruned) |
+| Fill from a cleaning template | `TaskForm` → *From template* (`TaskTemplateFill`: the chosen room's type first, the topics below the room types, and the Putzteufel ↔ Putzmuffel switch, CS-PLAN-092 WP-C) | `GET /setup/catalog`, then the form's `POST /room-tasks` | ✅ (CS-PLAN-091 WP-B6: a template only fills the form; `POST /room-tasks/from-template` pruned) |
 | Custom task with the room picker (one button: a floor opens its rooms, a room is the choice) | `TaskForm` → `RoomPicker` | `POST /room-tasks` | ✅ one atomic aggregate (CS-PLAN-063, CS-PLAN-091 WP-B6) |
 | Assignees at creation (member chips) | `TaskForm` → `AssigneeChips` | `POST /room-tasks` (`assigneeUserIds`) | ✅ |
 | Sub-tasks at creation | `TaskForm` → `SubTaskEditor` | `POST /room-tasks` (`checklistItems`) | ✅ (CS-PLAN-091 WP-B6) |
@@ -609,7 +610,8 @@ decisions update intent below, not the current implementation/route inventory.
 > coin factor and the two bonus-period commands (104). After it, WP-B7 retired
 > the manual cleanliness delta, the task statistics of a room, the absence
 > shortening and the house health refresh (92), and WP-C added the live
-> suggestion: 93 routes.
+> suggestion (93). CS-PLAN-092 WP-B retired the reset of the house health (92)
+> and WP-D added the statistics read: 93 routes.
 
 ### Test Data API (3 — test mode only)
 

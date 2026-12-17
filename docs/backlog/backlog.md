@@ -510,7 +510,7 @@ deactivate/reactivate by filter (cf. the CS-PLAN-042 bulk-endpoint pattern).
 ---
 
 ### [P2] FEAT-UX-043 — Templates: copy instead of shared definitions, and a simple catalog picker
-**Status**: In Progress (catalog part: CS-PLAN-092 WP-C, not started; Standard A `PASS-WITH-FIXES` 2026-12-08) — the form part delivered with CS-PLAN-091 WP-B6 (deployed in `0.8.0-alpha.5` 2026-11-24); open: the level switch and the catalog content; before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
+**Status**: In Progress (catalog part: CS-PLAN-092 WP-C, implemented 2026-12-17 with the content the operator picked and reviewed 2026-12-17 (interim Full review `PASS-WITH-FIXES`); the operator's look at the picker is open; ships with `0.8.0-alpha.6`; Standard A `PASS-WITH-FIXES` 2026-12-08) — the form part delivered with CS-PLAN-091 WP-B6 (deployed in `0.8.0-alpha.5` 2026-11-24); before: Backlog (Round 2, D-089-01; alpha.2 trial feedback 2026-10-26; operator feedback on a mockup before implementation) · **Effort**: L · **Layer**: backend+frontend · **Journey stage**: task creation
 **Owning**: CS-PLAN-092 WP-C (catalog part; form part: CS-PLAN-091 WP-B6, done) · **Depends on**: CS-PLAN-080 · **Blocks**: — · **Folded-in**: *From template* in the one form (operator, 2026-11-03, CS-PLAN-089 feedback register)
 **Source**: Operator feedback (2026-10-26), CS-PLAN-088 feedback register #12
 
@@ -541,15 +541,21 @@ templates today).
 - [x] Picker per the sketch, shown as a mockup first (together with FEAT-UX-040)
       (*From template* in the one form: room type, its templates with rhythm and
       energy, a choice fills the form; WP-B6 2026-11-19).
-- [ ] The Putzmuffel ↔ Putzteufel switch in the picker, together with the catalog
-      content below (outside WP-B6's form part, D-091-96; the form fills the setup
-      wizard's default level until then).
-- [ ] Catalog content: Putzteufel a strict superset of Putzmuffel with equal or
+- [x] The Putzmuffel ↔ Putzteufel switch in the picker, together with the catalog
+      content below (outside WP-B6's form part, D-091-96). (CS-PLAN-092 WP-C
+      2026-12-17: the switch decides which templates are offered and their rhythm;
+      it starts in Putzteufel and the browser keeps the last choice, because the
+      level of a setup is not stored, D-092-43.)
+- [x] Catalog content: Putzteufel a strict superset of Putzmuffel with equal or
       higher frequencies (enforced by a catalog test); new sets for pets and
       garden, plus proposals for the operator (e.g. plants, laundry, car/bike);
-      all strings through `t()` with `l10n/`.
-- [ ] Tests: catalog invariants, per-room definitions on setup, split-on-edit
-      keeping history, picker specs.
+      all strings through `t()` with `l10n/`. (WP-C 2026-12-17: the operator
+      picked the whole proposal, 26 new templates; pets, houseplants, laundry
+      and car and bike are topics without a room type, D-092-41 and D-092-42.)
+- [x] Tests: catalog invariants, per-room definitions on setup, split-on-edit
+      keeping history, picker specs. (The last two with WP-B6; the catalog
+      invariants, the picker specs of the switch and the browser scenario with
+      WP-C 2026-12-17.)
 
 ---
 
@@ -571,15 +577,18 @@ neither, and rooms have no colour.
 ---
 
 ### [P3] FEAT-UX-058 — Household statistics
-**Status**: In Progress (first evaluations: CS-PLAN-092 WP-D, not started; Standard A `PASS-WITH-FIXES` 2026-12-08; Round 3, D-089-01; the chart waits for the schema part, WP-S) · **Effort**: M · **Layer**: frontend · **Journey stage**: review and correction
+**Status**: In Progress (first evaluations: CS-PLAN-092 WP-D, implemented and reviewed 2026-12-17 (interim Full review `PASS-WITH-FIXES`; the index of the read goes to WP-S, RF-092-04); the operator's look at the section is open; ships with `0.8.0-alpha.6`; Standard A `PASS-WITH-FIXES` 2026-12-08; Round 3, D-089-01; the chart waits for the schema part, WP-S) · **Effort**: M · **Layer**: frontend · **Journey stage**: review and correction
 **Owning**: CS-PLAN-092 WP-D (first evaluations) · **Depends on**: — · **Blocks**: — · **Folded-in**: a chart of cleanliness over time (operator, 2026-11-21, GUI review of CS-PLAN-091 WP-B6)
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-5
 
 Which tasks get done regularly and which do not, also by category (D-089-04). The operator
 would like this area to grow. It compares tasks, not people, so ADR-015 does not apply, and
-it reads the existing occurrence history.
+it reads the closed cycles the household has since it moved to derived due windows.
 
-- [ ] Insights shows the first evaluations; the definitions of "regular" are written down.
+- [x] Insights shows the first evaluations; the definitions of "regular" are written down.
+      (CS-PLAN-092 WP-D 2026-12-17: `docs/concepts/household-statistics.md`; per task and
+      category the closed cycles of the last 4 or 12 weeks done by the due day, in the
+      buffer, late or missed, for the tasks the member may see.)
 
 **Folded in 2026-11-21 (operator, GUI review of CS-PLAN-091 WP-B6):** a chart of the
 cleanliness over time, with a choice of what the axes show (house, floor or room; the

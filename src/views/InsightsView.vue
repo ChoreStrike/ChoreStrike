@@ -29,6 +29,13 @@
 				<HouseStatsCards :stats="stats" />
 			</section>
 
+			<!-- Which tasks get done regularly (FEAT-UX-058): a section with
+			     its own read, so a failure stays inside it. -->
+			<section class="insights-section" data-testid="insights-regularity">
+				<h2>{{ t('chorestrike', 'Regularity') }}</h2>
+				<TaskRegularity />
+			</section>
+
 			<section class="insights-section">
 				<h2>{{ t('chorestrike', 'Fairness') }}</h2>
 				<ErrorState
@@ -108,6 +115,7 @@ import CorrectionReview from '../components/Insights/CorrectionReview.vue'
 import HouseStatsCards from '../components/Insights/HouseStatsCards.vue'
 import MemberFairnessTable from '../components/Insights/MemberFairnessTable.vue'
 import RankingPanel from '../components/Insights/RankingPanel.vue'
+import TaskRegularity from '../components/Insights/TaskRegularity.vue'
 import { useHouseStore } from '../store/house.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useUserStore } from '../store/user.js'
@@ -125,6 +133,7 @@ export default {
 		HouseStatsCards,
 		MemberFairnessTable,
 		RankingPanel,
+		TaskRegularity,
 		ActivityFeed,
 		ParticipationDialog,
 	},

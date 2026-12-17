@@ -21,6 +21,7 @@
     "insights-flow.spec.ts > Release: Insights Flow > a lost attribution response replays the same correction after a completion refetch",
     "insights-flow.spec.ts > Release: Insights Flow > an overloaded day shows on Today and in the calendar instead of refusing work",
     "insights-flow.spec.ts > Release: Insights Flow > insights renders stats cards, fairness table, and activity feed",
+    "insights-flow.spec.ts > Release: Insights Flow > insights shows how regularly a completed task was done",
     "insights-flow.spec.ts > Release: Insights Flow > navigation exposes the insights entry",
     "insights-flow.spec.ts > Release: Insights Flow > owner corrects a recorded work split from the activity history (WP3 §3.6)",
     "insights-flow.spec.ts > Release: Insights Flow > the caller wallet reads its exact minor-unit balance on Today after a reload"
@@ -214,7 +215,8 @@
   "release-task-templates.spec.ts": [
     "release-task-templates.spec.ts > Release: Task Templates (v2 catalog) > a room type exposes the templates that apply to it",
     "release-task-templates.spec.ts > Release: Task Templates (v2 catalog) > a template fills the form of a room, and the save creates a task of its own",
-    "release-task-templates.spec.ts > Release: Task Templates (v2 catalog) > setup catalog returns levels, room types, and templates"
+    "release-task-templates.spec.ts > Release: Task Templates (v2 catalog) > setup catalog returns levels, room types, and templates",
+    "release-task-templates.spec.ts > Release: Task Templates (v2 catalog) > the picker switches the level and offers the topics"
   ],
   "quiet-digest.spec.ts": [
     "quiet-digest.spec.ts > Release: Notifications — quiet-hours digest > an opted-in member with due work receives at most one daily summary bell",

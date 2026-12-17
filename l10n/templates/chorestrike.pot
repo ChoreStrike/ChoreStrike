@@ -200,6 +200,9 @@ msgstr ""
 msgid "Add another email"
 msgstr ""
 
+msgid "Add liquid fertilizer to the watering can as its label says and water the plants with it. Leave out plants that are resting."
+msgstr ""
+
 msgid "Add members to your house to configure availability"
 msgstr ""
 
@@ -416,6 +419,9 @@ msgstr ""
 msgid "Best"
 msgstr ""
 
+msgid "Bike care: chain and tyres"
+msgstr ""
+
 msgid "Bonus day: coins count × 1.5 today."
 msgstr ""
 
@@ -446,10 +452,16 @@ msgstr ""
 msgid "Bounce the soap bubble off the squeegee and scrub every grimy tile. Catch the helpers that fall — but dodge the mud."
 msgstr ""
 
+msgid "Brush off leaves and dirt, wipe the table and the chairs with soapy water, rinse them, and let them dry."
+msgstr ""
+
 msgid "Budget Analysis"
 msgstr ""
 
 msgid "Buffer until {day}"
+msgstr ""
+
+msgid "By category"
 msgstr ""
 
 msgid "By due date"
@@ -459,6 +471,12 @@ msgid "By person"
 msgstr ""
 
 msgid "By room"
+msgstr ""
+
+msgid "By task"
+msgstr ""
+
+msgid "By the due day"
 msgstr ""
 
 msgid "Calendar"
@@ -488,6 +506,9 @@ msgstr ""
 msgid "Cannot demote yourself"
 msgstr ""
 
+msgid "Car & bike"
+msgstr ""
+
 msgid "Categories sort the tasks, and the task list can filter by them. \"Other\" collects every task without a fitting category."
 msgstr ""
 
@@ -506,10 +527,22 @@ msgstr ""
 msgid "Change it only in this room, where it then becomes a task of its own, or in every room that shares it?"
 msgstr ""
 
+msgid "Change part of the aquarium water"
+msgstr ""
+
 msgid "Change role"
 msgstr ""
 
+msgid "Change the litter completely"
+msgstr ""
+
+msgid "Change towels"
+msgstr ""
+
 msgid "Changed mind"
+msgstr ""
+
+msgid "Check for nesting birds first, trim the hedge and the shrubs into shape, and collect the cuttings."
 msgstr ""
 
 msgid "Check the dishwasher, empty it if clean, and load or hand-wash any dirty dishes. Give the sink a quick wipe."
@@ -548,7 +581,16 @@ msgstr ""
 msgid "Clean basin, tap, and counter."
 msgstr ""
 
+msgid "Clean bathroom drains"
+msgstr ""
+
 msgid "Clean bathroom floor"
+msgstr ""
+
+msgid "Clean extractor hood and filter"
+msgstr ""
+
+msgid "Clean garden furniture"
 msgstr ""
 
 msgid "Clean kitchen sink"
@@ -558,6 +600,9 @@ msgid "Clean microwave"
 msgstr ""
 
 msgid "Clean mirror"
+msgstr ""
+
+msgid "Clean out the cage or enclosure"
 msgstr ""
 
 msgid "Clean refrigerator"
@@ -572,10 +617,16 @@ msgstr ""
 msgid "Clean stove and cooktop"
 msgstr ""
 
+msgid "Clean the bin inside and out."
+msgstr ""
+
 msgid "Clean the outside of the big appliances."
 msgstr ""
 
 msgid "Clean toilet"
+msgstr ""
+
+msgid "Clean windows"
 msgstr ""
 
 msgid "Cleaning"
@@ -594,6 +645,9 @@ msgid "Clear and wipe down the countertops."
 msgstr ""
 
 msgid "Clear cables and loose items off the floor, start the robot vacuum, and empty its bin afterwards."
+msgstr ""
+
+msgid "Clear hair and residue out of the drains."
 msgstr ""
 
 msgid "Clear surfaces, put away remotes and magazines, plump the cushions, and fold blankets."
@@ -620,7 +674,13 @@ msgstr ""
 msgid "Clear the floors of obstacles, vacuum room by room, and use the attachments for the corners."
 msgstr ""
 
+msgid "Clear the leaves off the paths and the lawn."
+msgstr ""
+
 msgid "Clear the sink and get the dishes done."
+msgstr ""
+
+msgid "Clear toys and branches off the lawn, mow it in even strips, trim the edges, and empty the grass catcher."
 msgstr ""
 
 msgid "Close"
@@ -645,6 +705,9 @@ msgid "Collect dirty clothes for washing."
 msgstr ""
 
 msgid "Collect paper, plastic, and glass, sort them into the right bins, and take them out."
+msgstr ""
+
+msgid "Collect the used hand and bath towels, put them in the laundry, and hang up fresh ones."
 msgstr ""
 
 msgid "Colour scheme"
@@ -731,6 +794,9 @@ msgstr ""
 msgid "Could not load the ranking"
 msgstr ""
 
+msgid "Could not load the statistics"
+msgstr ""
+
 msgid "Could not load the sub-tasks"
 msgstr ""
 
@@ -791,6 +857,12 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
+msgid "Cut the grass."
+msgstr ""
+
+msgid "Cut the hedge and the shrubs back into shape."
+msgstr ""
+
 msgid "Daily"
 msgstr ""
 
@@ -840,6 +912,9 @@ msgid "Deep clean grout and tiles"
 msgstr ""
 
 msgid "Deep clean oven"
+msgstr ""
+
+msgid "Degrease the hood and wash its filter."
 msgstr ""
 
 msgid "Degrease the stovetop and knobs."
@@ -965,6 +1040,9 @@ msgstr ""
 msgid "Dust office surfaces"
 msgstr ""
 
+msgid "Dust plant leaves"
+msgstr ""
+
 msgid "Dust shelves and equipment."
 msgstr ""
 
@@ -1034,13 +1112,22 @@ msgstr ""
 msgid "Empty the bin and add a fresh liner."
 msgstr ""
 
+msgid "Empty the bin, wash it inside and out with hot soapy water, let it dry, and put in a fresh bag."
+msgstr ""
+
 msgid "Empty the bins around the house."
+msgstr ""
+
+msgid "Empty the litter box, wash it with hot water and mild soap, dry it, and fill it with fresh litter."
 msgstr ""
 
 msgid "Empty the recycling and sort it."
 msgstr ""
 
 msgid "Empty the sink, scrub the basin and drain, and wipe the tap until it shines."
+msgstr ""
+
+msgid "Empty, wash and refill the litter box."
 msgstr ""
 
 msgid "Energy"
@@ -1196,7 +1283,13 @@ msgstr ""
 msgid "Fairness"
 msgstr ""
 
+msgid "Feed the plants."
+msgstr ""
+
 msgid "Feedback effects"
+msgstr ""
+
+msgid "Fertilize houseplants"
 msgstr ""
 
 msgid "Fewer flex days"
@@ -1277,6 +1370,15 @@ msgstr ""
 msgid "Floors & Rooms"
 msgstr ""
 
+msgid "Fold and put away laundry"
+msgstr ""
+
+msgid "Fold the clean laundry and put it away."
+msgstr ""
+
+msgid "Fold the dry laundry, sort it by person, and put it away in the wardrobes."
+msgstr ""
+
 msgid "For days that have already passed. Tasks missed in that time no longer count against the person."
 msgstr ""
 
@@ -1296,6 +1398,15 @@ msgid "Former member"
 msgstr ""
 
 msgid "Frequency value must be at least 1"
+msgstr ""
+
+msgid "Freshen up the bath mat and the shower curtain."
+msgstr ""
+
+msgid "Freshen up the mattress."
+msgstr ""
+
+msgid "Freshen up where the pets sleep."
 msgstr ""
 
 msgid "Fri"
@@ -1424,7 +1535,13 @@ msgstr ""
 msgid "Household absence {from} – {to} removed"
 msgstr ""
 
+msgid "Houseplants"
+msgstr ""
+
 msgid "How many finished chores open each game while games unlock with finished chores. 0 opens a game right away."
+msgstr ""
+
+msgid "How often a task was done by its due day, of all the times it was due and got done or missed since {date}. Open tasks are not counted."
 msgstr ""
 
 msgid "How your household is really doing"
@@ -1434,6 +1551,9 @@ msgid "I am away"
 msgstr ""
 
 msgid "I attest that this reward was never delivered."
+msgstr ""
+
+msgid "In the buffer"
 msgstr ""
 
 msgid "In the buffer · {count}"
@@ -1517,6 +1637,12 @@ msgstr ""
 msgid "Invite failed"
 msgstr ""
 
+msgid "Iron laundry"
+msgstr ""
+
+msgid "Iron the shirts and whatever else needs it."
+msgstr ""
+
 msgid "It follows from the dates and the rhythm and is never edited directly."
 msgstr ""
 
@@ -1556,7 +1682,16 @@ msgstr ""
 msgid "Last done: {date}"
 msgstr ""
 
+msgid "Last {n} weeks"
+msgstr ""
+
+msgid "Late"
+msgstr ""
+
 msgid "Later · {count}"
+msgstr ""
+
+msgid "Laundry"
 msgstr ""
 
 msgid "Leaderboard"
@@ -1581,6 +1716,9 @@ msgid "Let's go!"
 msgstr ""
 
 msgid "Let's set up your home in about 5 minutes."
+msgstr ""
+
+msgid "Lift out the drain covers, remove hair and residue, rinse with hot water, and put the covers back."
 msgstr ""
 
 msgid "Light Schedule"
@@ -1682,6 +1820,9 @@ msgstr ""
 msgid "Minimal"
 msgstr ""
 
+msgid "Missed"
+msgstr ""
+
 msgid "Moderate Schedule"
 msgstr ""
 
@@ -1718,6 +1859,9 @@ msgstr ""
 msgid "Move small items aside, spray the counters, and wipe them down. Pay attention to corners and the area behind the sink."
 msgstr ""
 
+msgid "Move the animals somewhere safe, take out the old bedding, wipe the tray and the furnishings, and put in fresh bedding and hay."
+msgstr ""
+
 msgid "Move the squeegee with the arrow keys, the mouse or your finger on the board. Enter launches the bubble, Space pauses."
 msgstr ""
 
@@ -1731,6 +1875,9 @@ msgid "Move “{label}” up"
 msgstr ""
 
 msgid "Moves the window of a task by half its flex days, up to three times per round. A postponed task still counts as on time. A task without flex days, or one that is already overdue, cannot be postponed."
+msgstr ""
+
+msgid "Mow the lawn"
 msgstr ""
 
 msgid "My Availability"
@@ -1862,10 +2009,13 @@ msgstr ""
 msgid "No scores yet!"
 msgstr ""
 
+msgid "No task was done or missed in this period yet."
+msgstr ""
+
 msgid "No tasks yet"
 msgstr ""
 
-msgid "No templates for this room type"
+msgid "No templates for this choice"
 msgstr ""
 
 msgid "No title yet — keep your rhythm going to earn one!"
@@ -1935,6 +2085,9 @@ msgid "Ocean"
 msgstr ""
 
 msgid "Office"
+msgstr ""
+
+msgid "Oil the chain and check the tyre pressure."
 msgstr ""
 
 msgid "On bonus days everyone’s coins count × 1.5, on top of the coin factor. Today shows them while they run."
@@ -2075,10 +2228,16 @@ msgstr ""
 msgid "People who do a chore together share it. Actual shares split the total work; they never multiply it: a total energy-1 chore earns 10 Coins once, so 34/33/33% give 3.4/3.3/3.3 Coins, before coin factors and bonus days."
 msgstr ""
 
+msgid "Period"
+msgstr ""
+
 msgid "Person"
 msgstr ""
 
 msgid "Personal"
+msgstr ""
+
+msgid "Pets"
 msgstr ""
 
 msgid "Pick the accent colour of the app. It applies on all your devices; backgrounds and text follow your Nextcloud theme."
@@ -2213,6 +2372,9 @@ msgstr ""
 msgid "Quiet time starts"
 msgstr ""
 
+msgid "Rake the leaves off the lawn, sweep the paths and the entrance, and put the leaves on the compost or in the garden waste bin."
+msgstr ""
+
 msgid "Range must not exceed 60 days"
 msgstr ""
 
@@ -2261,6 +2423,9 @@ msgstr ""
 msgid "Refund the Coins"
 msgstr ""
 
+msgid "Regularity"
+msgstr ""
+
 msgid "Remove"
 msgstr ""
 
@@ -2292,6 +2457,9 @@ msgid "Repeat"
 msgstr ""
 
 msgid "Repeats"
+msgstr ""
+
+msgid "Replace the bedding and wipe the cage."
 msgstr ""
 
 msgid "Report a reward as not delivered?"
@@ -2423,10 +2591,13 @@ msgstr ""
 msgid "Room task not found"
 msgstr ""
 
-msgid "Room type"
+msgid "Room type must be at most 50 characters"
 msgstr ""
 
-msgid "Room type must be at most 50 characters"
+msgid "Room type or topic"
+msgstr ""
+
+msgid "Room types"
 msgstr ""
 
 msgid "Rooms per floor"
@@ -2466,6 +2637,12 @@ msgid "Save correction"
 msgstr ""
 
 msgid "Saving…"
+msgstr ""
+
+msgid "Scoop out clumps and waste, top up the litter if needed, and take the bag to the bin."
+msgstr ""
+
+msgid "Scoop the litter box"
 msgstr ""
 
 msgid "Score"
@@ -2516,6 +2693,9 @@ msgstr ""
 msgid "Set how much energy you have for tasks each day (1-20)"
 msgstr ""
 
+msgid "Set up the ironing board, iron the shirts, blouses and anything else that needs it, and hang or fold it right away."
+msgstr ""
+
 msgid "Set up your home"
 msgstr ""
 
@@ -2534,7 +2714,16 @@ msgstr ""
 msgid "Several rooms share this task. Choose whether the change applies to this room or to all rooms."
 msgstr ""
 
+msgid "Shake out the beds and blankets, wash the covers as their labels say, and vacuum the spot underneath."
+msgstr ""
+
 msgid "Short explanations of the words ChoreStrike uses — in plain family language."
+msgstr ""
+
+msgid "Show all {count} tasks"
+msgstr ""
+
+msgid "Show fewer"
 msgstr ""
 
 msgid "Show rooms"
@@ -2547,6 +2736,9 @@ msgid "Show the reward catalog"
 msgstr ""
 
 msgid "Shown"
+msgstr ""
+
+msgid "Siphon off about a quarter of the water, clean the panes, rinse the filter in the old water, and refill with water of the same temperature."
 msgstr ""
 
 msgid "Skip and finish"
@@ -2663,6 +2855,9 @@ msgstr ""
 msgid "Streak"
 msgstr ""
 
+msgid "Strip the bed, vacuum the mattress on both sides, turn or rotate it, and make the bed with fresh sheets."
+msgstr ""
+
 msgid "Strip the old sheets and pillowcases, put them in the laundry, and make the bed with fresh bedding."
 msgstr ""
 
@@ -2690,6 +2885,12 @@ msgstr ""
 msgid "Sunset"
 msgstr ""
 
+msgid "Swap part of the water and clean the panes."
+msgstr ""
+
+msgid "Swap the used towels for fresh ones."
+msgstr ""
+
 msgid "Sweep and mop the bathroom floor."
 msgstr ""
 
@@ -2700,6 +2901,9 @@ msgid "Sweep basement floor"
 msgstr ""
 
 msgid "Sweep first, then mop the hallway floor, paying attention to the entrance area."
+msgstr ""
+
+msgid "Sweep leaves and paths"
 msgstr ""
 
 msgid "Sweep or vacuum first, then mop with cleaning solution. Watch the corners and under the cabinets."
@@ -2723,10 +2927,25 @@ msgstr ""
 msgid "Sweep the patio or balcony, shake out the mats, and tidy the outdoor furniture."
 msgstr ""
 
+msgid "Take clumps and waste out of the litter box."
+msgstr ""
+
+msgid "Take off the cushions, vacuum the seats, backs and gaps with the upholstery nozzle, and put the cushions back."
+msgstr ""
+
 msgid "Take off the grates, wipe the surface with degreaser, clean the burner caps and control panel, then put everything back."
 msgstr ""
 
 msgid "Take out all trash"
+msgstr ""
+
+msgid "Take out the floor mats and shake them out, vacuum the seats, the footwells and the boot, and wipe the dashboard."
+msgstr ""
+
+msgid "Take out the grease filter, wash it in hot soapy water or in the dishwasher, wipe the hood inside and out, and put the dry filter back."
+msgstr ""
+
+msgid "Take the car to a car wash or wash it where that is allowed, dry the panes, and clean the mirrors."
 msgstr ""
 
 msgid "Tap a stain, or move with the arrow keys and wipe with Enter. Space pauses."
@@ -2967,6 +3186,9 @@ msgid "The number of days in a row on which every task of yours whose window end
 msgstr ""
 
 msgid "The optional list of family-agreed rewards. Owners enable it for the household and each person decides whether to see it — the two choices are independent. Hiding it never touches existing requests."
+msgstr ""
+
+msgid "The period must be %1$s or %2$s weeks"
 msgstr ""
 
 msgid "The person needs an existing Nextcloud account with this email address."
@@ -3251,6 +3473,9 @@ msgstr ""
 msgid "Too many score submissions today. Try again tomorrow."
 msgstr ""
 
+msgid "Topics"
+msgstr ""
+
 msgid "Toss expired food and wipe the shelves."
 msgstr ""
 
@@ -3258,6 +3483,9 @@ msgid "Total"
 msgstr ""
 
 msgid "Total: {total}%"
+msgstr ""
+
+msgid "Trim hedge and shrubs"
 msgstr ""
 
 msgid "Try again"
@@ -3377,6 +3605,9 @@ msgstr ""
 msgid "Vacuum all floors"
 msgstr ""
 
+msgid "Vacuum and turn mattress"
+msgstr ""
+
 msgid "Vacuum bedroom"
 msgstr ""
 
@@ -3398,6 +3629,9 @@ msgstr ""
 msgid "Vacuum the bedroom floor."
 msgstr ""
 
+msgid "Vacuum the car interior"
+msgstr ""
+
 msgid "Vacuum the floors throughout the house."
 msgstr ""
 
@@ -3408,6 +3642,15 @@ msgid "Vacuum the hallway floor and the stairs step by step, edges and corners i
 msgstr ""
 
 msgid "Vacuum the room"
+msgstr ""
+
+msgid "Vacuum the seats, the mats and the boot."
+msgstr ""
+
+msgid "Vacuum the sofa and the armchairs."
+msgstr ""
+
+msgid "Vacuum upholstery"
 msgstr ""
 
 msgid "Visibility"
@@ -3429,6 +3672,36 @@ msgid "Wake up"
 msgstr ""
 
 msgid "Wake up on (optional)"
+msgstr ""
+
+msgid "Wash bath mat and shower curtain"
+msgstr ""
+
+msgid "Wash out the kitchen bin"
+msgstr ""
+
+msgid "Wash pet beds and blankets"
+msgstr ""
+
+msgid "Wash pet bowls"
+msgstr ""
+
+msgid "Wash the bath mat and the shower curtain as their labels say, let them dry completely, and put them back."
+msgstr ""
+
+msgid "Wash the car"
+msgstr ""
+
+msgid "Wash the car from the outside."
+msgstr ""
+
+msgid "Wash the food and water bowls with hot water and dish soap, rinse them well, and fill up fresh water."
+msgstr ""
+
+msgid "Wash the food and water bowls."
+msgstr ""
+
+msgid "Wash the windows inside and out."
 msgstr ""
 
 msgid "Wash, dry, and fold a load."
@@ -3503,13 +3776,37 @@ msgstr ""
 msgid "Wipe down appliances"
 msgstr ""
 
+msgid "Wipe down the garden furniture."
+msgstr ""
+
+msgid "Wipe fingerprints and splashes off the fronts."
+msgstr ""
+
 msgid "Wipe hallway floor"
+msgstr ""
+
+msgid "Wipe kitchen cabinet fronts"
 msgstr ""
 
 msgid "Wipe kitchen counters"
 msgstr ""
 
+msgid "Wipe large leaves with a damp cloth, rinse small plants gently in the shower, and pick off dead leaves."
+msgstr ""
+
 msgid "Wipe shelves and surfaces."
+msgstr ""
+
+msgid "Wipe the cabinet doors, drawer fronts and handles with a damp cloth and a little dish soap, then dry them."
+msgstr ""
+
+msgid "Wipe the chain clean, oil it lightly, pump the tyres up to the pressure printed on them, and test the brakes and the lights."
+msgstr ""
+
+msgid "Wipe the dust off the leaves."
+msgstr ""
+
+msgid "Wipe the frames and sills, wash the panes with window cleaner, squeegee them dry, and polish the edges."
 msgstr ""
 
 msgid "Wipe the fridge, dishwasher, and washing machine fronts, and clean the handles and controls."
@@ -3800,6 +4097,9 @@ msgstr ""
 msgid "{available}/7 days available"
 msgstr ""
 
+msgid "{count} by the due day"
+msgstr ""
+
 msgid "{count} days earlier or later count as on time."
 msgstr ""
 
@@ -3807,6 +4107,15 @@ msgid "{count} finished chores"
 msgstr ""
 
 msgid "{count} finished chores since the reset on {date}"
+msgstr ""
+
+msgid "{count} in the buffer"
+msgstr ""
+
+msgid "{count} late"
+msgstr ""
+
+msgid "{count} missed"
 msgstr ""
 
 msgid "{count} of {limit}"
@@ -3828,6 +4137,9 @@ msgid "{days} days"
 msgstr ""
 
 msgid "{floors} floors, {rooms} rooms and {tasks} tasks were created"
+msgstr ""
+
+msgid "{label}: {count}"
 msgstr ""
 
 msgid "{message} ({reference})"

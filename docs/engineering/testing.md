@@ -1542,6 +1542,37 @@ fixtures or lock choreography elsewhere:
   suggested to one member and stays possible for the others. The Jest specs
   `calendarAgenda.spec.js` and `CalendarAgenda.spec.js` build the week from
   fixed day keys, `todaySections.spec.js` sorts the daily read.
+- The template catalog (CS-PLAN-092 WP-C, FEAT-UX-043):
+  `tests/unit/Service/TaskTemplateCatalogTest.php` reads the shipped JSON and
+  pins its invariants: Putzteufel a strict superset of Putzmuffel with the
+  same or a shorter rhythm (in days) and at least the same minutes, unique
+  IDs, known categories, room types and topics, a home for every template,
+  room-type lists that match the templates, a Putzmuffel template in every
+  room type and topic, and German copy for every catalog text.
+  `TemplateServiceTest` pins the topics of the catalog payload and that a
+  topic matches no room type; `HouseSetupIntegrationTest` sets up a house
+  with a room of every type and finds one task per room-type template and
+  none of a topic. `TaskTemplateFill.spec.js` pins the level switch (which
+  templates, which rhythm, the level kept in the browser and its fallback)
+  and the topics of the select; `release-task-templates.spec.ts` switches
+  the level and fills the form from a topic in the browser.
+- The household statistics (CS-PLAN-092 WP-D, FEAT-UX-058):
+  `tests/unit/Service/RegularityServiceTest.php` pins the definitions (each
+  outcome at its boundary days, the period and its start at `cycles_from`,
+  the order of the tasks, the categories in the order of the household's
+  list, a hidden task in no row and no category).
+  `tests/integration/Service/RegularityTest.php` runs a household with known
+  cycles on the real database at a fixed instant: both periods and their
+  first day, late work counted on its work day (also a backdated one), a
+  miss counted on the day it was recorded (the monthly case), private and
+  owner-only tasks in the rows and category figures of the owner, an
+  assigned member and a child, a deleted and a sleeping task, five
+  statements for 4 and for 12 weeks, and the route for a member (200),
+  another period (400) and a non-member (403).
+  `RegularityControllerTest` pins the envelope and that a failure gives no
+  detail. `TaskRegularity.spec.js` and `regularity.spec.js` pin the section
+  and its store (the latest read wins); `insights-flow.spec.ts` completes a
+  task and finds it with its counts in both periods.
 - The derived cleanliness (CS-PLAN-092 WP-B, ADR-024):
   `tests/unit/Service/CleanlinessServiceTest.php` pins the curve on frozen
   days for every rule kind (after completion, fixed weekdays, a clamped month

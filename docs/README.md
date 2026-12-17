@@ -70,7 +70,8 @@ Hosted here (this directory) so GitHub auto-detects them; linked from the root `
 - [`concepts/energy-and-balancing.md`](concepts/energy-and-balancing.md) — balancing principles and energy model
 - [`concepts/task-model-and-sync.md`](concepts/task-model-and-sync.md) — task data model and synchronization ideas
 - [`concepts/simplified-core.md`](concepts/simplified-core.md) — target picture after the family trial, confirmed 2026-11-10: derived due windows, trust-based rights, a live scheduler suggestion (CONCEPT-002; not implemented, the shipped contracts stay binding)
-- [`concepts/house-setup-and-templates.md`](concepts/house-setup-and-templates.md) — first-run setup wizard & room-type cleaning template catalog (CS-PLAN-027)
+- [`concepts/house-setup-and-templates.md`](concepts/house-setup-and-templates.md) — first-run setup wizard & room-type cleaning template catalog (CS-PLAN-027), topics and the level switch of the picker (CS-PLAN-092)
+- [`concepts/household-statistics.md`](concepts/household-statistics.md) — which tasks get done regularly: the definitions of the first evaluations (FEAT-UX-058, CS-PLAN-092)
 - [`concepts/i18n-and-content-policy.md`](concepts/i18n-and-content-policy.md) — wording and content policy context
 - [`adr/README.md`](adr/README.md) — architecture decision records index
 

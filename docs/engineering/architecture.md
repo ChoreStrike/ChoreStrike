@@ -49,7 +49,9 @@ ChoreStrike/
 │   │                           #   the last two owner-only, CS-PLAN-090 —, Completion,
 │   │                           #   RoomTaskCycle (postpone, history, sleep), RoomTaskEdit
 │   │                           #   (the one form's save, CS-PLAN-091 WP-B6) and
-│   │                           #   CoinMultiplier (owner-only, CS-PLAN-091 WP-B5)) +
+│   │                           #   CoinMultiplier (owner-only, CS-PLAN-091 WP-B5),
+│   │                           #   Ranking and Regularity (the statistics read,
+│   │                           #   CS-PLAN-092 WP-D)) +
 │   │                           #   ControllerLoggingTrait +
 │   │                           #   ControllerErrorFormatter (sanitized error messages)
 │   │                           #   (RewardConfigController and TaskSyncController were
@@ -123,6 +125,7 @@ ChoreStrike/
 │   │   │                       #   RewardSettings with CoinFactorSettings and
 │   │   │                       #   BonusDaysSettings above the catalog (CS-PLAN-091 WP-B5)
 │   │   ├── Insights/           # HouseStatsCards, MemberFairnessTable, ActivityFeed,
+│   │   │                       #   TaskRegularity with RegularityRow (CS-PLAN-092 WP-D),
 │   │   │                       #   RankingPanel (the former Leaderboard page),
 │   │   │                       #   CorrectionReview (CS-PLAN-090 WP-E)
 │   │   ├── Setup/              # SetupWizard, SetupWizardEntry (the way in, on Today
@@ -173,7 +176,7 @@ ChoreStrike/
 │   ├── store/                  # Pinia stores (house, rooms, roomTasks, taskCycle, tasks,
 │   │                           #   taskForm (the form's two saves), game, user, scheduling,
 │   │                           #   checklist, minigame, titles,
-│   │                           #   ranking, setup, preferences, pauses, rewards)
+│   │                           #   ranking, regularity, setup, preferences, pauses, rewards)
 │   │                           #   + userAutoInit bootstrap plugin
 │   ├── styles/                 # tokens.css (theme/motion CSS vars), mobile.css,
 │   │                           #   feedback.css (completion feedback of a row),
@@ -1220,6 +1223,17 @@ retired, their tables stay as history.
   are members, as memberships or wallet ids. The one resolution behind the
   closed-cycle rows, the recognition facts and the recognition recompute of a
   correction.
+- **`RegularityService`** — the household statistics (FEAT-UX-058,
+  CS-PLAN-092 WP-D; definitions in
+  [`household-statistics.md`](../concepts/household-statistics.md)): the
+  closed cycles that closed in the last 4 or 12 weeks, counted per task in a
+  room and per category as done by the due day, in the buffer, late or
+  missed. One statement reads the cycles with the work day of their
+  completion (`CycleMapper::findClosedSince`; a miss counts on the day it
+  was recorded), four more the tasks the viewer may see
+  (`RoomTaskReadService::getHouseRoomTasks`); the category figures are summed from those tasks
+  only, so a category never reveals a hidden task. It reads no member and
+  writes nothing.
 - **`RecognitionFactsService`** — the one reader of what the weekly goal, the
   rhythm and the ranking count (`RecognitionFact`), from two sources split at
   the house's `cycles_from` day so nothing counts twice: stored occurrences
@@ -1723,6 +1737,11 @@ translate and the 21 that show a toast only changed an import line
 due day of WP-A had moved (`views/TodayView.vue` 557 → 558,
 `views/TaskManager.vue` 494 → 497) and added the two files it took over the
 guideline (`components/Tasks/TaskRow.vue` 313, `utils/taskDisplay.js` 308).
+Re-measured on 2026-12-17 with the catalog and the statistics of CS-PLAN-092
+(WP-C, WP-D): `TemplateService` 314 → 334 grew by the topics and
+`views/InsightsView.vue` 496 → 504 by the statistics section; `Db/CycleMapper`
+240 → 280, the new `RegularityService` (132), `Insights/TaskRegularity.vue`
+(169) and `Tasks/TaskTemplateFill.vue` (227) stay below the guideline.
 
 Dispositions: **accepted** (cohesive unit or static/data surface — splitting
 would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
@@ -1744,7 +1763,7 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `Service/TaskService.php` | 556 | The definition's validation set and its one update path: prepared, applied under lock, the changed fields, and the revision of every mounted room task (a rule, flex or energy edit moves its current cycle) | accepted (one validation authority; the former `createTask` candidate of CR-SVC-15 left with CS-PLAN-063) |
 | `Service/HouseService.php` | 578 | House aggregate: membership, stats with the derived house health (`RoomCleanliness`, ADR-024), timezone revision passes, ranking flag and consent-only reset, membership-keyed preference/digest cleanup | accepted (cohesive aggregate) |
 | `Service/SchedulingService.php` | 355 | Scheduling preferences domain surface: availability, energy, preferred days, a child's limit | accepted (cohesive domain) |
-| `Service/TemplateService.php` | 314 | Task catalog templates + level presets | accepted (catalog surface) |
+| `Service/TemplateService.php` | 334 | Task catalog templates, topics + level presets | accepted (catalog surface) |
 | `Service/RewardConfigService.php` | — | Static reward configuration registry — the WP4 retirement of the weekly-goal/threshold override keys dropped it BELOW the guideline (164 non-blank lines); entry retired | removed from the inventory (2026-09-27) |
 | `Service/CycleService.php` | 317 | Writers of the derived windows: completion target check, closing and reopening a cycle, postponement, the bonus seam, the cycle seam of a date correction, first date and the anchor policy of rule edits (ADR-021); projection, misses and sleep are `CycleProjection`, `CycleMisses` and `CycleSleep` (RF-091-10) | accepted (the writer of cycle rows; every method runs under the caller's lock order) |
 | `Service/WindowService.php` | 417 | The single recurrence authority: the current cycle per mode (and the open ones before it), flex and postponement with the inverse of a frozen window (BUG-UX-018), the missed fixed cycles and the first fixed rule day not done yet, the calendar range, the row's `cycle` block, the postponability rule, the wake anchor (ADR-021) and the cycles after a done one for the suggestion (`successorOf()`, ADR-022) | accepted (pure derivation; one read path for every consumer) |
@@ -1795,7 +1814,7 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `services/api.js` | 312 | The shared API client: one URL prefix, envelope unwrap, ApiError normalization and the named endpoint helpers | accepted (one client surface) |
 | `store/rewards.js` | 572 | Catalog and request state with the WP8 command receipts | accepted (cohesive store) |
 | `store/user.js` | 359 | The current user, the house members with their coin factor and the own wallet | accepted (cohesive store) |
-| `views/InsightsView.vue` | 496 | Insights composition root (CS-PLAN-090 WP-E: key figures, fairness bars, the ranking section and the activity list; the correction review is `Insights/CorrectionReview.vue`) + the WP3 §3.6 history-correction session (feed action, reused dialog, 409 draft retention) | accepted (composition root) |
+| `views/InsightsView.vue` | 504 | Insights composition root (CS-PLAN-090 WP-E: key figures, the statistics section of CS-PLAN-092 WP-D, fairness bars, the ranking section and the activity list; the correction review is `Insights/CorrectionReview.vue`) + the WP3 §3.6 history-correction session (feed action, reused dialog, 409 draft retention) | accepted (composition root) |
 | `store/roomTasks.js` | 1168 | Canonical instance store: projections (the bonus rows and the load of *Today* included), generations, reconciliation (CS-PLAN-066 D3 one-owner rule); WP1 receipt contract + pending-command cache; WP3 completion correction actions | accepted (D3: splitting would duplicate cache/reconciliation ownership) |
 | `store/house.js` | 409 | House state: the house payload with its gates and bonus period, insights, the activity feed, the bonus-days receipt | accepted (cohesive store) |
 | `store/rooms.js` | 338 | Floor/room state (WP3 journal receipt flows) | accepted (cohesive store) |

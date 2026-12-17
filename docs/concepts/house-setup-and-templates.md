@@ -37,6 +37,25 @@ Room-type definitions live in `lib/Templates/RoomTypes.json` (id, defaultName,
 icon, ordered template IDs). Rooms carry a `room_type` column (default
 `generic`).
 
+### Topics: templates without a room type
+
+Some chores belong to no room: pets, houseplants, laundry, car and bike
+(CS-PLAN-092 WP-C, FEAT-UX-043). They form **topics** (`topics` in the catalog):
+
+| ID | Name (DE) | Templates |
+|----|-----------|-----------|
+| `pets` | Haustiere | litter box, bowls, beds and blankets, cage, aquarium |
+| `plants` | Zimmerpflanzen | watering (also a household template), fertilizing, dusting leaves |
+| `laundry` | Wäsche | doing laundry (also a household template), folding, ironing |
+| `vehicles` | Auto & Fahrrad | car interior, car wash, bike care |
+
+A topic is **no room type**: no room can have it, so the setup wizard creates
+nothing for it. Only *From template* in the task form offers the topics, below
+the room types; the member chooses the room the task lives in. A template names
+at most one topic (`topic`) and may name room types as well: the two household
+templates above appear under *Haushalt & Co.* and under their topic. The garden
+is no topic: its templates belong to the room type `outdoor`.
+
 **Floor/house-wide chores need no new scope columns** (decision
 [ADR-008](../adr/ADR-008-room-type-template-materialization.md)): floor-wide
 chores live in one `hallway` room per floor, house-wide chores in one
@@ -47,7 +66,7 @@ chores live in one `hallway` room per floor, house-wide chores in one
 | Key | Label | Semantics |
 |-----|-------|-----------|
 | `putzteufel` | Putzteufel | All applicable tasks, standard frequencies; includes daily micro-tasks and monthly deep cleans. |
-| `putzmuffel` | Putzmuffel | ~60% of tasks (essentials only), frequencies roughly halved, shorter times. Daily micro-tasks and most deep cleans are omitted. |
+| `putzmuffel` | Putzmuffel | About 70 % of the templates (52 of 74: essentials only), most of them half as often. Daily micro-tasks and most deep cleans are omitted. |
 
 Each template carries per-level scheduling data:
 `"levels": { "putzteufel": { frequencyType, frequencyValue, estimatedMinutes },
@@ -55,10 +74,20 @@ Each template carries per-level scheduling data:
 relaxed plan. Putzmuffel therefore produces strictly fewer tasks than
 Putzteufel for the same house.
 
+**Putzteufel is a strict superset** (FEAT-UX-043): every template has a
+Putzteufel entry, Putzmuffel leaves some out, and a template in both levels
+comes in Putzteufel at least as often and takes at least as long. Rhythms are
+compared in days (a week 7, a month 30). `TaskTemplateCatalogTest` enforces
+this on the shipped catalog, together with: unique IDs, known categories, room
+types and topics, a home for every template (room types or a topic), room-type
+lists that match the templates, at least one Putzmuffel template in every room
+type and topic, and German copy for every catalog text.
+
 ## 4. The catalog (v2 schema)
 
-`lib/Templates/TaskTemplates.json` ships ~48 leveled templates (English source
-text). A template:
+`lib/Templates/TaskTemplates.json` ships 74 leveled templates (English source
+text) and the list of topics (`"topics": [{ "id": "pets", "name": "Pets" }, …]`).
+A template of a topic carries `"roomTypes": []` and `"topic": "pets"`. A template:
 
 ```json
 {
@@ -88,8 +117,10 @@ in [i18n-and-content-policy.md](i18n-and-content-policy.md).
 
 ## 5. Backend
 
-- **`TemplateService`** — `getCatalog()`, `getTemplatesForRoomType()` (a
-  template matches when any of its `roomTypes[]` equals the requested type),
+- **`TemplateService`** — `getCatalog()` (levels, room types, topics,
+  templates), `getTopics()`, `getTemplatesForRoomType()` (a
+  template matches when any of its `roomTypes[]` equals the requested type; a
+  topic is no room type and matches none),
   `materializeTemplate(templateId, level, overrides)`
   (returns a Task-ready payload; whitelisted overrides only). Localization via
   `t()`.
@@ -157,8 +188,14 @@ in [i18n-and-content-policy.md](i18n-and-content-policy.md).
 - **From template in the one form** (`src/components/Tasks/TaskTemplateFill.vue`,
   CS-PLAN-091 WP-B6): *From template* in `TaskForm` lists the catalog
   templates of a room type — the chosen room's type first, any other type
-  selectable, the household's templates under every type — with their rhythm
-  and energy at the setup wizard's default level. A choice only fills the
+  selectable, the household's templates under every type — or of a topic,
+  which stands alone, with their rhythm and energy. The **level switch**
+  (CS-PLAN-092 WP-C) decides which templates are offered and how often each
+  one comes: Putzteufel offers all of them, Putzmuffel its part with its own
+  rhythm. It starts in Putzteufel, the wizard's default: the level a household
+  chose in its setup is not stored, so the browser keeps the level a member
+  chose last (`localStorage`, `chorestrike:template-level`) and falls back to
+  Putzteufel when it holds none or an unknown one. A choice only fills the
   form's name, rhythm, energy, priority, category, description and
   instructions; everything stays editable and the save is the ordinary
   create (see [`task-model-and-sync.md`](task-model-and-sync.md) §Creation

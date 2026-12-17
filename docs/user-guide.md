@@ -121,11 +121,24 @@ all rooms with a value, how many rooms are clean, and how many need cleaning: th
 at least one task past its due day, even when the room as a whole still counts as clean.
 Nothing is stored or reset: the value is worked out whenever you look.
 
+**Regularity.** Below these figures, **Insights** shows which tasks get done regularly,
+for the last 4 or 12 weeks. Every time a task was due and then got done or was missed
+counts once: done **by the due day**, done **in the buffer** after it, done **late** after
+its window had ended, or **missed** (a task on fixed days that nobody did). The percentage
+of a row is the share done by the due day; the bar shows the split and the line below it
+gives the numbers. The list starts with the tasks that are done least regularly, and the
+same figures are summed per category. Tasks that are still open are not counted, and you
+only see the tasks you may see: a private task of someone else is in no row and in no
+category. The figures compare tasks, never people.
+
 **Creating and editing a task.** **New Task** in **Tasks**, or **New** in a room's row,
 opens the task form; **Edit** in an opened task opens the same form. It asks for the name,
 the room (one button: a floor opens its rooms), who does it, the energy, how often it repeats — after completion, on fixed days or
 once — with its flex days, and its sub-tasks. **From template** fills it with a suggestion
-for the room; you can change everything before saving. **More** holds the description,
+for the room, or for a topic that belongs to no room: pets, houseplants, laundry, car and
+bike. The switch above the list chooses the level: **Putzteufel** offers every template,
+**Putzmuffel** only the essentials, most of them less often; your browser remembers the level
+you chose last. You can change everything before saving. **More** holds the description,
 instructions, priority, category and visibility. Until a task is done for the first time,
 its **First date** decides when it is first due; after that the form shows the next due day
 with its window, which follows from the last completion. A **Bonus task** is voluntary, always available and

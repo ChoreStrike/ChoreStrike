@@ -14,7 +14,10 @@
 > Full review of WP-B `PASS-WITH-FIXES` 2026-12-10 (D-092-28 to D-092-31; BUG-SEC-005 joins
 > WP-E). WP-E implemented 2026-12-10 (D-092-33 to D-092-40); interim Full review of WP-E
 > `PASS-WITH-FIXES` 2026-12-10 (Q-092-10 to Q-092-12 answered by the operator; RF-092-02 and
-> RF-092-03 go to WP-S). This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
+> RF-092-03 go to WP-S). WP-C and WP-D implemented 2026-12-17 (the operator picked the whole
+> content proposal, candidates included; D-092-41 to D-092-50) and reviewed 2026-12-17
+> (interim Full review `PASS-WITH-FIXES`; the index of the statistics read goes to WP-S,
+> RF-092-04); the operator's look at the picker and the statistics section is open. This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
 > joins the same release later by an amendment of this plan (WP-S, D-092-02).
 > **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
 > steps, each with its own approval
@@ -470,6 +473,87 @@ D-092-21 to D-092-23 stand, and so does the help line as worded; a household tha
   this over a bound at the update: one rule for every cycle and no stored instant. P4 counts
   these rows on the populated copy before the release.
 
+### Implementation decisions (WP-C and WP-D, for the GUI review and the interim review)
+
+- **D-092-41 The catalog content (FEAT-UX-043; operator, 2026-12-17):** the operator took the
+  whole proposal, the three candidate sets included. 26 templates join the 48: kitchen
+  (cabinet fronts, bin, extractor hood), bathroom (towels, bath mat and shower curtain,
+  drains), bedroom (mattress), living room (upholstery), household (windows), garden
+  (lawn, leaves and paths, hedge and shrubs, garden furniture; room type `outdoor`), pets
+  (litter box, litter change, bowls, beds and blankets, cage, aquarium), houseplants
+  (fertilize, dust leaves), laundry (fold and put away, ironing), car and bike (interior,
+  wash, bike care). 52 of the 74 are in Putzmuffel. New templates use the categories
+  `cleaning`, `maintenance` (lawn, hedge, fertilizer, bike) and `organizing` (folding,
+  ironing); the 48 keep `cleaning`.
+- **D-092-42 Topics are no room types (operator, 2026-12-17):** pets, houseplants, laundry
+  and car and bike are `topics` of the catalog; a template names at most one (`topic`) and a
+  template of a topic alone has no room type. No room can have a topic, so the setup wizard
+  creates nothing for one; only *From template* offers them, below the room types, and a
+  topic stands alone there (no household templates beside it). The two household templates
+  *Water houseplants* and *Do laundry* also carry their topic, so that a topic is complete
+  in the picker; the setup still creates them in the household room. This last point is an
+  addition of the implementation and goes to the GUI review. Code, catalog and API say
+  `topic` like the interface (the review found `theme` in the identifiers).
+- **D-092-43 The level switch starts in Putzteufel and the browser keeps the choice:** the
+  switch decides which templates the picker offers (Putzmuffel its part) and which rhythm a
+  template brings. The plan asked for the level the setup wizard chose as the default; that
+  level is only part of the setup request and is stored nowhere, also not for the household
+  in production. Without a schema or configuration fact the picker starts in Putzteufel, the
+  wizard's own default, and keeps the level a member chose last in the browser
+  (`localStorage`, `chorestrike:template-level`; an unknown value falls back). Storing the
+  household's level would be a new persisted fact. **Confirmed by the operator
+  (2026-12-17):** this is enough; no stored level.
+- **D-092-44 The catalog test enforces more than the superset:** besides the strict superset
+  and the rhythm (compared in days: a week 7, a month 30), `TaskTemplateCatalogTest` holds
+  that Putzmuffel never takes longer, that IDs are unique, that categories, room types and
+  topics are known, that every template has a home, that the room-type lists match the
+  templates, that every room type and topic offers something in Putzmuffel, and that every
+  catalog text has German copy.
+- **D-092-45 The definitions of the statistics (FEAT-UX-058):** written down in
+  `docs/concepts/household-statistics.md` before the code. A closed cycle ended by the due
+  day, in the buffer, late or missed; *regular* is the share by the due day. A cycle counts
+  on the day it closed. The plan left this open; the window's end, which the recognitions
+  use, would move late work for an old window out of the last four weeks, although the
+  household dealt with it now. A done cycle counts on the **work day** of its completion
+  (amended in the review: the stored day the class was decided from, which a date correction
+  moves, not the instant in the cycle's zone). *Late* follows the class of the completion,
+  so the statistics agree with what the task showed and paid. Open cycles and deleted tasks
+  do not count; bonus and sleeping tasks close no cycles, and what a task closed before it
+  became one stays counted.
+- **D-092-48 A miss counts on the day it was recorded (operator, 2026-12-17):** a fixed
+  cycle is missed once its next window opens, and the timeline job records it on that day.
+  The first implementation counted a miss on the last day of its window; the review showed
+  that a monthly task with a short window is recorded about four weeks after that day, so
+  its misses never reached the four-week view. The operator chose the day of the record over
+  the window's end. Misses recorded late, after the job did not run, count on the day it
+  caught up.
+- **D-092-49 Every member sees the statistics of the tasks they see (operator,
+  2026-12-17):** the row of a task with one assignee is in effect that person's record, also
+  for cycles missed during an absence. The operator keeps it: the task list shows the same
+  task, its assignees, its state and its history to the same members, and the statistics
+  name and sum no person. Not chosen: hiding such tasks from others, or the section for
+  adults only.
+- **D-092-50 The period is refused at the controller (operator, 2026-12-17):**
+  `RegularityController` answers `400` for another period before anything is read, and no
+  argument error of the read path reaches the client as a validation message (security
+  track, minor). The service keeps its own guard.
+- **D-092-46 One read of the cycles and the viewer's tasks:** `GET /house/regularity` (any
+  member, `weeks` 4 or 12) is served by `RegularityService` in five statements whatever the
+  period: the closed cycles with the work day of their completion, then the room tasks,
+  definitions, assignees and rooms of the read every list uses
+  (`RoomTaskReadService::getHouseRoomTasks`). The category figures are
+  summed on the server from the visible tasks only; a category key the household's list no
+  longer holds counts as *Other*.
+- **D-092-47 How Insights shows it:** the section *Regularity* stands below the house
+  figures, with its own read and error state. Each category and task is a row with its
+  share by the due day, a thin segmented bar and the counts in words (only the outcomes that
+  occurred), so nothing rests on colour; the bar is hidden from assistive technology, which
+  reads the same words. The fills are Nextcloud's state
+  colours (info, warning, error), which pass the colour-blind separation check on the light
+  surface; *missed* is the empty, outlined track. On the dark surface the warning colour is
+  lighter than the recommended band, accepted because every row names its figures. The five
+  least regular tasks show first, the rest behind *Show all*.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -637,6 +721,14 @@ with a task past its due day (D-092-27).
   `TaskTemplateFill.vue` (default: the level the setup wizard chose), `l10n/` and the template
   `.pot`.
 
+**Implemented (2026-12-17, D-092-41 to D-092-44).** The operator picked the whole proposal.
+The catalog holds 74 templates and four topics; `RoomTypes.json` lists the new templates of
+the existing room types; `GET /setup/catalog` returns `topics` and a `topic` per template.
+The picker has the Putzteufel ↔ Putzmuffel switch and the topics below the room types. The
+default level is Putzteufel with the browser's memory (D-092-43, confirmed by the operator),
+because the level of a setup is not stored; the two household templates that also carry a
+topic (D-092-42) go to the GUI review.
+
 ### WP-D Statistics, first evaluations (FEAT-UX-058)
 
 - The definitions of "regular" written down first (in `docs/concepts/`): per task and per
@@ -648,6 +740,12 @@ with a task past its due day (D-092-27).
   category never reveals a private task.
 - A read service and route for Insights, and an Insights section; no chart of cleanliness over
   time (WP-S).
+
+**Implemented (2026-12-17, D-092-45 to D-092-50).** The definitions are in
+`docs/concepts/household-statistics.md`. `RegularityService` with
+`CycleMapper::findClosedSince` and `GET /house/regularity` (`RegularityController`) count
+the closed cycles per task and category for the tasks the member may see; Insights shows
+the section *Regularity* (`TaskRegularity.vue`, `RegularityRow.vue`, `store/regularity.js`).
 
 ### WP-E Defects (as the backlog items state)
 
@@ -711,8 +809,23 @@ new:      docs/adr/ADR-023-due-day-as-the-target.md
 new:      docs/adr/ADR-024-derived-cleanliness.md
 new:      lib/Service/CleanlinessService.php, lib/Service/RoomCleanliness.php
 removed:  src/components/Settings/DangerZoneSettings.vue and its spec (WP-B, D-092-21)
-new:      lib/Service/RegularityService.php (WP-D, name open)
-new:      src/components/Insights/TaskRegularity.vue (WP-D, name open)
+new:      lib/Service/RegularityService.php, lib/Controller/RegularityController.php (WP-D)
+new:      src/components/Insights/TaskRegularity.vue, RegularityRow.vue,
+          src/store/regularity.js, src/utils/regularity.js (WP-D)
+new:      docs/concepts/household-statistics.md (WP-D)
+new:      tests/unit/Service/TaskTemplateCatalogTest.php (WP-C); RegularityServiceTest.php,
+          tests/unit/Controller/RegularityControllerTest.php,
+          tests/integration/Service/RegularityTest.php, TaskRegularity.spec.js,
+          tests/unit/store/regularity.spec.js (WP-D)
+modified: lib/Templates/RoomTypes.json, src/store/setup.js, scripts/check-l10n-keys.js,
+          src/composables/useStoreReset.js, tests/e2e/release-task-templates.spec.ts,
+          insights-flow.spec.ts, required-scenarios.json, tests/unit/RouteMatrixTest.php,
+          tests/integration/Setup/HouseSetupIntegrationTest.php, TemplateServiceTest.php,
+          TaskTemplateFill.spec.js, InsightsView.spec.js, setup.spec.js,
+          useStoreReset.spec.js, localizationGate.spec.js; docs/engineering/architecture.md,
+          testing.md, docs/README.md, docs/api/README.md, docs/user-guide.md,
+          docs/concepts/house-setup-and-templates.md, ui-use-cases.md,
+          docs/standards/guidelines/e2e-testid-conventions.md (WP-C, WP-D)
 new:      tests/unit/Service/CleanlinessServiceTest.php and the integration and spec files above
 modified: scripts/test-runtime.js, .github/workflows/runtime-check.yml, docker/test-runtime.json,
           tests/unit/scripts/testRuntime.spec.js
@@ -833,6 +946,13 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       runs once per batch of every timeline pass and is served by the index on
       `completed_tasks.room_task_id` alone. The WP-S amendment decides on an index on
       `(room_task_id, undone_at)`, or records with a measured budget why none is needed.
+- [ ] **RF-092-04 (WP-S, interim review of WP-C and WP-D, minor):**
+      `CycleMapper::findClosedSince()` (the statistics read) is bounded by the work day of a
+      completion and by the day a miss was recorded; no index serves either, so the statement
+      walks the closed cycles of the house on every open of Insights. The WP-S amendment
+      decides on an index (for example `cycles(house_id, created_at)` and the work day of
+      the completions) or a stored closed-on day, or records with a measured budget why none
+      is needed.
 
 ## Review Outcome
 
@@ -976,3 +1096,39 @@ go directly to `backlog.md` (or fold into an existing item) instead.
   SQLite rows of the matrix; `php-cs-fixer`; `backlog:check`, `docs:encoding`,
   `agents:check`, `git diff --check`; the browser gate on the reviewed and fixed state.
 - **Next:** WP-C, once the operator picked the catalog content, and WP-D; no merge or push.
+
+**Full (interim, WP-C and WP-D), 2026-12-17: `PASS-WITH-FIXES`.** The plan stays in `active/`.
+
+- **Scope:** the uncommitted WP-C and WP-D package on `feat/alpha6-round` over base HEAD
+  `c8be124b` (nothing staged; fingerprint `396486f4` after the fixes; 50 changed
+  paths, fourteen of them untracked): the catalog with its topics and the level switch
+  (FEAT-UX-043) and the first statistics (FEAT-UX-058). Four reviewers: correctness,
+  architecture, security and data flow, performance and code quality. Record:
+  [CODE_REVIEW_2026-12-17](../../backlog/archive/CODE_REVIEW_2026-12-17.md#full-interim---cs-plan-092-wp-c-and-wp-d).
+- **Fixed (35 of 41 findings, one of them major):** a miss counted on the last day of its
+  window, so a monthly task's misses never reached the four-week view; the day of a
+  completion came from its instant instead of its stored work day; the period was not refused
+  at the controller; the section started on another period than the answer it showed;
+  identifiers said `theme` where every text says topic; the catalog file was decoded twice;
+  German copy, among it a wrong word that is copied into saved tasks; tests that depended on
+  the clock, lacked the first day of the period and the owner-only, assigned and child
+  views; route ledgers, backlog lines and the manifest. Before the review, the first browser
+  run found that a comment before a component's root dropped the caller's `data-testid` in
+  the built app.
+- **Decided by the operator (4):** a miss counts on the day it was recorded (D-092-48); every
+  member sees the statistics of the tasks they see, also of a task with one assignee
+  (D-092-49); the period is refused at the controller (D-092-50); the picker starts in
+  Putzteufel with the browser's memory and no stored level (D-092-43).
+- **Not changed (3):** the four fills stand in two components; the visibility read covers
+  every room task of the house; the section's read starts after the two of the page. **No
+  defect (1):** a test reported red was read while the figures were being changed.
+  **Plan-owned:** RF-092-04 for WP-S, the index of the statistics read.
+- **Decisions:** D-092-41 to D-092-50; D-092-45 to D-092-47 as amended in the review. No open
+  question; the operator's look at the picker and the statistics section is open, with the
+  two household templates that also show under their topic (D-092-42).
+- **Gates:** Jest 2737 in 189 suites, ESLint, Stylelint, the build, `l10n:check-keys`; PHPUnit
+  unit 1965 and integration 769 on the canonical stack and on the MariaDB, PostgreSQL and
+  SQLite rows of the matrix; `php-cs-fixer`; `backlog:check`, `docs:encoding`,
+  `agents:check`, `git diff --check`; the browser gate on the reviewed and fixed state.
+- **Next:** the operator's look at the interface; then the WP-S amendment with its own
+  Standard A; no merge or push.

@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "ChoreStrike room-type registry. Each room type carries a default (localized) name, an icon registry key, and the ordered template IDs that apply to it. The materialization is 100% room-based: floor-wide chores live in 'hallway' (one per floor), house-wide chores in 'household' (one per house).",
   "roomTypes": [
     {
@@ -14,7 +14,10 @@
         "kitchen_microwave",
         "kitchen_floor",
         "kitchen_fridge",
-        "kitchen_oven"
+        "kitchen_oven",
+        "kitchen_cabinets",
+        "kitchen_bin",
+        "kitchen_hood"
       ]
     },
     {
@@ -27,7 +30,10 @@
         "bathroom_sink",
         "bathroom_mirror",
         "bathroom_floor",
-        "bathroom_grout"
+        "bathroom_grout",
+        "bathroom_towels",
+        "bathroom_mat",
+        "bathroom_drain"
       ]
     },
     {
@@ -39,7 +45,8 @@
         "bedroom_laundry",
         "bedroom_dust",
         "bedroom_vacuum",
-        "bedroom_sheets"
+        "bedroom_sheets",
+        "bedroom_mattress"
       ]
     },
     {
@@ -49,7 +56,8 @@
       "templateIds": [
         "living_vacuum",
         "living_dust",
-        "living_tidy"
+        "living_tidy",
+        "living_upholstery"
       ]
     },
     {
@@ -95,7 +103,8 @@
         "household_plants",
         "household_floor",
         "household_dust",
-        "household_appliances"
+        "household_appliances",
+        "household_windows"
       ]
     },
     {
@@ -114,7 +123,11 @@
       "templateIds": [
         "outdoor_weed",
         "outdoor_water",
-        "outdoor_sweep"
+        "outdoor_sweep",
+        "outdoor_mow",
+        "outdoor_leaves",
+        "outdoor_hedge",
+        "outdoor_furniture"
       ]
     },
     {

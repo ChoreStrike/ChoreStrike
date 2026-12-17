@@ -19,6 +19,11 @@ jest.mock('../../../src/services/api.js', () => ({
 
 // The ranking section has its own spec (RankingPanel.spec.js) and its own
 // reads; here it is only hosted.
+// So has the statistics section (TaskRegularity.spec.js).
+jest.mock('../../../src/components/Insights/TaskRegularity.vue', () => ({
+	name: 'TaskRegularity',
+	template: '<div data-testid="task-regularity-stub" />',
+}))
 jest.mock('../../../src/components/Insights/RankingPanel.vue', () => ({
 	name: 'RankingPanel',
 	template: '<div data-testid="ranking-panel-stub" />',

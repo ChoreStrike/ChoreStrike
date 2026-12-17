@@ -32,6 +32,7 @@ class TemplateServiceTest extends TestCase {
 		$this->injectProperty('templatesCache', self::FIXTURE_TEMPLATES);
 		$this->injectProperty('templatesById', null);
 		$this->injectProperty('roomTypesCache', self::FIXTURE_ROOM_TYPES);
+		$this->injectProperty('topicsCache', self::FIXTURE_TOPICS);
 	}
 
 	private function injectProperty(string $name, $value): void {
@@ -44,6 +45,10 @@ class TemplateServiceTest extends TestCase {
 		['id' => 'kitchen', 'defaultName' => 'Kitchen', 'icon' => 'Utensils', 'templateIds' => ['kitchen_counters', 'shared_dust']],
 		['id' => 'bathroom', 'defaultName' => 'Bathroom', 'icon' => 'Bath', 'templateIds' => ['bathroom_toilet']],
 		['id' => 'household', 'defaultName' => 'Household & Co.', 'icon' => 'WashingMachine', 'templateIds' => ['household_trash']],
+	];
+
+	private const FIXTURE_TOPICS = [
+		['id' => 'pets', 'name' => 'Pets'],
 	];
 
 	private const FIXTURE_TEMPLATES = [
@@ -107,18 +112,71 @@ class TemplateServiceTest extends TestCase {
 			],
 			'tags' => ['weekly', 'trash'],
 		],
+		[
+			'id' => 'pets_bowls',
+			'name' => 'Wash pet bowls',
+			'description' => 'Wash the bowls.',
+			'instructions' => 'Wash and refill.',
+			'category' => 'cleaning',
+			'energyCost' => 1,
+			'priority' => 3,
+			'roomTypes' => [],
+			'topic' => 'pets',
+			'levels' => [
+				'putzteufel' => ['frequencyType' => 'daily', 'frequencyValue' => 1, 'estimatedMinutes' => 5],
+				'putzmuffel' => ['frequencyType' => 'daily', 'frequencyValue' => 2, 'estimatedMinutes' => 5],
+			],
+			'tags' => ['daily', 'pets'],
+		],
 	];
 
-	public function testGetCatalog_ReturnsLevelsRoomTypesAndTemplates(): void {
+	public function testGetCatalog_ReturnsLevelsRoomTypesTopicsAndTemplates(): void {
 		$catalog = $this->service->getCatalog();
 
-		$this->assertArrayHasKey('levels', $catalog);
-		$this->assertArrayHasKey('roomTypes', $catalog);
-		$this->assertArrayHasKey('templates', $catalog);
+		$this->assertSame(['levels', 'roomTypes', 'topics', 'templates'], array_keys($catalog));
 
 		$this->assertCount(2, $catalog['levels']);
 		$this->assertSame(['putzteufel', 'putzmuffel'], array_column($catalog['levels'], 'id'));
-		$this->assertCount(4, $catalog['templates']);
+		$this->assertSame([['id' => 'pets', 'name' => 'Pets']], $catalog['topics']);
+		$this->assertCount(5, $catalog['templates']);
+	}
+
+	public function testGetTopics_AreLocalized(): void {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => $text === 'Pets' ? 'Haustiere' : $text);
+		$service = new TemplateService($l10n, $this->createMock(\OCA\ChoreStrike\Service\TaskCategoryService::class));
+		$ref = new \ReflectionProperty(TemplateService::class, 'topicsCache');
+		$ref->setAccessible(true);
+		$ref->setValue($service, self::FIXTURE_TOPICS);
+
+		$this->assertSame([['id' => 'pets', 'name' => 'Haustiere']], $service->getTopics());
+	}
+
+	public function testGetTopics_ReadTheShippedCatalog(): void {
+		$this->injectProperty('topicsCache', null);
+
+		$this->assertSame(['pets', 'plants', 'laundry', 'vehicles'], array_column($this->service->getTopics(), 'id'));
+	}
+
+	/** A topic is no room type: no room gets its templates from the setup. */
+	public function testTopicTemplate_CarriesItsTopicAndMatchesNoRoomType(): void {
+		$byId = array_column($this->service->getCatalog()['templates'], null, 'id');
+
+		$this->assertSame('pets', $byId['pets_bowls']['topic']);
+		$this->assertSame([], $byId['pets_bowls']['roomTypes']);
+		$this->assertNull($byId['kitchen_counters']['topic']);
+		$this->assertFalse($this->service->isValidRoomType('pets'));
+		$this->assertSame([], $this->service->getTemplatesForRoomType('pets'));
+		foreach (array_column(self::FIXTURE_ROOM_TYPES, 'id') as $roomType) {
+			$this->assertNotContains('pets_bowls', array_column($this->service->getTemplatesForRoomType($roomType), 'id'));
+		}
+	}
+
+	public function testMaterializeTemplate_OfATopic_UsesTheLevelRhythm(): void {
+		$payload = $this->service->materializeTemplate('pets_bowls', TemplateService::LEVEL_PUTZMUFFEL);
+
+		$this->assertSame('daily', $payload['frequencyType']);
+		$this->assertSame(2, $payload['frequencyValue']);
 	}
 
 	public function testGetRoomTypes_AreLocalizedAndCarryTemplateIds(): void {

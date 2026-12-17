@@ -20,12 +20,25 @@
 				{{ t('chorestrike', 'Could not load the templates') }}
 			</p>
 			<template v-else>
+				<SegmentedSwitch v-if="levelOptions.length > 1"
+					:modelValue="level"
+					:options="levelOptions"
+					:label="t('chorestrike', 'Cleaning level')"
+					testidPrefix="task-template-level"
+					@update:modelValue="chooseLevel" />
 				<label class="field">
-					<span>{{ t('chorestrike', 'Room type') }}</span>
-					<select v-model="roomType" data-testid="task-template-room-type">
-						<option v-for="type in setupStore.roomTypes" :key="type.id" :value="type.id">
-							{{ type.defaultName }}
-						</option>
+					<span>{{ t('chorestrike', 'Room type or topic') }}</span>
+					<select v-model="group" data-testid="task-template-room-type">
+						<optgroup :label="t('chorestrike', 'Room types')">
+							<option v-for="type in setupStore.roomTypes" :key="type.id" :value="type.id">
+								{{ type.defaultName }}
+							</option>
+						</optgroup>
+						<optgroup v-if="setupStore.topics.length > 0" :label="t('chorestrike', 'Topics')">
+							<option v-for="topic in setupStore.topics" :key="topic.id" :value="TOPIC_PREFIX + topic.id">
+								{{ topic.name }}
+							</option>
+						</optgroup>
 					</select>
 				</label>
 				<ul class="template-list">
@@ -40,7 +53,7 @@
 					</li>
 				</ul>
 				<p v-if="templates.length === 0" class="hint">
-					{{ t('chorestrike', 'No templates for this room type') }}
+					{{ t('chorestrike', 'No templates for this choice') }}
 				</p>
 			</template>
 		</div>
@@ -50,6 +63,7 @@
 <script setup>
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import Icon from '../Common/Icon.vue'
+import SegmentedSwitch from '../Common/SegmentedSwitch.vue'
 import { useSetupStore } from '../../store/setup.js'
 import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
@@ -59,7 +73,10 @@ import { templateFill } from '../../utils/taskFormModel.js'
 /**
  * The *From template* panel of the one form (FEAT-UX-043, form part): a catalog
  * template only fills the form; whatever is saved is a task of its own.
- * The room type of the chosen room comes first.
+ * The room type of the chosen room comes first; the topics (pets, laundry, …)
+ * belong to no room type and are offered below the room types. The level
+ * decides which templates are offered and how often each one comes: Putzmuffel
+ * is a part of Putzteufel with the same or a longer rhythm (catalog part).
  */
 const props = defineProps({
 	/** The room type of the room the form has chosen, when one is chosen. */
@@ -67,27 +84,67 @@ const props = defineProps({
 })
 const emit = defineEmits(['fill'])
 
-/** The level whose rhythm a template brings (the setup wizard's default). */
-const LEVEL = 'putzteufel'
+/** The setup wizard's default; the level of a household's setup is not stored. */
+const DEFAULT_LEVEL = 'putzteufel'
+/** Where this browser keeps the level a member chose last. */
+const LEVEL_KEY = 'chorestrike:template-level'
+/** A topic in the one select: its value is told from a room type by this prefix. */
+const TOPIC_PREFIX = 'topic:'
 
 const setupStore = useSetupStore()
 const panelId = `task-template-panel-${useId()}`
 const toggleButton = ref(null)
 const open = ref(false)
 const failed = ref(false)
-const roomType = ref(props.preferredRoomType ?? 'generic')
+const group = ref(props.preferredRoomType ?? 'generic')
+const chosenLevel = ref(rememberedLevel())
 
 watch(() => props.preferredRoomType, (type) => {
 	if (type) {
-		roomType.value = type
+		group.value = type
 	}
 })
 
-// The household's templates fit every room (as the per-room picker had them).
+const levelOptions = computed(() => setupStore.levels.map((entry) => ({ value: entry.id, label: entry.label })))
+const level = computed(() => (levelOptions.value.some((option) => option.value === chosenLevel.value) ? chosenLevel.value : DEFAULT_LEVEL))
+
+// The household's templates fit every room (as the per-room picker had them); a topic stands alone.
 const templates = computed(() => setupStore.templates.filter((template) => {
+	if (!(template.levels || {})[level.value]) {
+		return false
+	}
+	if (group.value.startsWith(TOPIC_PREFIX)) {
+		return template.topic === group.value.slice(TOPIC_PREFIX.length)
+	}
 	const types = template.roomTypes || []
-	return types.includes(roomType.value) || types.includes('household')
+	return types.includes(group.value) || types.includes('household')
 }))
+
+/**
+ * The level this browser chose last, when it can say.
+ * @return {?string}
+ */
+function rememberedLevel() {
+	try {
+		return window.localStorage.getItem(LEVEL_KEY)
+	} catch {
+		logger.warn('Could not read the remembered template level', { component: 'TaskTemplateFill', action: 'rememberedLevel' })
+		return null
+	}
+}
+
+/**
+ * Takes a level and keeps it for the next task on this browser.
+ * @param {string} value A level of the catalog.
+ */
+function chooseLevel(value) {
+	chosenLevel.value = value
+	try {
+		window.localStorage.setItem(LEVEL_KEY, value)
+	} catch {
+		logger.warn('Could not remember the template level', { component: 'TaskTemplateFill', action: 'chooseLevel' })
+	}
+}
 
 async function toggle() {
 	open.value = !open.value
@@ -109,12 +166,12 @@ async function toggle() {
  * @return {string}
  */
 function preview(template) {
-	const rule = (template.levels || {})[LEVEL] || Object.values(template.levels || {}).find(Boolean) || {}
+	const rule = template.levels[level.value]
 	return t('chorestrike', '{rhythm} · {energy} energy', { rhythm: frequencyLabel(rule), energy: template.energyCost })
 }
 
 async function pick(template) {
-	emit('fill', templateFill(template, LEVEL))
+	emit('fill', templateFill(template, level.value))
 	open.value = false
 	// The pressed row is gone: focus stays in the form, on the button that opened it.
 	await nextTick()

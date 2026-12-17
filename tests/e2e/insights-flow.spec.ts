@@ -10,6 +10,8 @@
  * - Today and the calendar show an overloaded day when the suggested
  *   energy exceeds the day's energy (the successor of the weekly plan's
  *   overcapacity warning, CS-PLAN-091 WP-C).
+ * - /insights shows how regularly tasks get done (FEAT-UX-058, CS-PLAN-092
+ *   WP-D): a completed task appears with its counts, for both periods.
  *
  * The completion and the overload tasks are created via the API (the
  * deterministic data path); the assertions are UI-driven because these are
@@ -45,8 +47,12 @@ interface RoomTaskJson {
 	cycle: { cycleKey?: string } | null
 }
 
-/** Fetch an active room task with a current cycle via floors/with-rooms → index. */
-async function pickActiveRoomTask(page: Page): Promise<RoomTaskJson | null> {
+/**
+ * Fetch an active room task with a current cycle via floors/with-rooms → index.
+ * `closesACycle` leaves out bonus and sleeping tasks: their block has no cycle key
+ * and their completion closes no cycle.
+ */
+async function pickActiveRoomTask(page: Page, closesACycle = false): Promise<RoomTaskJson | null> {
 	const floorsResponse = await page.request.get('/apps/chorestrike/api/v1/floors/with-rooms', {
 		headers: { Accept: 'application/json' },
 	})
@@ -65,7 +71,7 @@ async function pickActiveRoomTask(page: Page): Promise<RoomTaskJson | null> {
 			continue
 		}
 		const tasks = ((await response.json()).data || []) as RoomTaskJson[]
-		const found = tasks.find((rt) => rt.isActive && rt.cycle)
+		const found = tasks.find((rt) => rt.isActive && rt.cycle && (!closesACycle || Boolean(rt.cycle.cycleKey)))
 		if (found) {
 			return found
 		}
@@ -131,6 +137,59 @@ test.describe('Release: Insights Flow', () => {
 		await expect(feedItem.locator('[data-testid^="activity-details-"]')).toHaveCount(0)
 		await feedItem.locator('[data-testid^="activity-row-"]').click()
 		await expect(feedItem.locator('[data-testid^="activity-energy-"]')).toBeVisible()
+	})
+
+	// FEAT-UX-058 (CS-PLAN-092 WP-D): the closed cycles of the last weeks per
+	// task and category. The completion closes a cycle today, so the task is
+	// in both periods whatever the seed held before.
+	test('insights shows how regularly a completed task was done', async ({ browser, seededData }) => {
+		expect(seededData).not.toBeNull()
+
+		const { context, page } = await createUserContext(browser, 'mom')
+		try {
+			const roomTask = await pickActiveRoomTask(page, true)
+			expect(roomTask).not.toBeNull()
+			expect((await completeRoomTaskViaApi(page, roomTask!.id)).status()).toBe(200)
+
+			const read = await page.request.get('/apps/chorestrike/api/v1/house/regularity?weeks=4', { headers: { Accept: 'application/json' } })
+			expect(read.status()).toBe(200)
+			const counted = ((await read.json()).data.tasks as Array<{ roomTaskId: number, closed: number, byDueDay: number, inBuffer: number, late: number, missed: number }>)
+				.find((task) => task.roomTaskId === roomTask!.id)
+			expect(counted, 'the completed task has a closed cycle in the last four weeks').toBeTruthy()
+			expect(counted!.byDueDay + counted!.inBuffer + counted!.late + counted!.missed).toBe(counted!.closed)
+			const refused = await page.request.get('/apps/chorestrike/api/v1/house/regularity?weeks=5', { headers: { Accept: 'application/json' } })
+			expect(refused.status()).toBe(400)
+
+			await page.goto('/apps/chorestrike/#/insights')
+			const section = page.getByTestId('insights-regularity')
+			await expect(section.getByTestId('task-regularity')).toBeVisible({ timeout: 20000 })
+			await expect(section.getByTestId('regularity-weeks-4')).toHaveAttribute('aria-pressed', 'true')
+			await expect(section.getByTestId('regularity-legend').locator('li')).toHaveText(['By the due day', 'In the buffer', 'Late', 'Missed'])
+			await expect(section.getByTestId('regularity-hint')).toContainText('Open tasks are not counted.')
+			await expect(section.getByTestId('regularity-categories').locator('li').first()).toBeVisible()
+
+			const more = section.getByTestId('regularity-more')
+			if (await more.isVisible()) {
+				await more.click()
+			}
+			const row = section.getByTestId(`regularity-task-${roomTask!.id}`)
+			await expect(row).toBeVisible()
+			await expect(row.getByTestId('regularity-share')).toHaveText(`${Math.round((counted!.byDueDay / counted!.closed) * 100)}%`)
+			// Only what occurred is named, in the order of the bar.
+			const figures = [[counted!.byDueDay, 'by the due day'], [counted!.inBuffer, 'in the buffer'], [counted!.late, 'late'], [counted!.missed, 'missed']]
+				.filter(([count]) => Number(count) > 0).map(([count, words]) => `${count} ${words}`).join(' · ')
+			await expect(row.getByTestId('regularity-figures')).toHaveText(figures)
+
+			const twelve = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/api/v1/house/regularity')
+				&& new URL(response.url()).searchParams.get('weeks') === '12')
+			await section.getByTestId('regularity-weeks-12').click()
+			expect((await twelve).status()).toBe(200)
+			await expect(section.getByTestId('regularity-weeks-12')).toHaveAttribute('aria-pressed', 'true')
+			await expect(section.getByTestId(`regularity-task-${roomTask!.id}`)).toBeVisible()
+			await expect(section.getByTestId('regularity-error')).toHaveCount(0)
+		} finally {
+			await context.close()
+		}
 	})
 
 	// Successor of the weekly plan's overcapacity warning (CS-PLAN-091 WP-C,

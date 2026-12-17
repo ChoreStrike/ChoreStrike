@@ -287,6 +287,41 @@ task is past its due day, clean or not; every dirty room is among them. A room's
 of its recurring tasks that the whole household may see; a room without such tasks has none and
 is left out.
 
+#### GET /house/regularity?weeks=
+Which tasks get done regularly (FEAT-UX-058, CS-PLAN-092 WP-D): the closed cycles of the
+last `weeks` (4, the default, or 12) per task and per category, by how they ended. Any
+member; definitions in
+[household-statistics.md](../concepts/household-statistics.md).
+
+**Response:**
+```json
+{
+  "weeks": 4,
+  "from": "2026-11-24",
+  "to": "2026-12-17",
+  "tasks": [
+    { "roomTaskId": 12, "name": "Dishes", "roomId": 3, "roomName": "Kitchen", "category": "kitchen",
+      "closed": 4, "byDueDay": 1, "inBuffer": 1, "late": 1, "missed": 1 }
+  ],
+  "categories": [
+    { "key": "kitchen", "closed": 4, "byDueDay": 1, "inBuffer": 1, "late": 1, "missed": 1 }
+  ]
+}
+```
+
+- `from` and `to` are house-local days: the 28 or 84 days that end today, starting no
+  earlier than the house's `cycles_from`. A cycle counts on the day it closed: the work
+  day of its completion, or the day a miss was recorded (when the next window opened).
+- `closed` is the sum of the four outcomes. `byDueDay`: done on the due day (the middle of
+  the final window) or earlier; `inBuffer`: after it, inside the window; `late`: a
+  completion classed `late`; `missed`: a fixed cycle without a completion.
+- `tasks` holds the tasks in a room the caller may see that have a closed cycle in the
+  period, the least regular first (smallest share `byDueDay`, then more closed cycles, then
+  the name). `categories` sums exactly those tasks, in the order of the household's list; a
+  key the list no longer holds counts as `other`. Hidden and deleted tasks are in neither.
+- **Errors:** `400 VALIDATION_ERROR` for another period (refused before anything is read),
+  `403 FORBIDDEN` for a non-member, `500 REGULARITY_ERROR`.
+
 #### GET /house/activity?days=&limit=&userId=
 Completion activity feed ("who did what when", CS-PLAN-040; WP3 §3.6 evidence
 shape). Also the per-member completed-energy source for the Insights fairness
@@ -547,16 +582,25 @@ floor-count recheck), so a raced second apply is guaranteed `409
 HOUSE_ALREADY_SET_UP` with exactly one structure committed.
 
 #### GET /setup/catalog
-Localized room types + leveled templates for the wizard and the per-room picker.
+Localized room types, topics and leveled templates for the wizard and the
+*From template* picker of the task form.
 
 **Response:**
 ```json
 {
   "levels": [{ "id": "putzteufel", "label": "Putzteufel", "description": "..." }],
   "roomTypes": [{ "id": "kitchen", "defaultName": "Kitchen", "icon": "Utensils", "templateIds": ["kitchen_counters"] }],
-  "templates": [{ "id": "kitchen_counters", "name": "Wipe kitchen counters", "roomTypes": ["kitchen"], "levels": { "putzteufel": { "frequencyType": "daily", "frequencyValue": 1, "estimatedMinutes": 10 }, "putzmuffel": null } }]
+  "topics": [{ "id": "pets", "name": "Pets" }],
+  "templates": [{ "id": "kitchen_counters", "name": "Wipe kitchen counters", "roomTypes": ["kitchen"], "topic": null, "levels": { "putzteufel": { "frequencyType": "daily", "frequencyValue": 1, "estimatedMinutes": 10 }, "putzmuffel": null } }]
 }
 ```
+
+`topics` are the topics (pets, houseplants, laundry, car and bike; CS-PLAN-092
+WP-C): groups of templates that belong to no room type. A template names at
+most one in `topic` (`null` otherwise); a template of a topic alone has an
+empty `roomTypes`, and `POST /setup/apply` creates nothing for it. Every
+template has a `putzteufel` entry; `putzmuffel` is `null` or a rhythm that
+comes no more often.
 
 #### POST /setup/apply
 Create floors, rooms (with `roomType`), tasks from the leveled catalog, and
@@ -1091,7 +1135,7 @@ from the one form after a confirmation (D-091-86).
 > **Full route list:** the canonical, complete route table is
 > [`appinfo/routes.php`](../../appinfo/routes.php) (93 routes spanning `house`,
 > `floor`, `room`, `task`, `room_task`, `room_task_cycle`, `room_task_edit`,
-> `completion`, `coinMultiplier`, `game`, `user`, `pause`, `ranking`,
+> `completion`, `coinMultiplier`, `game`, `user`, `pause`, `ranking`, `regularity`,
 > `preference`, `reward`, `reward_request`, `arcadeSettings`, `taskCategory`,
 > `scheduling`, `checklist`, `minigame`, `setup`, `page` and `test`). The task-sync ×6 and
 > reward-config ×2 HTTP surfaces were pruned in CS-PLAN-055 together with
@@ -1109,7 +1153,8 @@ from the one form after a confirmation (D-091-86).
 > entries keep replaying), `GET /room-tasks/room/{roomId}/stats`,
 > `PUT /pauses/{id}` (shortening an absence; stored shortened revisions keep
 > governing) and `GET /house/health` (the statistics compute the health).
-> CS-PLAN-092 WP-B retires `POST /house/reset` with ADR-024.
+> CS-PLAN-092 WP-B retires `POST /house/reset` with ADR-024, and WP-D adds
+> `GET /house/regularity` for the statistics section of Insights.
 > Re-adding a route requires a consumer.
 > This document covers the core CRUD + completion
 > flows; the `RouteMatrixTest` contract test guards route↔controller drift.
