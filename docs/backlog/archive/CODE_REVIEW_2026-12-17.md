@@ -104,3 +104,65 @@ bound, the window's end, and failed.
 
 None: the plan stays in `active/`. One scoped review commit on `feat/alpha6-round`; no merge or
 push.
+
+## Standard A - CS-PLAN-092 WP-S amendment
+
+**Outcome:** `PASS-WITH-FIXES`. The plan stays in `active/`.
+
+### Scope and capture
+
+The amendment of
+[CS-PLAN-092](../../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
+for the schema part of `0.8.0-alpha.6` (WP-S): the operator's scope (D-092-51: the daily
+cleanliness history with its chart, and FEAT-UX-055 complete), D-092-52 to D-092-58, the
+parts S0 to S4, the tests row, the manifest, the order, risks and acceptance criteria, with
+the backlog items FEAT-UX-055 and FEAT-UX-058 and `ACTIVE_TASKS.md`. Base HEAD `00061a98` on
+`feat/alpha6-round` in its pinned worktree, nothing staged (fingerprint `386d9e7a` of the
+amendment before the record). No subagents. Checked against the code: the five steps of
+`0.8.0-alpha.5` and their tests, `tests/migrations/applied-migrations.json`,
+`SupportedDatabaseSchemaTest`, the recovery fixture and `scripts/test-runtime-preservation.ps1`;
+`CommandService`, `CommandReceiptMapper` and the erasure; `TimelineJob`;
+`CleanlinessService`, `RoomCleanliness`, `WindowService::historiesFor()` and
+`CompletedTaskMapper::findCycleAnchorsByRoomTasks()`; the floor and room entities,
+controllers and routes; `src/utils/icons.js` and `roomIcons.js`.
+
+### Findings
+
+All fixed in the plan.
+
+| # | Severity | Finding | Resolution |
+|---|----------|---------|------------|
+| A1 | major | The draft wrote yesterday's value on the first pass of the next day, computed as of the day's end from histories bounded to it. The stored state of a task (cycle, anchor, postponement) moves with every completion, and the latest valid completion is found by id, not by work day; a pass that runs late would mix yesterday's work with today's state | The pass keeps today's rows in line with the live reading and writes only where they differ; a past day is never written (D-092-53, D-092-54). The curve moves by the day, so a pass without an event writes nothing |
+| A2 | minor | The P4 runner still names `0.8.0-alpha.4` as its source; that build ships 26 migrations while 31 are pinned, so P4 cannot pass as it stands | S1 moves the source to the source of the update to `0.8.0-alpha.5` and extends the fixture |
+| A3 | minor | A server catalog that refuses unknown icons would refuse what the setup stores, and creation and setup were not named | The catalog holds every icon of the room types and `Home`; creation, setup and update validate; a field left out stays, the empty value sets *automatic* (D-092-56) |
+| A4 | minor | House and floor lines were means on the client, which cannot include a room deleted since | The server computes house, floors and rooms per day; the house's past keeps a deleted room's days, a floor follows its present rooms (D-092-53, D-092-55) |
+| A5 | minor | The inventories that name every app table were not in the manifest | `TestDataService`, `IntegrationTestCase` and the recovery fixture are named in S3 and the manifest |
+| A6 | minor | The cost of the new step in a pass that runs every five minutes was not bounded | The live read and one indexed read; a test pins the statement count; a risk row |
+| A7 | minor | Today's point and the first days after the update were not specified | Today is the live value; before two days exist the section says since when the history is kept (D-092-55) |
+| A8 | nit | Retention and erasure of the new rows were not stated; the draft changed project rules §1 without need | Kept without a limit, no member named, untouched by an erasure (D-092-53); `deployment.md` names the fact, the rules stay |
+| A9 | nit | The picker's keyboard and screen-reader use was not required | Named in S4 |
+| A10 | nit | The draft named where the mockups live | Private working material, not named in tracked docs |
+| A11 | nit | One sentence said the API reference already describes the conflict of an old retry; not verified | The API reference and `architecture.md` follow, as RF-092-02 says |
+
+Checked without a finding: no overlap with the other active plan (CS-PLAN-080); each of S0
+to S4 can be validated on its own; the operator's steps are named; no applied migration is
+edited and no fact is reset beyond the receipt hashes the operator decided (Q-092-11);
+risks cover the first schema steps of this plan on the retained baseline.
+
+### Decisions
+
+D-092-51 by the operator (2026-12-17, both scope questions). D-092-52 to D-092-58 in the
+plan. No open question; the content of the appearance part is the operator's pick from
+mockups before its code (D-092-57), and with it the default that whoever may rename a
+floor or room may choose its icon and colour.
+
+### Gates
+
+Docs-only change: `npm test` (with `docsDrift.spec.js`, `repo-metadata.spec.js` and
+`appliedMigrations.spec.js`), `backlog:check` (including its link check), `docs:encoding`,
+`agents:check`, `git diff --check` and LF endings.
+
+### Transition
+
+None: the plan stays in `active/`; FEAT-UX-055 becomes *In Progress* with WP-S as its owner.
+One scoped review commit on `feat/alpha6-round`. No implementation, merge or push yet.

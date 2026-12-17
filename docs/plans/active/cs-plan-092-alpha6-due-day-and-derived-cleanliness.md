@@ -17,10 +17,17 @@
 > RF-092-03 go to WP-S). WP-C and WP-D implemented 2026-12-17 (the operator picked the whole
 > content proposal, candidates included; D-092-41 to D-092-50) and reviewed 2026-12-17
 > (interim Full review `PASS-WITH-FIXES`; the index of the statistics read goes to WP-S,
-> RF-092-04); the operator's look at the picker and the statistics section is open. This plan covers the part of `0.8.0-alpha.6` without a schema step. The schema part
-> joins the same release later by an amendment of this plan (WP-S, D-092-02).
-> **Effort:** L — about 25–32 engineering days, plus the operator's GUI review and the release
-> steps, each with its own approval
+> RF-092-04); the operator's look at the picker and the statistics section is open. WP-S planned by
+> amendment 2026-12-17 (the operator takes the chart and FEAT-UX-055 complete into this
+> release, D-092-51) and reviewed the same day (Standard A of the amendment
+> `PASS-WITH-FIXES`); its implementation is next. WP-0 to WP-E are the
+> part of `0.8.0-alpha.6` without a schema step. The schema part joined by the amendment of
+> 2026-12-17 (WP-S, D-092-02, D-092-51 to D-092-58): the daily cleanliness history with its
+> chart, icons and colours for floors and rooms, the data step for old receipt hashes and the
+> two index decisions.
+> **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
+> 10–14 for WP-S, plus the operator's GUI reviews and the release steps, each with its own
+> approval
 > **Priority:** P2
 > **Depends on:** `0.8.0-alpha.5` on the retained baseline in production (deployed 2026-11-24);
 > the production AIO on v15.2.0 since 2026-12-07 (operator, 2026-12-08)
@@ -28,8 +35,8 @@
 > WP-A FEAT-UX-072 (new) · WP-B FEAT-UX-071 · WP-C FEAT-UX-043 (catalog part) · WP-D FEAT-UX-058
 > (first evaluations) · WP-E BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69,
 > BUG-SEC-005 (new, D-092-31) ·
-> WP-G RELEASE-002 (`0.8.0-alpha.6` slice) · **reserved for WP-S:** FEAT-UX-055 and the stored
-> daily cleanliness of FEAT-UX-058's chart · **not in scope:** the majors of TECH-DEPS-001,
+> WP-G RELEASE-002 (`0.8.0-alpha.6` slice) · WP-S FEAT-UX-055, FEAT-UX-058 (the chart), and
+> the rest of BUG-SEC-004 (RF-092-02) · **not in scope:** the majors of TECH-DEPS-001,
 > CR-SVC-65..68 and -70, TECH-TEST-005 and CONCEPT-001 (CS-PLAN-080)
 
 ## 1. Problem Summary
@@ -99,8 +106,12 @@ backlog items, then one release:
    read; the stored value is no longer shown.
 5. **WP-C Catalog**, **WP-D Statistics**, **WP-E Defects:** the backlog items as written, each
    with its regression tests.
-6. **WP-S Schema part (reserved):** planned by an amendment with its own Standard A before it
-   starts (D-092-02).
+6. **WP-S Schema part (amendment of 2026-12-17):** two new ordered migration steps on the
+   retained baseline, one for the schema and one for data. They carry the daily cleanliness
+   history and its chart (FEAT-UX-058), icons and colours for floors and rooms (FEAT-UX-055),
+   the data step that forgets the unkeyed receipt hashes (RF-092-02) and the indexes a
+   measurement asks for (RF-092-03, RF-092-04). The appearance part starts with mockups the
+   operator picks from.
 7. **WP-G Release:** one candidate `0.8.0-alpha.6`, qualified on both rows, exported and
    deployed through the private exchange, each step on the operator's approval.
 
@@ -120,6 +131,10 @@ WP-A and WP-B pass an operator GUI review on the canonical stack before their in
   `0.8.0-alpha.6` after the work above has started, as WP-S of this plan by amendment with its
   own Standard A. Candidates for it: FEAT-UX-055 (icons and colours for floors and rooms) and a
   stored daily cleanliness per room for FEAT-UX-058's chart. WP-G waits for WP-S.
+- **D-092-51 Scope of the schema part (2026-12-17):** the operator takes both candidates of
+  D-092-02 into `0.8.0-alpha.6`: the stored daily cleanliness **with** its chart in Insights
+  (not storage alone), and FEAT-UX-055 complete (columns, palette, choice and display; not
+  columns alone, not `0.8.0-alpha.7`). The history begins with the update.
 - **D-092-03 Cleanliness curve per task (2026-12-08):** on the day a task is done it is 100 %;
   on its next due day 50 %; from there it falls linearly to 0 % on the due day after that. Done
   exactly on the due day, a task averages about 75 %; earlier work raises the average, work in
@@ -554,6 +569,77 @@ D-092-21 to D-092-23 stand, and so does the help line as worded; a household tha
   lighter than the recommended band, accepted because every row names its figures. The five
   least regular tasks show first, the rest behind *Show all*.
 
+### Decisions of the WP-S amendment (2026-12-17, for its Standard A)
+
+- **D-092-52 Two steps, in this order:** a schema step (the new table, three columns, the
+  indexes that are decided) and after it a data step (the receipt hashes). Data stays out of
+  the schema step, as in the five steps of `0.8.0-alpha.5`, so that the parity test compares
+  schema with schema and each step has its own test on populated rows. Both are written once
+  and are immutable from their deployment; until then they change only on the branch, and a
+  kept test volume gets the edited step again by `MigrationService::executeStep`.
+- **D-092-53 What a day stores:** one row per room and house-local day in the new table
+  `chorestrike_room_days` (`house_id`, `room_id`, `day`, `value`, `recorded_at`; unique on
+  room and day, an index on house and day). `value` is the room's derived cleanliness of
+  ADR-024 as the last pass of that day read it, unrounded, in hundredths of a percent (0 to
+  10000), so that the house and floor values of a day are means of the stored room values
+  and round like the live ones. A room without a value has no row. The value counts what the
+  live one counts, the tasks the whole household may see, so a day is the same for every
+  member and reveals no hidden task; the rows name no member, and an account erasure leaves
+  them alone. The house's value of a day is the mean of every row of that day, also of a
+  room deleted since; a floor's line follows the rooms the floor has now. Rows are kept
+  without a limit: about 20 rooms make 7300 small rows a year.
+- **D-092-54 Who writes it and when:** the timeline pass. On every pass it takes the live
+  reading of the rooms and today's rows and writes only where they differ: the first pass of
+  a day inserts, a later one changes the rooms in which something happened, and a room that
+  lost its value loses today's row. The curve moves by the day, so without an event nothing
+  is written after the first pass. When the day ends its rows stay as the last pass left
+  them and are never changed again: later corrections, edits and deletions do not rewrite
+  history, which is why the day is stored at all. Work logged in the minutes between the
+  last pass and midnight shows from the next day on. A day without a pass stays empty and
+  the chart shows the gap; nothing is interpolated and nothing is backfilled, neither for an
+  outage nor for the days before the update (D-092-51). The first day is the day of the
+  update. **Not** chosen: computing yesterday afterwards as of its end. The stored state of
+  a task (cycle, anchor, postponement) moves with every completion, so a pass that runs late
+  would mix yesterday's work with today's state (Standard A of the amendment).
+- **D-092-55 The chart:** Insights gets *Cleanliness over time* for the last 4 or 12 weeks:
+  one line, of the house, a floor or a room, as the backlog item asks. Today's point is the
+  live value, not today's row, so a completion shows at once. Before the history has two
+  days the section says since when it is kept. It is drawn in the app as inline SVG with a table view of the same numbers; no
+  chart library and no external service. `GET /house/cleanliness-history?weeks=4|12` (any
+  member) returns per day the value of the house, of every floor and of every room that
+  exists, computed and rounded on the server with the rule of the live figures. Form, marks and colours follow the dataviz procedure at
+  implementation, and the operator sees it in the GUI review of WP-S.
+- **D-092-56 Appearance is a key, never a colour value:** `chorestrike_floors` gets `icon`
+  and `color`, `chorestrike_rooms` gets `color` (all nullable; rooms have `icon` since the
+  baseline). A stored value is a key of a fixed catalog: about 30 icons from the bundled set
+  and 12 colours. Each colour key has a light and a dark value as design tokens, checked for
+  contrast on both surfaces; a colour is never the only carrier, the icon and the name stay.
+  The server holds the catalog and refuses any other value at the controller, on creation,
+  in the setup and on update (today `RoomController` takes any string as an icon); a parity
+  test keeps the client's list equal. The catalog holds every icon of the room types and
+  `Home`, so what the setup stores stays valid. On update a field left out stays as it is
+  and the empty value sets *automatic*.
+  Stored icons from before stay as they are, and one the catalog does not hold shows the
+  default. In the three new columns null means automatic; a room's icon keeps the value it
+  has (the setup stored the icon of its type, `Home` where none was given). Whoever may
+  rename a floor or room may choose, today every member; no new right and no new route.
+- **D-092-57 Mockups before code for the appearance part:** which icons and colours, what
+  *automatic* shows for an existing household (proposal: a floor gets one default icon and
+  its colour by position, a room the colour of its floor), and where they show
+  (proposal: the floor and room headings of the task list, the structure settings, the place
+  picker of the form, the chart's choice) are picked by the operator from mockups, as the
+  catalog content was. A background per floor is not part of WP-S unless picked there.
+- **D-092-58 Indexes by measurement:** a script builds three years of history for one
+  household (about 30 closed cycles a day) on MariaDB, PostgreSQL and SQLite and measures the
+  two reads with and without their candidates: for the pass's read of undone completions
+  (RF-092-03) an index on `completed_tasks(room_task_id, undone_at)`; for the statistics
+  read (RF-092-04) the split into one statement per outcome with
+  `cycles(house_id, outcome, created_at)` and `completed_tasks(work_date)`. An index joins
+  the schema step when it takes a read from a scan of the history to a range on any provider
+  and the read is slower than 50 ms without it; otherwise the plan records the numbers and
+  why none is needed. The statement counts stay pinned by tests; times are measured, not
+  asserted in CI.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -759,13 +845,69 @@ the section *Regularity* (`TaskRegularity.vue`, `RegularityRow.vue`, `store/regu
 - BUG-SEC-005 (operator, 2026-12-10, D-092-31): a room's *last cleaned* day follows only the
   tasks the whole household may see.
 
-### WP-S Schema part (reserved)
+### WP-S Schema part (amendment of 2026-12-17; FEAT-UX-058 chart, FEAT-UX-055, RF-092-02 to -04)
 
-Planned by amendment (D-092-02). Until then nothing in WP-0..WP-E adds a migration step.
+Nothing in WP-0..WP-E adds a migration step; WP-S adds two (D-092-52). The installed build
+on the retained baseline is `0.8.0-alpha.5` with 31 applied steps; the new ones are the 32nd
+and 33rd. No applied step is edited, no persisted fact is reset, and the only data change is
+the one the operator decided (Q-092-11).
 
-Reserved for it by the interim review of WP-E (2026-12-10): the data step that forgets every
-unkeyed receipt hash at the update, with the removal of the comparison with it (RF-092-02);
-and the decision on an index for the pass's read of undone completions (RF-092-03).
+**S0 Contracts (docs only, before code).** A new ADR for the cleanliness history (what a day
+stores, the end-of-day rule, written once, no backfill, gaps; it amends ADR-024's "nothing
+is stored" to "the current value is never stored"); `household-statistics.md` gets the chart;
+a concept section for the appearance catalog in `house-setup-and-templates.md`; the API
+reference gets the new read and the two fields; `deployment.md` gets the expected data change
+of the update (the table of steps, row counts, the receipt hashes) and names the daily
+cleanliness history among the persisted facts an update preserves, because a past day
+cannot be derived again. Project rules §1 already preserve persisted data by default and
+stay as they are.
+
+**S1 The steps.**
+- Schema step: table `chorestrike_room_days` (D-092-53); columns `floors.icon`,
+  `floors.color`, `rooms.color` (D-092-56); the indexes D-092-58 decides. 35 app tables
+  instead of 34.
+- Data step: every receipt whose hash is not keyed gets the forgotten marker
+  (`CommandReceipt::FORGOTTEN_HASH`), in one statement. With it go the comparison with the
+  unkeyed hash in `CommandService`, `unkeyedHash()` and the erasure's
+  `forgetUnkeyedHashes()` with its scan (RF-092-02; F23 of the WP-E review). A retry of a
+  command from before the update then conflicts instead of replaying; the API reference and
+  `architecture.md` follow.
+- `scripts/test-runtime-preservation.ps1` still names `0.8.0-alpha.4` as the source of P4,
+  although `0.8.0-alpha.5` is installed since 2026-11-24 (found while planning). It moves to
+  the source of that update in `deployment.md` (`2fe6cc11`); as it stands P4 cannot pass,
+  because the old source does not ship the 31 pinned migrations.
+  `tests/recovery/upgrade-fixture.php` seeds and checks what WP-S touches: receipts with
+  unkeyed hashes, rooms with stored icons, floors.
+
+**S2 Indexes (RF-092-03, RF-092-04).** The measurement of D-092-58, its script under
+`scripts/`, the numbers in this plan and in `testing.md`. If the statistics read is split, it
+costs six statements instead of five; `RegularityTest` pins the new count.
+
+**S3 Cleanliness history and chart (FEAT-UX-058).**
+- `RoomDay` entity and mapper; a service that brings today's rows in line with the live
+  reading of `RoomCleanliness` (D-092-54), called by `TimelineJob` after the cycles
+  advanced. Cost of a pass: the live read of the rooms and one indexed read of today's rows,
+  and a write only after an event; a test pins the statement count.
+- `GET /house/cleanliness-history` with its controller (membership, the period refused at
+  the boundary like `RegularityController`), a store, and the Insights section with the
+  period switch and the choice of house, floor or room (D-092-55). The route pin grows to 94.
+- Room and floor deletion keep the stored days of the room: the house's value of a past day
+  stays what it was (D-092-53). The read names only the floors and rooms that exist.
+- The new table joins the inventories that name every app table: the reset of the test
+  data (`TestDataService`), the cleanup of `IntegrationTestCase` and the new tables of
+  the recovery fixture.
+
+**S4 Icons and colours (FEAT-UX-055).**
+- Mockups for the operator first (D-092-57; private working material, not part of the
+  repository); the picked catalog and placements are recorded here as decisions before code.
+- Server catalog and validation, the fields in the floor and room payloads and their update
+  routes, the setup's defaults; the client's catalog with its tokens for both themes; a
+  picker in the structure settings; the display where picked. All names through `t()`. The
+  picker works with the keyboard and names every choice for a screen reader.
+
+**Reviews.** The operator's GUI review of S3 and S4 on the canonical stack, then the interim
+Full review of WP-S (migrations, routing, authorization and data integrity are touched) with
+its review commit.
 
 ### Runtime promotion (before the final review, D-092-11)
 
@@ -794,6 +936,7 @@ and deployment.
 | C | catalog invariants (superset, frequencies ≥, keys translated), `TemplateServiceTest`, picker spec | template fill into the form | template picker with the switch |
 | D | evaluation definitions, due day from the stored window, visibility filter in task and category figures | route and membership checks on all providers; query budget over 12 weeks | Insights section |
 | E | per item: entity escaping cases, route patterns, the two corrections, receipt hash, batched erasure, *last cleaned* without private and owner-only work | three providers for BUG-UX-018; erasure statement count; a member's *last cleaned* day after a private completion | member edit with a space and an apostrophe |
+| S | the writer of the day: the first pass inserts, a later one changes only the rooms that differ, a lost value removes today's row, a past day is never touched; the means of house and floor from stored values and their rounding; the appearance catalog: server and client lists equal, every key named and translated, every icon of the room types in it, unknown values refused; the chart component with its table view, the picker; `CommandService` without the unkeyed comparison | a step test per step on populated rows of the installed build, rolled back, on all providers (row counts unchanged, new columns null, the table empty, every unkeyed hash forgotten and no keyed one touched); fresh and upgraded schema equal (`SupportedDatabaseSchemaTest`, 35 tables); the pass across a day change with `--as-of`: yesterday's rows stay and today's are written, a second pass writes nothing, a completion changes its room's row only, a correction of yesterday's work leaves yesterday's row, the statement count of a pass; the house's value of a past day after a room was deleted; the history read: membership, the period, statement count; floor and room creation, setup and update: the right of a rename, another house, unknown keys, a field left out, the empty value; P4 from `0.8.0-alpha.5` with the extended fixture | the structure settings choose an icon and a colour for a floor and a room and the task list shows them; the chart after a recorded day, its choices and its table; the palette in `color-contrast.spec.ts` for both themes; the phone projects |
 | G | — | four-row matrix, P1–P4 | complete gates on both rows, package smoke |
 
 The light and dark contrast of the buffer accent is checked by `color-contrast.spec.ts`.
@@ -866,6 +1009,32 @@ modified: lib/Service/CycleService.php, CycleProjection.php, CycleMisses.php,
           of src/ that translates or shows a toast (WP-E)
 ```
 
+WP-S (expected; its interim review records the exact set):
+
+```
+new:      lib/Migration/Version1039Date<day>.php (schema), Version1040Date<day>.php (data)
+new:      lib/Db/RoomDay.php, RoomDayMapper.php; the history service, its controller and
+          store; the Insights chart component; the appearance catalog (server and client)
+          and the picker component; the measurement script under scripts/
+new:      docs/adr/ADR-025 (cleanliness history); the step tests, the history and
+          appearance tests, the browser scenarios
+modified: lib/BackgroundJob/TimelineJob.php, lib/Service/TestDataService.php,
+          CommandService.php, AccountErasureService.php, lib/Db/CommandReceiptMapper.php,
+          CycleMapper.php (if split), Floor.php, Room.php, their mappers, services and
+          controllers, HouseSetupService.php, appinfo/routes.php
+modified: src/views/InsightsView.vue, the structure settings, the task list headings,
+          src/styles/tokens.css, l10n/
+modified: scripts/test-runtime-preservation.ps1, tests/recovery/upgrade-fixture.php,
+          tests/integration/IntegrationTestCase.php,
+          tests/integration/Db/SupportedDatabaseSchemaTest.php, RouteMatrixTest.php
+modified: docs/adr/ADR-024 (note), docs/concepts/household-statistics.md,
+          house-setup-and-templates.md, docs/api/README.md, docs/user-guide.md,
+          docs/engineering/architecture.md, testing.md, deployment.md
+```
+
+`tests/migrations/applied-migrations.json` gets the two steps with the deployment record in
+WP-G, not before.
+
 ## 6. Implementation Order
 
 1. Standard A; questions Q-092-01..07 answered; plan to `active/` (done 2026-12-08).
@@ -875,7 +1044,9 @@ modified: lib/Service/CycleService.php, CycleProjection.php, CycleMisses.php,
 4. WP-B with the operator's GUI review; interim review.
 5. WP-E; interim review.
 6. WP-C after the operator picked the content; WP-D; interim review.
-7. WP-S by amendment and its own Standard A; implementation; interim review.
+7. WP-S by amendment and its own Standard A (2026-12-17). Then S0; S1 with the P4 source
+   moved; S2; S3; the mockups of S4 and the operator's pick; S4; the operator's GUI review
+   of S3 and S4; interim Full review.
 8. Runtime promotion with the operator's read-only report; both rows requalified (D-092-11).
 9. Final Full review; WP-G on the operator's approvals.
 
@@ -890,6 +1061,14 @@ modified: lib/Service/CycleService.php, CycleProjection.php, CycleMisses.php,
 | Households read the new, lower cleanliness as a regression | Medium | Help text and the changelog explain the curve and the 75 % target; tell the household with the release |
 | Removing the reset breaks a documented contract | Low | ADR-024 and the API reference record the removal; the journal and its replay stay |
 | Catalog content grows without an owner's choice | Low | The operator picks from a proposal before code |
+| The first schema steps of this plan damage or lose facts of the installed household | Low, high impact | Step tests on populated rows of the installed build on every provider; fresh/upgrade parity; P4 from `0.8.0-alpha.5` with the extended fixture; the expected data change written into `deployment.md` before the deployment; a current backup and the operator's confirmation as for every update |
+| A step is found wrong after another volume applied it | Medium | Steps are immutable only from their deployment; on the branch an edited step is re-run on kept volumes and P4 is repeated |
+| A past day changes afterwards | Low | Only today's rows are ever written; tested with a pass after midnight and a later correction of yesterday's work |
+| The pass gets heavier by a live read every five minutes | Low | One household; the statement count of a pass is pinned; a write only after an event |
+| The job does not run for a day | Low | The day stays a gap the chart shows; no interpolation; documented in the user guide |
+| A palette colour fails contrast in one theme | Medium | Keys with a value per theme; the palette validator and `color-contrast.spec.ts` on both surfaces before the GUI review |
+| The appearance part grows in the mockup round | Medium | The pick is recorded as decisions before code; a background per floor and anything beyond the picked placements needs a new decision |
+| Forgetting the old receipt hashes breaks a retry in flight | Low | The update runs in maintenance mode; a retry of a command from before it conflicts instead of repeating, as documented |
 | A dependency bump changes bundled behaviour | Low | In range only; full browser gates in WP-G; majors stay in TECH-DEPS-001 |
 
 ## 8. Acceptance Criteria
@@ -911,7 +1090,19 @@ modified: lib/Service/CycleService.php, CycleProjection.php, CycleMisses.php,
       first part).
 - [ ] BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69 and BUG-SEC-005 meet their
       criteria.
-- [ ] WP-S planned and delivered, or explicitly rescoped by the operator.
+- [ ] WP-S: two new ordered steps; no applied step edited; step tests, fresh/upgrade parity
+      and P4 from `0.8.0-alpha.5` green on all supported providers; the expected data change
+      of the update is in `deployment.md`.
+- [ ] Every unkeyed receipt hash is forgotten at the update and the comparison with it is
+      gone (RF-092-02); the two index decisions are recorded with their numbers (RF-092-03,
+      RF-092-04).
+- [ ] The timeline pass keeps each room's cleanliness of the day and never changes a past
+      day; Insights shows the chart for house, floor or room over 4 or 12 weeks with a table
+      view (FEAT-UX-058, complete).
+- [ ] Floors and rooms have an icon and a colour with defaults and a manual choice as picked
+      by the operator from mockups; the palette passes contrast in both themes
+      (FEAT-UX-055).
+- [ ] The operator accepted the chart and the appearance in the GUI review of WP-S.
 - [ ] Build gate green (`npm test` + lint + backend tests)
 - [ ] Required tests ran without new or unapproved skips
 - [ ] All implementation decisions and review questions resolved and recorded
@@ -946,13 +1137,15 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       runs once per batch of every timeline pass and is served by the index on
       `completed_tasks.room_task_id` alone. The WP-S amendment decides on an index on
       `(room_task_id, undone_at)`, or records with a measured budget why none is needed.
+      Amendment of 2026-12-17: decided by the measurement of D-092-58, in S2.
 - [ ] **RF-092-04 (WP-S, interim review of WP-C and WP-D, minor):**
       `CycleMapper::findClosedSince()` (the statistics read) is bounded by the work day of a
       completion and by the day a miss was recorded; no index serves either, so the statement
       walks the closed cycles of the house on every open of Insights. The WP-S amendment
       decides on an index (for example `cycles(house_id, created_at)` and the work day of
       the completions) or a stored closed-on day, or records with a measured budget why none
-      is needed.
+      is needed. Amendment of 2026-12-17: decided by the measurement of D-092-58, in S2; a
+      stored closed-on day is not pursued, because it would repeat a fact the rows hold.
 
 ## Review Outcome
 
@@ -1132,3 +1325,38 @@ go directly to `backlog.md` (or fold into an existing item) instead.
   `agents:check`, `git diff --check`; the browser gate on the reviewed and fixed state.
 - **Next:** the operator's look at the interface; then the WP-S amendment with its own
   Standard A; no merge or push.
+
+**Standard A of the WP-S amendment, 2026-12-17: `PASS-WITH-FIXES`.** The plan stays in
+`active/`.
+
+- **Scope:** the amendment of this plan for its schema part (the status and scope lines,
+  D-092-51 to D-092-58, section WP-S with S0 to S4, the tests row S, the manifest, the order,
+  eight risks, five acceptance criteria) with FEAT-UX-055 and FEAT-UX-058 in the backlog and
+  `ACTIVE_TASKS.md`. Base HEAD `00061a98` on `feat/alpha6-round`, nothing staged
+  (fingerprint `386d9e7a` of the amendment before this record). Checked against the code:
+  the migration steps and their tests, the applied-migrations inventory, the parity test,
+  the recovery fixture and the P4 runner; the command receipts and the erasure; the timeline
+  job; `CleanlinessService`, `RoomCleanliness` and the read of the histories; the floor and
+  room entities, controllers and routes; the icon registry. Record:
+  [CODE_REVIEW_2026-12-17](../../backlog/archive/CODE_REVIEW_2026-12-17.md#standard-a---cs-plan-092-wp-s-amendment).
+- **Fixed in the plan (11, one of them major):** the draft computed a day afterwards as of
+  its end from histories bounded to that day, but the stored state of a task moves with
+  every completion, so a late pass would have mixed two days; the pass now keeps today's
+  rows in line with the live reading and a past day is never written (D-092-54). The source
+  of P4 was still `0.8.0-alpha.4`, with which P4 cannot pass. The catalog holds the icons the
+  setup stores, and creation and setup are validated like the update. The server computes
+  the house and floor lines, and a deleted room stays in the house's past. The inventories
+  that name every table, the cost of a pass, today's point, the first days, the retention,
+  the picker's accessibility; the mockups are not named in tracked docs; one sentence about
+  the API reference was not verified and went.
+- **Checked without a finding:** no overlap with CS-PLAN-080; each step can be validated on
+  its own; the operator's steps are named (the pick from the mockups, the GUI review, the
+  release approvals); no applied step is edited and no fact is reset beyond Q-092-11.
+- **Decisions:** D-092-51 by the operator; D-092-52 to D-092-58. No open question: what the
+  appearance part looks like is the operator's pick from mockups before its code
+  (D-092-57). One default to confirm there: whoever may rename a floor or room may choose
+  its icon and colour, today every member.
+- **Gates:** docs only: `npm test` (with `docsDrift`, `repo-metadata` and the
+  applied-migrations check), `backlog:check` with its link check, `docs:encoding`,
+  `agents:check`, `git diff --check`, LF endings.
+- **Next:** S0 and S1; no merge or push.

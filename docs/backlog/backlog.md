@@ -560,8 +560,8 @@ templates today).
 ---
 
 ### [P3] FEAT-UX-055 — Icons and colours for floors and rooms
-**Status**: Backlog (Round 3, D-089-01; candidate for the schema part of `0.8.0-alpha.6`, CS-PLAN-092 WP-S by amendment, D-092-02) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: setup
-**Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: —
+**Status**: In Progress (CS-PLAN-092 WP-S, planned by amendment 2026-12-17: complete in `0.8.0-alpha.6` by the operator's decision, D-092-51; Standard A of the amendment `PASS-WITH-FIXES` 2026-12-17; mockups for the operator's pick come before its code, D-092-57; Round 3, D-089-01) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: setup
+**Owning**: CS-PLAN-092 WP-S · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register S-9
 
 Each floor and room gets an icon and a colour, with sensible defaults and a manual
@@ -569,16 +569,18 @@ choice: about 20–40 icons and 10–20 colours, perhaps a background per floor.
 colour works in the light and the dark theme. Rooms already have an icon; floors have
 neither, and rooms have no colour.
 
-- [ ] New columns are the first schema step on the retained baseline: a new ordered
-      migration, a populated-baseline upgrade proof and fresh/upgrade parity on all
-      providers (project rules §1).
+- [ ] New columns come with a new ordered migration step on the retained baseline (the
+      update to `0.8.0-alpha.5` brought the first five), a populated-baseline upgrade proof
+      and fresh/upgrade parity on all providers (project rules §1).
+- [ ] Icon and colour are keys of a fixed catalog that the server validates; defaults and
+      the manual choice as the operator picked them from mockups (D-092-56, D-092-57).
 - [ ] Palette contrast checked in both themes.
 
 ---
 
 ### [P3] FEAT-UX-058 — Household statistics
-**Status**: In Progress (first evaluations: CS-PLAN-092 WP-D, implemented and reviewed 2026-12-17 (interim Full review `PASS-WITH-FIXES`; the index of the read goes to WP-S, RF-092-04); the operator's look at the section is open; ships with `0.8.0-alpha.6`; Standard A `PASS-WITH-FIXES` 2026-12-08; Round 3, D-089-01; the chart waits for the schema part, WP-S) · **Effort**: M · **Layer**: frontend · **Journey stage**: review and correction
-**Owning**: CS-PLAN-092 WP-D (first evaluations) · **Depends on**: — · **Blocks**: — · **Folded-in**: a chart of cleanliness over time (operator, 2026-11-21, GUI review of CS-PLAN-091 WP-B6)
+**Status**: In Progress (first evaluations: CS-PLAN-092 WP-D, implemented and reviewed 2026-12-17 (interim Full review `PASS-WITH-FIXES`; the index of the read goes to WP-S, RF-092-04); the operator's look at the section is open; ships with `0.8.0-alpha.6`; Standard A `PASS-WITH-FIXES` 2026-12-08; Round 3, D-089-01; the chart with its stored daily values: WP-S, planned by amendment 2026-12-17, D-092-51 and D-092-53 to D-092-55) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: review and correction
+**Owning**: CS-PLAN-092 WP-D (first evaluations), WP-S (chart) · **Depends on**: — · **Blocks**: — · **Folded-in**: a chart of cleanliness over time (operator, 2026-11-21, GUI review of CS-PLAN-091 WP-B6)
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-5
 
 Which tasks get done regularly and which do not, also by category (D-089-04). The operator
