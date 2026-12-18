@@ -38,7 +38,9 @@ class FloorMapper extends QBMapper {
 	}
 
 	/**
-	 * Get all live floors for a house, ordered by sort_order
+	 * Get all live floors for a house, ordered by sort_order, then by id:
+	 * a floor created after a deletion may share a position, and the
+	 * client orders them the same way (the automatic colours follow it).
 	 *
 	 * @param int $houseId The house ID
 	 * @return Floor[]
@@ -50,7 +52,8 @@ class FloorMapper extends QBMapper {
 			->from($this->getTableName())
 			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
 			->andWhere($qb->expr()->isNull('deleted_at'))
-			->orderBy('sort_order', 'ASC');
+			->orderBy('sort_order', 'ASC')
+			->addOrderBy('id', 'ASC');
 
 		return $this->findEntities($qb);
 	}
@@ -87,12 +90,16 @@ class FloorMapper extends QBMapper {
 	 * @param int $houseId The house ID
 	 * @param string $name The floor name
 	 * @param int $sortOrder The sort order
+	 * @param ?string $icon An icon key of the appearance catalog; null is automatic
+	 * @param ?string $color A colour key of the appearance catalog; null is automatic
 	 */
-	public function create(int $houseId, string $name, int $sortOrder = 0): Floor {
+	public function create(int $houseId, string $name, int $sortOrder = 0, ?string $icon = null, ?string $color = null): Floor {
 		$floor = new Floor();
 		$floor->setHouseId($houseId);
 		$floor->setName($name);
 		$floor->setSortOrder($sortOrder);
+		$floor->setIcon($icon);
+		$floor->setColor($color);
 		$floor->setCreatedAt(new \DateTime());
 
 		return $this->insert($floor);

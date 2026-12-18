@@ -133,13 +133,13 @@ class FloorServiceTest extends TestCase {
 	}
 
 	public static function unchangedMutationProvider(): array {
-		return ['rename' => ['updateFloorName', [1, 'Same']], 'reorder' => ['reorderFloors', [1, [1]]], 'empty reorder' => ['reorderFloors', [1, []]]];
+		return ['rename' => ['updateFloor', [1, 'Same']], 'reorder' => ['reorderFloors', [1, [1]]], 'empty reorder' => ['reorderFloors', [1, []]]];
 	}
 
 	public static function ownerMutationProvider(): array {
 		return [
 			'create' => ['createFloor', [1, 'Floor']],
-			'rename' => ['updateFloorName', [1, 'Renamed']],
+			'rename' => ['updateFloor', [1, 'Renamed']],
 			'reorder' => ['reorderFloors', [1, [1]]],
 			'delete' => ['deleteFloor', [1]],
 		];
@@ -234,7 +234,7 @@ class FloorServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->expectExceptionMessage('Floor not found');
 
-		$this->service->updateFloorName(1, 'Renamed After Death');
+		$this->service->updateFloor(1, 'Renamed After Death');
 	}
 
 	/**
@@ -269,7 +269,7 @@ class FloorServiceTest extends TestCase {
 			}))
 			->willReturn($updatedFloor);
 
-		$result = $this->service->updateFloorName($floorId, $newName);
+		$result = $this->service->updateFloor($floorId, $newName);
 
 		$this->assertEquals($newName, $result->getName());
 	}
@@ -527,7 +527,7 @@ class FloorServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->expectExceptionMessage('Floor not found');
 
-		$this->service->updateFloorName(1, 'Race Rename');
+		$this->service->updateFloor(1, 'Race Rename');
 	}
 
 	/**
@@ -659,5 +659,48 @@ class FloorServiceTest extends TestCase {
 		$this->assertSame(['totalRooms' => 1, 'averageCleanliness' => null, 'roomsNeedingCleaning' => 0], $result[1]['stats']);
 		$this->assertSame([], $result[2]['rooms']);
 		$this->assertSame(['totalRooms' => 0, 'averageCleanliness' => null, 'roomsNeedingCleaning' => 0], $result[2]['stats']);
+	}
+
+	/**
+	 * FEAT-UX-055: the update stores the icon and the colour it was given,
+	 * keeps what was left out, takes null as automatic, and reports a
+	 * changed appearance as a change.
+	 *
+	 * @param array{icon?: ?string, color?: ?string} $appearance
+	 *
+	 * @dataProvider provideAppearanceUpdates
+	 */
+	public function testUpdateFloor_Appearance_StoresWhatWasGivenAndKeepsTheRest(array $appearance, ?string $icon, ?string $color, string $outcome): void {
+		$floor = new Floor();
+		$floor->setId(3);
+		$floor->setHouseId(1);
+		$floor->setName('Attic');
+		$floor->setIcon('Townhouse');
+		$floor->setColor('teal');
+		$this->floorMapper->method('find')->willReturn($floor);
+		$this->floorMapper->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->appLogger->expects($this->once())->method('audit')->with($this->anything(),
+			$this->callback(static fn (array $context): bool => $context['outcome'] === $outcome));
+
+		$updated = $this->service->updateFloor(3, 'Attic', $appearance);
+
+		$this->assertSame(['Attic', $icon, $color], [$updated->getName(), $updated->getIcon(), $updated->getColor()]);
+	}
+
+	/** @return array<string, array{array<string, ?string>, ?string, ?string, string}> */
+	public static function provideAppearanceUpdates(): array {
+		return [
+			'nothing given' => [[], 'Townhouse', 'teal', 'no-change'],
+			'an icon alone' => [['icon' => 'Garage'], 'Garage', 'teal', 'changed'],
+			'a colour alone' => [['color' => 'grey'], 'Townhouse', 'grey', 'changed'],
+			'both back to automatic' => [['icon' => null, 'color' => null], null, null, 'changed'],
+		];
+	}
+
+	public function testCreateFloor_PassesTheAppearanceToTheMapper(): void {
+		$this->floorMapper->expects($this->once())->method('create')
+			->with(1, 'Attic', 2, 'Townhouse', null)->willReturn(new Floor());
+
+		$this->service->createFloor(1, 'Attic', 2, ['icon' => 'Townhouse']);
 	}
 }

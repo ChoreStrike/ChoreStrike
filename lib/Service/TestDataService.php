@@ -19,6 +19,7 @@ use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\Room;
+use OCA\ChoreStrike\Db\RoomDayMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
 use OCA\ChoreStrike\Db\RoomTask;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
@@ -94,6 +95,7 @@ class TestDataService {
 		'chorestrike_cycles',
 		'chorestrike_bonus_periods',
 		'chorestrike_suggestion_days',
+		'chorestrike_room_days',
 		'chorestrike_agreements',
 		'chorestrike_pauses',
 		'chorestrike_member_prefs',
@@ -172,6 +174,7 @@ class TestDataService {
 		TaskCategoryService $taskCategories,
 		ArcadeStartPointStore $arcadeStartPoints,
 		ColorSchemeService $colorSchemes,
+		private RoomDayMapper $roomDays,
 	) {
 		$this->db = $db;
 		$this->config = $config;
@@ -441,20 +444,23 @@ class TestDataService {
 			$floors[] = $this->floorMapper->create($house->getId(), $data['name'], $data['level']);
 		}
 
-		// Create rooms
+		// Create rooms. Each has an icon of the appearance catalog and one a
+		// colour of its own, the others the colour of their floor (FEAT-UX-055).
 		$rooms = [];
 		$roomData = [
-			['floorIndex' => 0, 'name' => 'Kitchen', 'cleanliness' => 75],
-			['floorIndex' => 0, 'name' => 'Living Room', 'cleanliness' => 60],
-			['floorIndex' => 1, 'name' => 'Master Bedroom', 'cleanliness' => 80],
-			['floorIndex' => 1, 'name' => 'Kids Bedroom', 'cleanliness' => 40],
-			['floorIndex' => 0, 'name' => 'Master Bathroom', 'cleanliness' => 70],
-			['floorIndex' => 1, 'name' => 'Kids Bathroom', 'cleanliness' => 50],
+			['floorIndex' => 0, 'name' => 'Kitchen', 'cleanliness' => 75, 'icon' => 'Utensils'],
+			['floorIndex' => 0, 'name' => 'Living Room', 'cleanliness' => 60, 'icon' => 'Sofa'],
+			['floorIndex' => 1, 'name' => 'Master Bedroom', 'cleanliness' => 80, 'icon' => 'Bed'],
+			['floorIndex' => 1, 'name' => 'Kids Bedroom', 'cleanliness' => 40, 'icon' => 'Baby', 'color' => 'pink'],
+			['floorIndex' => 0, 'name' => 'Master Bathroom', 'cleanliness' => 70, 'icon' => 'Bath'],
+			['floorIndex' => 1, 'name' => 'Kids Bathroom', 'cleanliness' => 50, 'icon' => 'Bath'],
 		];
 		foreach ($roomData as $data) {
 			$room = new Room();
 			$room->setFloorId($floors[$data['floorIndex']]->getId());
 			$room->setName($data['name']);
+			$room->setIcon($data['icon']);
+			$room->setColor($data['color'] ?? null);
 			$room->setCleanliness($data['cleanliness']);
 			$room->setCreatedAt(new \DateTime());
 			$room = $this->roomMapper->insert($room);
@@ -622,6 +628,7 @@ class TestDataService {
 		if ($closedWeekEvidence) {
 			$this->seedClosedWeeklyGoal($house, $users['mom'], $roomTasks[0]);
 		}
+		$this->seedCleanlinessHistory($house, $roomTasks);
 
 		return [
 			'profile' => 'family',
@@ -637,6 +644,28 @@ class TestDataService {
 				)),
 			],
 		];
+	}
+
+	/**
+	 * Seed five weeks of cleanliness history for the rooms that have tasks
+	 * (ADR-025), so the chart has a line: a steady wave per room and one day
+	 * without a pass. Today has no row: the read computes it.
+	 *
+	 * @param list<RoomTask> $roomTasks
+	 */
+	private function seedCleanlinessHistory(House $house, array $roomTasks): void {
+		$today = $this->calendarService->dayKey(new \DateTime(), $this->calendarService->getTimeZone($house));
+		$roomIds = array_values(array_unique(array_map(static fn (RoomTask $roomTask): int => (int)$roomTask->getRoomId(), $roomTasks)));
+		for ($back = 35; $back >= 1; $back--) {
+			if ($back === 9) {
+				continue;
+			}
+			$day = RecurrenceCalculator::offsetDays($today, -$back);
+			foreach ($roomIds as $index => $roomId) {
+				$value = (int)round(6000 + 3000 * sin(($back + 5 * $index) / 4));
+				$this->roomDays->store((int)$house->getId(), $roomId, $day, $value, new \DateTime($day . ' 23:00:00'));
+			}
+		}
 	}
 
 	/** Seed linked past-week work for notification and retention E2E. */

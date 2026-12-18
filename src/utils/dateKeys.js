@@ -149,6 +149,17 @@ export function formatShortDayKey(dateKey) {
 }
 
 /**
+ * Day and month of a `YYYY-MM-DD` key ("10 Nov" in the browser's locale),
+ * for the axis of a chart.
+ *
+ * @param {string} dateKey House-local `YYYY-MM-DD` key.
+ * @return {string} The label, or `'—'` without a key.
+ */
+export function formatDayMonthKey(dateKey) {
+	return formatKey(dateKey, { day: 'numeric', month: 'short' })
+}
+
+/**
  * Short display label of a day of a history: the year joins it when the
  * day lies in another year than today (RF-091-09).
  *

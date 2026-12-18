@@ -144,11 +144,86 @@ class FloorControllerTest extends TestCase {
 		$this->floorService->method('validateFloorOwnership')
 			->willThrowException(new \OCA\ChoreStrike\Exception\NotFoundException('Floor not found'));
 
-		$this->floorService->expects($this->never())->method('updateFloorName');
+		$this->floorService->expects($this->never())->method('updateFloor');
 
 		$response = $this->controller->update(999, 'Renamed');
 
 		$this->assertEquals(404, $response->getStatus());
 		$this->assertEquals('RESOURCE_NOT_FOUND', $response->getData()['error']['code']);
+	}
+
+	private function expectHouse(): void {
+		$house = new House();
+		$house->setId(1);
+		$this->houseService->method('getInstanceId')->willReturn('instance-123');
+		$this->houseService->method('getOrCreateHouse')->willReturn($house);
+	}
+
+	/**
+	 * FEAT-UX-055: an icon and a colour are keys of the appearance catalog;
+	 * a value outside it is refused before anything is created or changed.
+	 *
+	 * @dataProvider provideUnknownAppearance
+	 */
+	public function testCreateAndUpdate_UnknownIconOrColour_Return400WithoutAWrite(?string $icon, ?string $color): void {
+		$this->expectHouse();
+		$this->floorService->expects($this->never())->method('createFloor');
+		$this->floorService->expects($this->never())->method('updateFloor');
+
+		foreach ([$this->controller->create('Attic', null, $icon, $color), $this->controller->update(2, 'Attic', $icon, $color)] as $response) {
+			$this->assertSame(400, $response->getStatus());
+			$this->assertSame('VALIDATION_ERROR', $response->getData()['error']['code']);
+		}
+	}
+
+	/** @return array<string, array{?string, ?string}> */
+	public static function provideUnknownAppearance(): array {
+		return [
+			'an icon outside the catalog' => ['Rocket', null],
+			'a colour value instead of a key' => [null, '#ff0000'],
+		];
+	}
+
+	public function testCreate_PassesTheChosenIconAndColour(): void {
+		$this->expectHouse();
+		$floor = new Floor();
+		$floor->setId(2);
+		$floor->setName('Attic');
+		$floor->setIcon('Townhouse');
+		$floor->setColor('teal');
+		$this->floorService->expects($this->once())->method('createFloor')
+			->with(1, 'Attic', null, ['icon' => 'Townhouse', 'color' => 'teal'])->willReturn($floor);
+
+		$data = $this->controller->create('Attic', null, 'Townhouse', 'teal')->getData()['data'];
+
+		$this->assertSame(['Townhouse', 'teal'], [$data['icon'], $data['color']]);
+	}
+
+	/**
+	 * On an update a field left out stays as it is and the empty value is
+	 * automatic: the service gets only what the request named.
+	 *
+	 * @param array{icon?: ?string, color?: ?string} $expected
+	 *
+	 * @dataProvider provideUpdates
+	 */
+	public function testUpdate_PassesOnlyTheAppearanceTheRequestNamed(?string $icon, ?string $color, array $expected): void {
+		$this->expectHouse();
+		$floor = new Floor();
+		$floor->setId(2);
+		$floor->setName('Attic');
+		$this->floorService->expects($this->once())->method('updateFloor')
+			->with(2, 'Attic', $expected)->willReturn($floor);
+
+		$this->assertSame(200, $this->controller->update(2, 'Attic', $icon, $color)->getStatus());
+	}
+
+	/** @return array<string, array{?string, ?string, array<string, ?string>}> */
+	public static function provideUpdates(): array {
+		return [
+			'the name alone' => [null, null, []],
+			'an icon and a colour' => ['Garage', 'grey', ['icon' => 'Garage', 'color' => 'grey']],
+			'both back to automatic' => ['', '', ['icon' => null, 'color' => null]],
+		];
 	}
 }

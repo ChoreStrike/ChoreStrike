@@ -606,7 +606,7 @@ abstract class IntegrationTestCase extends TestCase {
 		// request-events → requests → items — before the wallet/
 		// membership/house rows go (no FK cascade exists).
 		$this->deleteRewardRowsByHouseIds($this->createdHouseIds);
-		foreach (['chorestrike_member_prefs', 'chorestrike_wgoal_receipts', 'chorestrike_minigame_scores', 'chorestrike_bonus_periods', 'chorestrike_suggestion_days'] as $table) {
+		foreach (['chorestrike_member_prefs', 'chorestrike_wgoal_receipts', 'chorestrike_minigame_scores', 'chorestrike_bonus_periods', 'chorestrike_suggestion_days', 'chorestrike_room_days'] as $table) {
 			$this->deleteFixtureRows($table, 'house_id', $this->createdHouseIds);
 		}
 		$memberIds = array_merge($this->createdHouseUserIds, $this->fixtureIds('chorestrike_house_users', 'house_id', $this->createdHouseIds));
@@ -808,10 +808,13 @@ abstract class IntegrationTestCase extends TestCase {
 			return;
 		}
 
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete($tableName)
-			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)));
-		$qb->executeStatement();
+		// Nextcloud logs every list of more than 1000 values, whatever the database.
+		foreach (array_chunk($ids, 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->delete($tableName)
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT_ARRAY)));
+			$qb->executeStatement();
+		}
 	}
 
 	/**

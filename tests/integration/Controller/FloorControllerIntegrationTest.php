@@ -122,7 +122,7 @@ class FloorControllerIntegrationTest extends IntegrationTestCase {
 		$this->houseService->method('getInstanceId')->willReturn('test-instance');
 		$this->houseService->method('getOrCreateHouse')->willReturn($this->createMockHouse());
 		$this->authService->method('assertHouseMember')->willReturn($this->createMockHouseUser());
-		$this->floorService->method('updateFloorName')
+		$this->floorService->method('updateFloor')
 			->willReturn($floor);
 
 		$response = $this->controller->update($floorId, $newName);

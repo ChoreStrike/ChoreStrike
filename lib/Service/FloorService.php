@@ -87,14 +87,15 @@ class FloorService {
 	 * @param int $houseId The house ID
 	 * @param string $name The floor name
 	 * @param int|null $sortOrder Optional sort order (auto-calculated if null)
+	 * @param array{icon?: ?string, color?: ?string} $appearance Validated keys of the appearance catalog
 	 * @throws \OCA\ChoreStrike\Exception\ForbiddenException if the caller is not the house owner
 	 */
-	public function createFloor(int $houseId, string $name, ?int $sortOrder = null): Floor {
+	public function createFloor(int $houseId, string $name, ?int $sortOrder = null, array $appearance = []): Floor {
 		// Structure mutation → owner-only in the service (controller checks
 		// remain as defense in depth).
 		$actorId = (int)$this->authorization->requireHouseOwner($houseId)->getId();
 
-		$floor = $this->transactions->run(function () use ($houseId, $name, $sortOrder, &$actorId): Floor {
+		$floor = $this->transactions->run(function () use ($houseId, $name, $sortOrder, $appearance, &$actorId): Floor {
 			// FIRST lock of the documented order: the house row.
 			$this->houseMapper->findForUpdate($houseId);
 			$actorId = (int)$this->authorization->requireHouseOwner($houseId)->getId();
@@ -102,7 +103,7 @@ class FloorService {
 			// Auto-calculate sort order if not provided
 			$sortOrder ??= count($this->floorMapper->findByHouseId($houseId));
 
-			return $this->floorMapper->create($houseId, $name, $sortOrder);
+			return $this->floorMapper->create($houseId, $name, $sortOrder, $appearance['icon'] ?? null, $appearance['color'] ?? null);
 		});
 
 		// Q-081-03 operational audit: post-commit, minimal numeric context.
@@ -118,17 +119,20 @@ class FloorService {
 	}
 
 	/**
-	 * Update floor name (owner-only, CS-PLAN-061 §3.4 / ADR-006).
+	 * Update a floor: its name, and its icon and colour when given
+	 * (owner-only, CS-PLAN-061 §3.4 / ADR-006; FEAT-UX-055).
 	 *
 	 * CS-PLAN-071 WP0: runs under the house row lock (single house-first
 	 * order).
 	 *
 	 * @param int $floorId The floor ID
-	 * @param string $name The new name
+	 * @param string $name The name
+	 * @param array{icon?: ?string, color?: ?string} $appearance Validated keys of the appearance catalog; a
+	 *                                                           field left out stays as it is, null is automatic
 	 * @throws NotFoundException if the floor does not exist
 	 * @throws \OCA\ChoreStrike\Exception\ForbiddenException if the caller is not the house owner
 	 */
-	public function updateFloorName(int $floorId, string $name): Floor {
+	public function updateFloor(int $floorId, string $name, array $appearance = []): Floor {
 		$floor = $this->floorMapper->find($floorId);
 		$actorId = (int)$this->authorization->requireHouseOwner($floor->getHouseId())->getId();
 
@@ -139,7 +143,7 @@ class FloorService {
 		}
 
 		$changed = false;
-		$updated = $this->transactions->run(function () use ($floorId, $name, $floor, &$actorId, &$changed): Floor {
+		$updated = $this->transactions->run(function () use ($floorId, $name, $appearance, $floor, &$actorId, &$changed): Floor {
 			$this->houseMapper->findForUpdate($floor->getHouseId());
 			$actorId = (int)$this->authorization->requireHouseOwner($floor->getHouseId())->getId();
 			$fresh = $this->floorMapper->find($floorId);
@@ -150,12 +154,20 @@ class FloorService {
 				throw new NotFoundException($this->l10n->t('Floor not found'));
 			}
 
-			$changed = $fresh->getName() !== $name;
+			$before = [$fresh->getName(), $fresh->getIcon(), $fresh->getColor()];
 			$fresh->setName($name);
+			if (array_key_exists('icon', $appearance)) {
+				$fresh->setIcon($appearance['icon']);
+			}
+			if (array_key_exists('color', $appearance)) {
+				$fresh->setColor($appearance['color']);
+			}
+			$changed = $before !== [$fresh->getName(), $fresh->getIcon(), $fresh->getColor()];
 			return $this->floorMapper->update($fresh);
 		});
 
 		// Q-081-03 operational audit: post-commit, minimal numeric context.
+		// The event keeps its name; it also covers a changed icon or colour.
 		$this->appLogger->audit('Floor rename completed', [
 			'event' => 'house.floor.renamed',
 			'service' => 'FloorService',

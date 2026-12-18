@@ -1,9 +1,9 @@
 # Household Statistics
 
-> Which tasks get done regularly and which do not (FEAT-UX-058). The first
-> evaluations shipped with CS-PLAN-092 WP-D; this document is the home of their
-> definitions. The chart of cleanliness over time is not part of it yet: it needs
-> a value stored per room and day (CS-PLAN-092 WP-S).
+> Which tasks get done regularly and which do not, and how clean the house was
+> over the last weeks (FEAT-UX-058). The evaluations of sections 1 to 6 shipped
+> with CS-PLAN-092 WP-D, the chart of section 7 with WP-S; this document is the
+> home of their definitions.
 
 ## 1. What is compared
 
@@ -82,10 +82,11 @@ starts on that day, and the section says from which day it counts.
 Absences do not enter: they decide whether a missed cycle counts against a person, and
 the statistics count no person.
 
-**Cost.** The read is bounded by the period in what it returns, not yet in what it
-scans: no index serves the work day of a completion or the day a miss was recorded, so
-the statement walks the closed cycles of the house. At household size that is small;
-the index belongs to the next schema step (CS-PLAN-092 WP-S).
+**Cost.** The read is bounded by the period in what it scans, too: it asks once per
+outcome, and each statement is a range on an index — the missed cycles by the day the
+miss was recorded (`idx_cycle_house_outcome`), the done ones by the work day of their
+completion (`idx_ct_work_date`). After three years of history it took under 10 ms on
+every supported database ([measurement](../engineering/testing.md#history-reads-after-three-years)).
 
 ## 5. Per task and per category
 
@@ -104,6 +105,36 @@ share says little, so every row also gives its counts.
 ## 6. Where it lives
 
 `GET /api/v1/house/regularity?weeks=4|12` (any member) returns the counts;
-`RegularityService` reads the closed cycles of the period in one statement and the
-visible tasks in four more, whatever the period. *Insights* shows the section
+`RegularityService` reads the closed cycles of the period in two statements, one per
+outcome, and the visible tasks in four more, whatever the period. *Insights* shows the section
 *Regularity* with the period switch, the categories and the tasks.
+
+## 7. Cleanliness over time
+
+The second part of the statistics is a line: how clean the whole household, a floor or
+a room was on each day of the last 4 or 12 weeks
+([ADR-025](../adr/ADR-025-cleanliness-history.md)).
+
+- **What a day shows.** The cleanliness of
+  [ADR-024](../adr/ADR-024-derived-cleanliness.md) as the day ended with it: the app
+  keeps one value per room and day and never changes a past day, whatever is corrected,
+  edited or deleted later. The house's value of a day is the mean of the rooms that had
+  a value then, a room deleted since included; a floor's line follows the rooms it has
+  now.
+- **Today** is the current value, so a completion moves the last point at once.
+- **Gaps.** A day on which the background job did not run has no value; the line
+  stops and starts again. Nothing is guessed. The history starts on the day of the
+  update to `0.8.0-alpha.6`; while a period reaches further back, the section says
+  from which day values are kept.
+- **Who sees what.** Every member sees the same line. The value counts only the tasks
+  the whole household may see, so no hidden task shows through it, and the stored days
+  name no member.
+
+The section offers the same values as a table. Its line is one series in the accent
+colour of the member's colour scheme; the pointer or the arrow keys read the value of
+a day.
+
+`GET /api/v1/house/cleanliness-history?weeks=4|12` (any member) returns the days with
+the value of the house, of every floor and of every room; `CleanlinessHistoryService`
+reads the stored days of the period, the rooms and the live value in six statements,
+whatever the period. *Insights* shows the section *Cleanliness over time*.

@@ -198,6 +198,7 @@ describe('TodayView', () => {
 				return []
 			}),
 			getFloorById: jest.fn(floorId => (floorId === 3 ? { id: 3, name: 'Upstairs' } : undefined)),
+			roomTile: jest.fn(() => null),
 		})
 		mockChecklistStore = {
 			items: {},

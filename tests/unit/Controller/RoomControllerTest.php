@@ -292,4 +292,87 @@ class RoomControllerTest extends TestCase {
 		$floor->setHouseId(1);
 		return $floor;
 	}
+
+	/**
+	 * FEAT-UX-055: an icon and a colour are keys of the appearance catalog.
+	 * A value outside it is refused before the house is resolved; a room
+	 * always has an icon, so its empty icon is refused too.
+	 *
+	 * @dataProvider provideUnknownAppearance
+	 */
+	public function testCreate_UnknownIconOrColour_Returns400WithoutCreating(?string $icon, ?string $color): void {
+		$this->roomService->expects($this->never())->method('createRoom');
+
+		$response = $this->controller->create(1, 'Kitchen', $icon, 'kitchen', $color);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('VALIDATION_ERROR', $response->getData()['error']['code']);
+	}
+
+	/** @dataProvider provideUnknownAppearance */
+	public function testUpdate_UnknownIconOrColour_Returns400WithoutUpdating(?string $icon, ?string $color): void {
+		$this->expectInstanceHouse(1);
+		$this->roomService->expects($this->never())->method('updateRoom');
+
+		$response = $this->controller->update(5, 'Kitchen', $icon, $color);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame('VALIDATION_ERROR', $response->getData()['error']['code']);
+	}
+
+	/** @return array<string, array{?string, ?string}> */
+	public static function provideUnknownAppearance(): array {
+		return [
+			'an icon outside the catalog' => ['Rocket', null],
+			'a colour value instead of a key' => [null, '#ff0000'],
+			'a colour key in another case' => [null, 'Pink'],
+			'a room without an icon' => ['', null],
+		];
+	}
+
+	public function testCreate_PassesTheChosenColour(): void {
+		$this->roomService->method('getFloor')->willReturn($this->getFloor());
+		$this->expectInstanceHouse(1);
+		$room = new Room();
+		$room->setId(5);
+		$room->setFloorId(1);
+		$room->setName('Kids');
+		$room->setIcon('Baby');
+		$room->setColor('pink');
+		$this->roomService->expects($this->once())->method('createRoom')
+			->with(1, 'Kids', 'Baby', 'generic', 'pink')->willReturn($room);
+
+		$data = $this->controller->create(1, 'Kids', 'Baby', null, 'pink')->getData()['data'];
+
+		$this->assertSame(['Baby', 'pink'], [$data['icon'], $data['color']]);
+	}
+
+	/**
+	 * On an update a field left out stays as it is, and the empty colour
+	 * goes back to automatic: the service gets only what the request named.
+	 *
+	 * @param array{icon?: ?string, color?: ?string} $expected
+	 *
+	 * @dataProvider provideUpdates
+	 */
+	public function testUpdate_PassesOnlyTheAppearanceTheRequestNamed(?string $icon, ?string $color, array $expected): void {
+		$this->expectInstanceHouse(1);
+		$room = new Room();
+		$room->setId(5);
+		$room->setFloorId(1);
+		$room->setName('Bath');
+		$this->roomService->expects($this->once())->method('updateRoom')
+			->with(5, 'Bath', $expected)->willReturn($room);
+
+		$this->assertSame(200, $this->controller->update(5, 'Bath', $icon, $color)->getStatus());
+	}
+
+	/** @return array<string, array{?string, ?string, array<string, ?string>}> */
+	public static function provideUpdates(): array {
+		return [
+			'the name alone' => [null, null, []],
+			'an icon and a colour' => ['Sofa', 'teal', ['icon' => 'Sofa', 'color' => 'teal']],
+			'the colour back to automatic' => [null, '', ['color' => null]],
+		];
+	}
 }

@@ -301,8 +301,8 @@ class RegularityTest extends IntegrationTestCase {
 			$counter->detach();
 		}
 
-		// Closed cycles, room tasks, definitions, assignees, rooms.
-		$this->assertSame(5, $four);
+		// Missed cycles, done cycles, room tasks, definitions, assignees, rooms.
+		$this->assertSame(6, $four);
 		$this->assertSame($four, $twelve);
 	}
 

@@ -24,6 +24,11 @@ jest.mock('../../../src/components/Insights/TaskRegularity.vue', () => ({
 	name: 'TaskRegularity',
 	template: '<div data-testid="task-regularity-stub" />',
 }))
+// And the cleanliness history (CleanlinessHistory.spec.js).
+jest.mock('../../../src/components/Insights/CleanlinessHistory.vue', () => ({
+	name: 'CleanlinessHistory',
+	template: '<div data-testid="cleanliness-history-stub" />',
+}))
 jest.mock('../../../src/components/Insights/RankingPanel.vue', () => ({
 	name: 'RankingPanel',
 	template: '<div data-testid="ranking-panel-stub" />',

@@ -140,6 +140,35 @@ class HouseSetupIntegrationTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * FEAT-UX-055: the setup stores the icons and colours it was given. A
+	 * room without an icon of its own gets its room type's, and what was
+	 * not chosen is stored as no value (automatic).
+	 */
+	public function testApplySetup_StoresTheChosenIconsAndColours(): void {
+		$this->setupService->applySetup($this->houseId, [
+			'intensityLevel' => TemplateService::LEVEL_PUTZMUFFEL,
+			'options' => ['createHouseholdRoom' => false, 'createHallways' => false],
+			'floors' => [
+				['name' => 'Ground Floor', 'icon' => 'Townhouse', 'color' => 'teal', 'rooms' => [
+					['name' => 'Kitchen', 'roomType' => 'kitchen', 'icon' => 'Coffee', 'color' => 'pink'],
+					['name' => 'Bathroom', 'roomType' => 'bathroom'],
+				]],
+			],
+		]);
+
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('r.name', 'r.icon', 'r.color')->selectAlias('f.icon', 'floor_icon')->selectAlias('f.color', 'floor_color')
+			->from('chorestrike_rooms', 'r')
+			->innerJoin('r', 'chorestrike_floors', 'f', $qb->expr()->eq('r.floor_id', 'f.id'))
+			->where($qb->expr()->eq('f.house_id', $qb->createNamedParameter($this->houseId)));
+		$rows = array_column($qb->executeQuery()->fetchAll(), null, 'name');
+
+		$this->assertSame(['Townhouse', 'teal'], [$rows['Kitchen']['floor_icon'], $rows['Kitchen']['floor_color']]);
+		$this->assertSame(['Coffee', 'pink'], [$rows['Kitchen']['icon'], $rows['Kitchen']['color']]);
+		$this->assertSame(['Bath', null], [$rows['Bathroom']['icon'], $rows['Bathroom']['color']]);
+	}
+
+	/**
 	 * FEAT-UX-043 (catalog part): a topic (pets, laundry, …) is no room type.
 	 * A house with a room of every type gets one task per room-type template
 	 * and none of the templates that only a topic holds.

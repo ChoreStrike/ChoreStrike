@@ -81,6 +81,19 @@ describe('Rooms Store', () => {
 			expect(floor.name).toBe('Ground Floor')
 		})
 
+		// Interim Full review of CS-PLAN-092 WP-S: one order for every list,
+		// because the automatic colour of a floor follows its place in it.
+		it('orderedFloors orders by position, then by id, without touching the state', () => {
+			store.floors = [
+				{ id: 7, name: 'Attic', sortOrder: 2 },
+				{ id: 3, name: 'Upper', sortOrder: 2 },
+				{ id: 9, name: 'Ground', sortOrder: 1 },
+			]
+
+			expect(store.orderedFloors.map((floor) => floor.id)).toEqual([9, 3, 7])
+			expect(store.floors.map((floor) => floor.id)).toEqual([7, 3, 9])
+		})
+
 		// ADR-024 decision 4: the rooms are counted by the backend with its
 		// one threshold (GET /house/stats); the store keeps no second count.
 		it('counts no rooms of its own', () => {
@@ -155,8 +168,8 @@ describe('Rooms Store', () => {
 			it.each([
 				['createFloor', ['Old'], 'post'],
 				['createRoom', [1, 'Old'], 'post'],
-				['updateFloorName', [1, 'Old'], 'put'],
-				['updateRoomName', [1, 'Old'], 'put'],
+				['updateFloor', [1, { name: 'Old' }], 'put'],
+				['updateRoom', [1, { name: 'Old' }], 'put'],
 				['deleteFloor', [1], 'delete'],
 				['deleteRoom', [1], 'delete'],
 				['reorderFloors', [[1]], 'post'],
@@ -236,8 +249,8 @@ describe('Rooms Store', () => {
 			it.each([
 				['createFloor', ['New floor'], 'post', { id: 3, name: 'New floor' }],
 				['createRoom', [1, 'New room'], 'post', { id: 2, floorId: 1, name: 'New room' }],
-				['updateFloorName', [1, 'Renamed'], 'put', { id: 1, name: 'Renamed' }],
-				['updateRoomName', [1, 'Renamed'], 'put', { id: 1, floorId: 1, name: 'Renamed' }],
+				['updateFloor', [1, { name: 'Renamed' }], 'put', { id: 1, name: 'Renamed' }],
+				['updateRoom', [1, { name: 'Renamed' }], 'put', { id: 1, floorId: 1, name: 'Renamed' }],
 				['deleteFloor', [1], 'delete', undefined],
 				['deleteRoom', [1], 'delete', undefined],
 				['reorderFloors', [[2, 1]], 'post', [{ id: 2, name: 'Upper' }, { id: 1, name: 'Ground' }]],
@@ -331,16 +344,81 @@ describe('Rooms Store', () => {
 		})
 
 		// FEAT-UX-044: the caller needs the server's final (numbered) name.
-		describe('updateRoomName', () => {
+		describe('updateRoom', () => {
 			it('adopts and returns the renamed room', async () => {
 				const renamed = { id: 1, floorId: 1, name: 'Bath 2' }
 				api.put.mockResolvedValue(renamed)
 				store.rooms = [{ id: 1, floorId: 1, name: 'Office' }]
 
-				const result = await store.updateRoomName(1, 'Bath')
+				const result = await store.updateRoom(1, { name: 'Bath' })
 
 				expect(result).toEqual(renamed)
 				expect(store.rooms[0].name).toBe('Bath 2')
+			})
+
+			// FEAT-UX-055: only what changed is sent; the empty colour is automatic.
+			it('sends the icon and the colour it was given', async () => {
+				api.put.mockResolvedValue({ id: 1, floorId: 1, name: 'Office', icon: 'Desktop', color: null })
+				store.rooms = [{ id: 1, floorId: 1, name: 'Office', icon: 'Home', color: 'pink' }]
+
+				await store.updateRoom(1, { name: 'Office', icon: 'Desktop', color: '' })
+
+				expect(api.put).toHaveBeenCalledWith('/api/v1/rooms/1', { name: 'Office', icon: 'Desktop', color: '' })
+				expect(store.rooms[0]).toMatchObject({ icon: 'Desktop', color: null })
+			})
+
+			it('refuses a missing name before any request', async () => {
+				await expect(store.updateRoom(1, { icon: 'Desktop' })).rejects.toThrow('Room name is required')
+				expect(api.put).not.toHaveBeenCalled()
+			})
+		})
+
+		describe('updateFloor', () => {
+			it('adopts and returns the saved floor', async () => {
+				const saved = { id: 1, name: 'Ground', sortOrder: 0, icon: 'Home', color: 'green' }
+				api.put.mockResolvedValue(saved)
+				store.floors = [{ id: 1, name: 'Ground', sortOrder: 0, icon: null, color: null }]
+
+				const result = await store.updateFloor(1, { name: 'Ground', icon: 'Home', color: 'green' })
+
+				expect(api.put).toHaveBeenCalledWith('/api/v1/floors/1', { name: 'Ground', icon: 'Home', color: 'green' })
+				expect(result).toEqual(saved)
+				expect(store.floors[0]).toEqual(saved)
+			})
+		})
+
+		describe('tiles (FEAT-UX-055)', () => {
+			beforeEach(() => {
+				store.floors = [
+					{ id: 4, name: 'Upper', sortOrder: 1, icon: null, color: null },
+					{ id: 9, name: 'Ground', sortOrder: 0, icon: 'Home', color: null },
+					{ id: 2, name: 'Garden', sortOrder: 2, icon: 'Trees', color: 'lime' },
+				]
+				store.rooms = [
+					{ id: 1, floorId: 9, name: 'Kitchen', icon: 'Utensils', roomType: 'kitchen', color: null },
+					{ id: 2, floorId: 4, name: 'Kids', icon: 'Baby', roomType: 'kids', color: 'pink' },
+					{ id: 3, floorId: 2, name: 'Shed', icon: 'Wrench', roomType: 'basement', color: 'neon' },
+				]
+			})
+
+			it('gives a floor its icon and a colour by its position unless one is chosen', () => {
+				expect(store.floorTile(9)).toEqual({ icon: 'Home', color: 'blue', automatic: 'blue' })
+				expect(store.floorTile(4)).toEqual({ icon: 'Building', color: 'orange', automatic: 'orange' })
+				expect(store.floorTile(2)).toEqual({ icon: 'Trees', color: 'lime', automatic: 'green' })
+			})
+
+			it('gives a room the colour of its floor unless it has its own', () => {
+				expect(store.roomTile(1)).toEqual({ icon: 'Utensils', color: 'blue', automatic: 'blue' })
+				expect(store.roomTile(2)).toEqual({ icon: 'Baby', color: 'pink', automatic: 'orange' })
+			})
+
+			it('shows the icon of the room type for a stored value outside the catalog', () => {
+				expect(store.roomTile(3)).toEqual({ icon: 'Package', color: 'lime', automatic: 'lime' })
+			})
+
+			it('knows no tile for an unknown floor or room', () => {
+				expect(store.floorTile(77)).toBeNull()
+				expect(store.roomTile(undefined)).toBeNull()
 			})
 		})
 

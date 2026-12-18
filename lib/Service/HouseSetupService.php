@@ -179,7 +179,7 @@ class HouseSetupService {
 			$nextDue = $this->calendarService->dayStartInstant($firstDate, $timeZone);
 
 			foreach ($floors as $floorIndex => $floor) {
-				$floorEntity = $this->floorMapper->create($houseId, $floor['name'], $floorIndex);
+				$floorEntity = $this->floorMapper->create($houseId, $floor['name'], $floorIndex, $floor['icon'] ?? null, $floor['color'] ?? null);
 
 				foreach ($floor['rooms'] as $room) {
 					$name = RoomNamePolicy::unique($room['name'], $roomNames);
@@ -188,7 +188,8 @@ class HouseSetupService {
 						$floorEntity->getId(),
 						$name,
 						$room['icon'] ?? null,
-						$room['roomType']
+						$room['roomType'],
+						$room['color'] ?? null
 					);
 					// WP3 §3.5: the creation baseline is journaled before
 					// any room mutation (setup path).
@@ -353,7 +354,7 @@ class HouseSetupService {
 	 *
 	 * @param mixed $floors
 	 * @param int $houseId
-	 * @return array<int, array{name: string, rooms: array<int, array{name: string, roomType: string, icon?: string, assigneeUserId?: string}>}>
+	 * @return array<int, array{name: string, icon: ?string, color: ?string, rooms: array<int, array{name: string, roomType: string, icon: ?string, color: ?string, assigneeUserId: ?string}>}>
 	 * @throws \InvalidArgumentException
 	 */
 	private function validateFloors($floors, int $houseId): array {
@@ -372,6 +373,9 @@ class HouseSetupService {
 			}
 
 			$name = $this->validateName($floor['name'] ?? null, 'floor');
+			// FEAT-UX-055: icons and colours are keys of the appearance catalog,
+			// here as on every other way in. A blank value is none.
+			$floorAppearance = AppearanceCatalog::changes($this->l10n, $floor['icon'] ?? null, $floor['color'] ?? null);
 			$rooms = $floor['rooms'] ?? [];
 			if (!is_array($rooms) || $rooms === []) {
 				throw new \InvalidArgumentException($this->l10n->t('At least one room is required per floor'));
@@ -382,41 +386,56 @@ class HouseSetupService {
 				);
 			}
 
-			$validatedRooms = [];
-			foreach ($rooms as $room) {
-				if (!is_array($room)) {
-					throw new \InvalidArgumentException($this->l10n->t('Invalid room definition'));
-				}
-
-				$roomName = $this->validateName($room['name'] ?? null, 'room');
-				$roomType = $room['roomType'] ?? null;
-				if (!is_string($roomType) || !$this->templateService->isValidRoomType($roomType)) {
-					throw new \InvalidArgumentException($this->l10n->t('Invalid room type: %1$s', [(string)$roomType]));
-				}
-
-				$assigneeUserId = $room['assigneeUserId'] ?? null;
-				if (is_string($assigneeUserId) && trim($assigneeUserId) !== '') {
-					if ($this->houseUserMapper->findByHouseAndUser($houseId, $assigneeUserId) === null) {
-						throw new \InvalidArgumentException(
-							$this->l10n->t('Assignee is not a member of this house: %1$s', [$assigneeUserId])
-						);
-					}
-				} else {
-					$assigneeUserId = null;
-				}
-
-				$validatedRooms[] = [
-					'name' => $roomName,
-					'roomType' => $roomType,
-					'icon' => $this->extractIcon($room, $roomType),
-					'assigneeUserId' => $assigneeUserId,
-				];
-			}
-
-			$validated[] = ['name' => $name, 'rooms' => $validatedRooms];
+			$validated[] = [
+				'name' => $name,
+				'icon' => $floorAppearance['icon'] ?? null,
+				'color' => $floorAppearance['color'] ?? null,
+				'rooms' => array_map(fn ($room): array => $this->validateRoom($room, $houseId), array_values($rooms)),
+			];
 		}
 
 		return $validated;
+	}
+
+	/**
+	 * Validate one room of the setup: name, room type, appearance and the
+	 * assignee's house membership. Without a chosen icon the room gets the
+	 * icon of its type.
+	 *
+	 * @param mixed $room
+	 * @return array{name: string, roomType: string, icon: ?string, color: ?string, assigneeUserId: ?string}
+	 * @throws \InvalidArgumentException
+	 */
+	private function validateRoom($room, int $houseId): array {
+		if (!is_array($room)) {
+			throw new \InvalidArgumentException($this->l10n->t('Invalid room definition'));
+		}
+
+		$roomName = $this->validateName($room['name'] ?? null, 'room');
+		$roomType = $room['roomType'] ?? null;
+		if (!is_string($roomType) || !$this->templateService->isValidRoomType($roomType)) {
+			throw new \InvalidArgumentException($this->l10n->t('Invalid room type: %1$s', [(string)$roomType]));
+		}
+
+		$assigneeUserId = $room['assigneeUserId'] ?? null;
+		if (is_string($assigneeUserId) && trim($assigneeUserId) !== '') {
+			if ($this->houseUserMapper->findByHouseAndUser($houseId, $assigneeUserId) === null) {
+				throw new \InvalidArgumentException(
+					$this->l10n->t('Assignee is not a member of this house: %1$s', [$assigneeUserId])
+				);
+			}
+		} else {
+			$assigneeUserId = null;
+		}
+
+		$appearance = AppearanceCatalog::changes($this->l10n, $room['icon'] ?? null, $room['color'] ?? null);
+		return [
+			'name' => $roomName,
+			'roomType' => $roomType,
+			'icon' => $appearance['icon'] ?? $this->templateService->getRoomType($roomType)['icon'] ?? null,
+			'color' => $appearance['color'] ?? null,
+			'assigneeUserId' => $assigneeUserId,
+		];
 	}
 
 	/**
@@ -504,22 +523,6 @@ class HouseSetupService {
 		}
 
 		return $trimmed;
-	}
-
-	/**
-	 * Resolve the room icon: explicit override, else the room-type default.
-	 *
-	 * @param array $room
-	 * @param string $roomType
-	 * @return string|null
-	 */
-	private function extractIcon(array $room, string $roomType): ?string {
-		if (isset($room['icon']) && is_string($room['icon']) && trim($room['icon']) !== '') {
-			return trim($room['icon']);
-		}
-
-		$rt = $this->templateService->getRoomType($roomType);
-		return $rt['icon'] ?? null;
 	}
 
 	/**

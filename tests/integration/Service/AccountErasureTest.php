@@ -340,30 +340,19 @@ class AccountErasureTest extends IntegrationTestCase {
 
 	/**
 	 * BUG-SEC-004: after an erasure no receipt of the house carries a hash
-	 * that the erased user id leads to. Receipts of other members that
-	 * named the account — an owner's coin factor from before
-	 * 0.8.0-alpha.6, unkeyed — lose that hash; a keyed one stays and is
-	 * not the digest of its payload.
+	 * that the erased user id leads to. A receipt of another member that
+	 * names the account is keyed with the instance secret and stays; one
+	 * from before 0.8.0-alpha.6 lost its hash at the update
+	 * ({@see \OCA\ChoreStrike\Tests\Integration\Db\ReceiptHashStepTest}),
+	 * also when its account had been erased before.
 	 */
 	public function testErasure_NoReceiptOfTheHouseIsDerivedFromTheErasedUserId(): void {
 		$f = $this->seedHouseWithTarget();
 		$ownerId = $this->findHouseUserId($f['houseId'], 'ae_owner');
 		$payload = ['userId' => 'ae_target', 'factor' => 2];
 		$canonical = '{"action":"house.coin_factor","payload":{"factor":2,"userId":"ae_target"}}';
-		$this->updateRow('chorestrike_commands', $f['receiptId'], ['payload_hash' => hash('sha256', $canonical)]);
-		$qb = $this->db->getQueryBuilder();
-		$qb->insert('chorestrike_commands')
-			->values([
-				'house_id' => $qb->createNamedParameter($f['houseId'], IQueryBuilder::PARAM_INT),
-				'actor_house_user_id' => $qb->createNamedParameter($ownerId, IQueryBuilder::PARAM_INT),
-				'command_uuid' => $qb->createNamedParameter('22222222-2222-4222-8222-222222222223'),
-				'action' => $qb->createNamedParameter('house.coin_factor'),
-				'payload_hash' => $qb->createNamedParameter(hash('sha256', $canonical)),
-				'result_refs' => $qb->createNamedParameter('{"ok":true}'),
-				'status' => $qb->createNamedParameter('committed'),
-				'created_at' => $qb->createNamedParameter(date('Y-m-d H:i:s')),
-			])
-			->executeStatement();
+		// As the update leaves a receipt from before it.
+		$this->updateRow('chorestrike_commands', $f['receiptId'], ['payload_hash' => CommandReceipt::FORGOTTEN_HASH]);
 		$commands = \OC::$server->get(CommandService::class);
 		$keyed = $commands->runCommand($f['houseId'], $ownerId, '22222222-2222-4222-8222-222222222224', 'house.coin_factor', $payload, static fn (): array => ['ok' => true]);
 
@@ -372,13 +361,9 @@ class AccountErasureTest extends IntegrationTestCase {
 		$result = $this->db->executeQuery('SELECT payload_hash FROM *PREFIX*chorestrike_commands WHERE house_id = ? ORDER BY id', [$f['houseId']]);
 		$hashes = array_column($result->fetchAll(), 'payload_hash');
 		$result->closeCursor();
-		self::assertSame(
-			[CommandReceipt::FORGOTTEN_HASH, CommandReceipt::FORGOTTEN_HASH, $keyed['receipt']->getPayloadHash()],
-			$hashes,
-			'both unkeyed hashes are forgotten, whoever recorded the command'
-		);
+		self::assertSame([CommandReceipt::FORGOTTEN_HASH, $keyed['receipt']->getPayloadHash()], $hashes, 'the erasure changes no hash');
 		self::assertNotContains(hash('sha256', $canonical), $hashes);
-		self::assertStringStartsWith(CommandReceipt::KEYED_HASH_PREFIX, $hashes[2]);
+		self::assertStringStartsWith(CommandReceipt::KEYED_HASH_PREFIX, $hashes[1]);
 		self::assertTrue(
 			$commands->runCommand($f['houseId'], $ownerId, '22222222-2222-4222-8222-222222222224', 'house.coin_factor', $payload, static fn (): array => ['ok' => false])['replay'],
 			'the owner\'s keyed receipt keeps replaying'

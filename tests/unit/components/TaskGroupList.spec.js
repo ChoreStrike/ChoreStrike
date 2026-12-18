@@ -50,6 +50,26 @@ const mountList = (props = {}) => mount(TaskGroupList, {
 const group = (wrapper, key) => wrapper.get(`[data-testid="task-group-${key}"]`)
 
 describe('TaskGroupList (CS-PLAN-090 WP-C)', () => {
+	// FEAT-UX-055: a floor and a room lead with their icon on its colour.
+	it('shows the tile of a floor and of a room where the view gives one, and none otherwise', () => {
+		const withTiles = [{
+			...roomSections[0],
+			tile: { icon: 'Building', color: 'blue' },
+			groups: [
+				{ ...roomSections[0].groups[0], tile: { icon: 'Utensils', color: 'pink' } },
+				roomSections[0].groups[1],
+			],
+		}]
+		const wrapper = mountList({ sections: withTiles })
+
+		expect(wrapper.get('[data-testid="task-floor-1"] [data-testid="floor-tile"]').attributes()).toMatchObject({ 'data-icon': 'Building', 'data-color': 'blue', 'aria-hidden': 'true' })
+		expect(group(wrapper, 10).get('[data-testid="room-tile"]').attributes()).toMatchObject({ 'data-icon': 'Utensils', 'data-color': 'pink' })
+		expect(group(wrapper, 10).get('.group-room-facts').classes()).toContain('after-tile')
+		expect(group(wrapper, 11).find('[data-testid="room-tile"]').exists()).toBe(false)
+		expect(group(wrapper, 11).get('.group-room-facts').classes()).not.toContain('after-tile')
+		expect(mountList({ sections: personSections }).find('[data-testid="floor-tile"]').exists()).toBe(false)
+	})
+
 	it('shows floors as headings and rooms with their open and overdue counts', () => {
 		const wrapper = mountList()
 

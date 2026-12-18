@@ -38,8 +38,10 @@ class TimelineJobTest extends TestCase {
 
 		$suggestions = $this->createMock(\OCA\ChoreStrike\Service\SuggestionService::class);
 		$suggestions->expects($this->once())->method('deleteOldDaysForJobs')->with($atNow);
+		$history = $this->createMock(\OCA\ChoreStrike\Service\CleanlinessHistoryService::class);
+		$history->expects($this->once())->method('recordForJobs')->with($atNow);
 
-		$job = new TimelineJob($timeFactory, $cycles, $rhythmService, $medals, $suggestions);
+		$job = new TimelineJob($timeFactory, $cycles, $rhythmService, $medals, $suggestions, $history);
 		$ref = new \ReflectionMethod($job, 'run');
 		$ref->setAccessible(true);
 		$ref->invoke($job, null);
@@ -72,8 +74,14 @@ class TimelineJobTest extends TestCase {
 			$order[] = 'oldSuggestionDays';
 			return 0;
 		});
+		// The day's cleanliness is read after the cycles advanced (ADR-025).
+		$history = $this->createMock(\OCA\ChoreStrike\Service\CleanlinessHistoryService::class);
+		$history->method('recordForJobs')->willReturnCallback(static function () use (&$order): int {
+			$order[] = 'cleanlinessHistory';
+			return 0;
+		});
 
-		(new TimelineJob($time, $cycles, $rhythm, $medals, $suggestions))->reconcileAt($now);
-		self::assertSame(['cycles', 'rhythm', 'closedWeeks', 'oldSuggestionDays'], $order);
+		(new TimelineJob($time, $cycles, $rhythm, $medals, $suggestions, $history))->reconcileAt($now);
+		self::assertSame(['cycles', 'rhythm', 'closedWeeks', 'oldSuggestionDays', 'cleanlinessHistory'], $order);
 	}
 }

@@ -23,6 +23,16 @@ describe('TaskMeta', () => {
 		expect(mountMeta({ location: '' }).find('[data-testid="task-location"]').exists()).toBe(false)
 	})
 
+	// FEAT-UX-055: decoration in front of the place; the text stays what it was.
+	it('leads the place with the tile of the room when it has one', () => {
+		const wrapper = mountMeta({ tile: { icon: 'Bath', color: 'teal' } })
+
+		expect(wrapper.get('[data-testid="task-location-tile"]').attributes()).toMatchObject({ 'data-icon': 'Bath', 'data-color': 'teal', 'aria-hidden': 'true' })
+		expect(wrapper.get('[data-testid="task-location"]').text()).toBe('Upstairs · Bathroom')
+		expect(mountMeta().find('[data-testid="task-location-tile"]').exists()).toBe(false)
+		expect(mountMeta({ location: '', tile: { icon: 'Bath', color: 'teal' } }).find('[data-testid="task-location-tile"]').exists()).toBe(false)
+	})
+
 	it('colours the energy through a token that both themes set', () => {
 		const source = readFileSync(resolve(__dirname, '../../../src/components/Tasks/TaskMeta.vue'), 'utf8')
 		const tokens = readFileSync(resolve(__dirname, '../../../src/styles/tokens.css'), 'utf8')

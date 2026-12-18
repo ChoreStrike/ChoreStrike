@@ -184,57 +184,55 @@ class CommandServiceTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * BUG-SEC-004: a receipt from before 0.8.0-alpha.6 carries the unkeyed
-	 * hash. It keeps replaying and keeps refusing other details — until an
-	 * account erasure makes the house forget such hashes: then a retry
-	 * conflicts and nothing is carried out twice. Keyed receipts stay.
+	 * BUG-SEC-004: a receipt from before 0.8.0-alpha.6 no longer replays.
+	 * The update left the marker in place of its unkeyed hash, and an
+	 * unkeyed hash is not compared any more either: a retry conflicts and
+	 * nothing is carried out twice. Keyed receipts replay.
+	 *
+	 * @dataProvider provideOldHashes
 	 */
-	public function testUnkeyedReceipt_KeepsReplaying_UntilTheHouseForgetsItsHash(): void {
+	public function testReceiptFromBeforeTheKeyedHash_ConflictsInsteadOfReplaying(string $storedHash): void {
 		$houseId = $this->createTestHouse('cmd_owner', 'CMD House');
 		$actorId = $this->findHouseUserId($houseId, 'cmd_owner');
-		$receipts = \OC::$server->get(CommandReceiptMapper::class);
 		$old = new CommandReceipt();
 		$old->setHouseId($houseId);
 		$old->setActorHouseUserId($actorId);
 		$old->setCommandUuid('77777777-7777-4777-8777-777777777771');
 		$old->setAction('test.action');
-		$old->setPayloadHash(self::unkeyedHashOf('cmd_owner'));
+		$old->setPayloadHash($storedHash);
 		$old->setResultRefs(['ok' => 'then']);
 		$old->setStatus(CommandReceipt::STATUS_COMMITTED);
 		$old->setCreatedAt(new \DateTime('-30 days'));
-		$receipts->insert($old);
+		\OC::$server->get(CommandReceiptMapper::class)->insert($old);
 		$executions = 0;
-		$run = function (string $uuid, string $userId) use ($houseId, $actorId, &$executions): array {
-			return $this->service()->runCommand($houseId, $actorId, $uuid, 'test.action', ['userId' => $userId, 'factor' => 2], static function () use (&$executions): array {
+		$run = function (string $uuid) use ($houseId, $actorId, &$executions): array {
+			return $this->service()->runCommand($houseId, $actorId, $uuid, 'test.action', ['userId' => 'cmd_owner', 'factor' => 2], static function () use (&$executions): array {
 				$executions++;
 				return ['ok' => 'now'];
 			});
 		};
-		$run('77777777-7777-4777-8777-777777777772', 'cmd_owner');
-
-		$replayed = $run('77777777-7777-4777-8777-777777777771', 'cmd_owner');
-		self::assertTrue($replayed['replay']);
-		self::assertSame(['ok' => 'then'], $replayed['result'], 'the original identity of the old receipt');
-		try {
-			$run('77777777-7777-4777-8777-777777777771', 'cmd_other');
-			self::fail('other details under the key of an old receipt conflict');
-		} catch (ConflictException) {
-		}
-
-		self::assertSame(1, $receipts->forgetUnkeyedHashes($houseId), 'only the unkeyed hash goes');
-		self::assertSame(0, $receipts->forgetUnkeyedHashes($houseId), 'and only once');
+		$run('77777777-7777-4777-8777-777777777772');
 
 		try {
-			$run('77777777-7777-4777-8777-777777777771', 'cmd_owner');
-			self::fail('a forgotten hash no longer replays');
+			$run('77777777-7777-4777-8777-777777777771');
+			self::fail('a receipt from before the keyed hash no longer replays');
 		} catch (ConflictException) {
 		}
-		self::assertTrue($run('77777777-7777-4777-8777-777777777772', 'cmd_owner')['replay'], 'the keyed receipt still replays');
+		self::assertTrue($run('77777777-7777-4777-8777-777777777772')['replay'], 'the keyed receipt replays');
 		self::assertSame(1, $executions, 'nothing was carried out twice');
 		self::assertEqualsCanonicalizing(
-			[CommandReceipt::FORGOTTEN_HASH, $this->service()->hashPayload(['action' => 'test.action', 'payload' => ['userId' => 'cmd_owner', 'factor' => 2]])],
-			array_column($this->fetchReceipts($houseId), 'payload_hash')
+			[$storedHash, $this->service()->hashPayload(['action' => 'test.action', 'payload' => ['userId' => 'cmd_owner', 'factor' => 2]])],
+			array_column($this->fetchReceipts($houseId), 'payload_hash'),
+			'the refused retry changes no receipt'
 		);
+	}
+
+	/** @return array<string, array{string}> */
+	public static function provideOldHashes(): array {
+		return [
+			'the marker the update leaves' => [CommandReceipt::FORGOTTEN_HASH],
+			'an unkeyed hash of the same payload' => [self::unkeyedHashOf('cmd_owner')],
+		];
 	}
 
 	/** The hash a receipt carried before 0.8.0-alpha.6: SHA-256 of the canonical JSON, keys sorted. */

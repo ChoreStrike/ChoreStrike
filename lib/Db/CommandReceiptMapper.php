@@ -89,27 +89,4 @@ class CommandReceiptMapper extends QBMapper {
 			->andWhere($qb->expr()->eq('actor_house_user_id', $qb->createNamedParameter($actorHouseUserId, IQueryBuilder::PARAM_INT)))
 			->executeStatement();
 	}
-
-	/**
-	 * Account erasure (BUG-SEC-004): receipts from before 0.8.0-alpha.6
-	 * carry an unkeyed SHA-256 of their payload, and a payload may name a
-	 * member by the Nextcloud user ID. Which receipts name the erased
-	 * account cannot be told without their payloads, so one statement
-	 * replaces every unkeyed hash of the house with a marker that no
-	 * payload produces. A retry of one of those commands then answers 409
-	 * instead of replaying; nothing is carried out twice. Keyed hashes
-	 * stay: without the instance secret no user ID leads to them. The
-	 * statement reads every receipt of the house, since no index serves
-	 * the prefix test; an erasure is rare enough to pay that.
-	 *
-	 * @return int The receipts that lost their hash
-	 */
-	public function forgetUnkeyedHashes(int $houseId): int {
-		$qb = $this->db->getQueryBuilder();
-		return $qb->update($this->getTableName())
-			->set('payload_hash', $qb->createNamedParameter(CommandReceipt::FORGOTTEN_HASH))
-			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->notLike('payload_hash', $qb->createNamedParameter(CommandReceipt::KEYED_HASH_PREFIX . '%')))
-			->executeStatement();
-	}
 }

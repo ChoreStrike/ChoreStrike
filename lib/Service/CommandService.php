@@ -42,9 +42,10 @@ use OCP\Security\ICrypto;
  * The hash is keyed with the instance secret (BUG-SEC-004): a payload may
  * name a member by the Nextcloud user ID, and an unkeyed hash would let
  * someone with the database alone tie a receipt to a guessed ID, also
- * after that account was erased. Receipts from before 0.8.0-alpha.6 carry
- * the unkeyed SHA-256; they keep replaying until an account of their house
- * is erased ({@see CommandReceiptMapper::forgetUnkeyedHashes()}).
+ * after that account was erased. Receipts from before 0.8.0-alpha.6 carried
+ * the unkeyed SHA-256; the update replaced every one of them by
+ * {@see CommandReceipt::FORGOTTEN_HASH} (`Version1040`), so a retry of
+ * such a command conflicts instead of replaying.
  *
  * No production endpoint adopts `commandId` in WP0 (decision D6): T0
  * exercises the service directly; first consumers are WP2 (scheduling
@@ -202,8 +203,7 @@ class CommandService {
 
 			$existing = $this->receiptMapper->findByHouseActorUuid($houseId, $actorHouseUserId, $commandUuid);
 			if ($existing !== null) {
-				// A receipt from before 0.8.0-alpha.6 carries the unkeyed hash.
-				if (!hash_equals($existing->getPayloadHash(), $payloadHash) && !hash_equals($existing->getPayloadHash(), $this->unkeyedHash($identity))) {
+				if (!hash_equals($existing->getPayloadHash(), $payloadHash)) {
 					// The refusal reaches the member's toast (final review of CS-PLAN-091).
 					throw new ConflictException($this->l10n->t('This action was already carried out with other details. Reload and try again.'));
 				}
@@ -283,16 +283,6 @@ class CommandService {
 	public function hashPayload(array $payload): string {
 		$mac = $this->crypto->calculateHMAC('chorestrike.command:' . self::canonicalJson($payload));
 		return CommandReceipt::KEYED_HASH_PREFIX . base64_encode(substr($mac, 0, 32));
-	}
-
-	/**
-	 * The hash of receipts from before 0.8.0-alpha.6: the SHA-256 of the
-	 * canonical payload. Only compared, never stored any more.
-	 *
-	 * @param array<string, mixed> $payload
-	 */
-	private function unkeyedHash(array $payload): string {
-		return hash('sha256', self::canonicalJson($payload));
 	}
 
 	/**

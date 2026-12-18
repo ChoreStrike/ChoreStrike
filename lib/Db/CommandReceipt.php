@@ -47,15 +47,17 @@ use OCP\AppFramework\Db\Entity;
 class CommandReceipt extends Entity implements JsonSerializable {
 	/**
 	 * A payload hash keyed with the instance secret starts with this
-	 * marker, followed by 256 bits in Base64 (BUG-SEC-004). A hash without
-	 * it is the unkeyed SHA-256 of a receipt from before 0.8.0-alpha.6.
+	 * marker, followed by 256 bits in Base64 (BUG-SEC-004). Receipts from
+	 * before 0.8.0-alpha.6 carried an unkeyed SHA-256 without it; none is
+	 * left after the update.
 	 */
 	public const KEYED_HASH_PREFIX = 'k1:';
 
 	/**
-	 * Stands in for an unkeyed hash after an account erasure of the house:
-	 * no payload produces it (Base64 has no `-`), so the receipt no longer
-	 * replays and a retry of its command conflicts.
+	 * Stands in for the unkeyed hash of a receipt from before 0.8.0-alpha.6
+	 * since the update to it (`Version1040`): no payload produces it
+	 * (Base64 has no `-`), so the receipt no longer replays and a retry of
+	 * its command conflicts.
 	 */
 	public const FORGOTTEN_HASH = 'k1:-';
 
@@ -73,7 +75,7 @@ class CommandReceipt extends Entity implements JsonSerializable {
 	/** @var string */
 	protected $action;
 
-	/** @var string Keyed hash of the normalized payload, the unkeyed SHA-256 before 0.8.0-alpha.6, or FORGOTTEN_HASH. */
+	/** @var string Keyed hash of the normalized payload, or FORGOTTEN_HASH on a receipt from before 0.8.0-alpha.6. */
 	protected $payloadHash;
 
 	/** @var array|null Bounded JSON result identity. */

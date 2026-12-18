@@ -338,6 +338,9 @@ msgstr ""
 msgid "Archived rewards disappear from browsing. Existing requests keep their frozen terms and stay processable."
 msgstr ""
 
+msgid "Area"
+msgstr ""
+
 msgid "Ask the household owner to invite you. Removed and never-invited members see this same screen."
 msgstr ""
 
@@ -369,6 +372,12 @@ msgid "At least one room is required per floor"
 msgstr ""
 
 msgid "At least one section (weekdayAvailability, energyBudget or preferredWeekdays) must be provided"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Automatic: like {floor}"
 msgstr ""
 
 msgid "Availability settings saved successfully"
@@ -410,6 +419,9 @@ msgstr ""
 msgid "Be the first to play!"
 msgstr ""
 
+msgid "Bed"
+msgstr ""
+
 msgid "Bedroom"
 msgstr ""
 
@@ -419,7 +431,13 @@ msgstr ""
 msgid "Best"
 msgstr ""
 
+msgid "Bicycle"
+msgstr ""
+
 msgid "Bike care: chain and tyres"
+msgstr ""
+
+msgid "Blue"
 msgstr ""
 
 msgid "Bonus day: coins count × 1.5 today."
@@ -449,6 +467,9 @@ msgstr ""
 msgid "Bonus · {count}"
 msgstr ""
 
+msgid "Book"
+msgstr ""
+
 msgid "Bounce the soap bubble off the squeegee and scrub every grimy tile. Catch the helpers that fall — but dodge the mud."
 msgstr ""
 
@@ -459,6 +480,9 @@ msgid "Budget Analysis"
 msgstr ""
 
 msgid "Buffer until {day}"
+msgstr ""
+
+msgid "Building"
 msgstr ""
 
 msgid "By category"
@@ -504,6 +528,9 @@ msgid "Cannot demote the last house owner"
 msgstr ""
 
 msgid "Cannot demote yourself"
+msgstr ""
+
+msgid "Car"
 msgstr ""
 
 msgid "Car & bike"
@@ -561,6 +588,9 @@ msgid "Checklist item not found"
 msgstr ""
 
 msgid "Child"
+msgstr ""
+
+msgid "Children"
 msgstr ""
 
 msgid "Children may view and complete tasks, but not manage them"
@@ -638,6 +668,9 @@ msgstr ""
 msgid "Cleanliness"
 msgstr ""
 
+msgid "Cleanliness over time"
+msgstr ""
+
 msgid "Clear and wipe desk"
 msgstr ""
 
@@ -686,6 +719,12 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+msgid "Clothes"
+msgstr ""
+
+msgid "Coffee"
+msgstr ""
+
 msgid "Coin factor"
 msgstr ""
 
@@ -710,6 +749,9 @@ msgstr ""
 msgid "Collect the used hand and bath towels, put them in the laundry, and hang up fresh ones."
 msgstr ""
 
+msgid "Colour"
+msgstr ""
+
 msgid "Colour scheme"
 msgstr ""
 
@@ -726,6 +768,9 @@ msgid "Completing it now counts as late work."
 msgstr ""
 
 msgid "Completion not found"
+msgstr ""
+
+msgid "Computer"
 msgstr ""
 
 msgid "Configure daily energy budgets for optimal task distribution"
@@ -780,6 +825,9 @@ msgid "Could not load finished tasks"
 msgstr ""
 
 msgid "Could not load members"
+msgstr ""
+
+msgid "Could not load the cleanliness history"
 msgstr ""
 
 msgid "Could not load the completion"
@@ -890,6 +938,9 @@ msgstr ""
 msgid "Daily tasks: unlimited"
 msgstr ""
 
+msgid "Day"
+msgstr ""
+
 msgid "Day the work was done"
 msgstr ""
 
@@ -981,6 +1032,9 @@ msgid "Do laundry"
 msgstr ""
 
 msgid "Done"
+msgstr ""
+
+msgid "Door"
 msgstr ""
 
 msgid "Down"
@@ -1085,10 +1139,16 @@ msgstr ""
 msgid "Edit Floor"
 msgstr ""
 
+msgid "Edit Room"
+msgstr ""
+
 msgid "Edit floor"
 msgstr ""
 
 msgid "Edit reward"
+msgstr ""
+
+msgid "Edit room"
 msgstr ""
 
 msgid "Edit task"
@@ -1244,9 +1304,6 @@ msgstr ""
 msgid "Failed to remove user"
 msgstr ""
 
-msgid "Failed to rename room"
-msgstr ""
-
 msgid "Failed to retrieve current user"
 msgstr ""
 
@@ -1275,6 +1332,9 @@ msgid "Failed to update floor"
 msgstr ""
 
 msgid "Failed to update participation"
+msgstr ""
+
+msgid "Failed to update room"
 msgstr ""
 
 msgid "Failed to update user role"
@@ -1310,6 +1370,9 @@ msgstr ""
 msgid "Finished chores per game"
 msgstr ""
 
+msgid "Fireplace"
+msgstr ""
+
 msgid "First date"
 msgstr ""
 
@@ -1320,6 +1383,9 @@ msgid "First due day: {due}"
 msgstr ""
 
 msgid "First due day: {due} · window {from} – {to}"
+msgstr ""
+
+msgid "Fitness"
 msgstr ""
 
 msgid "Fixed day"
@@ -1364,7 +1430,10 @@ msgstr ""
 msgid "Floor order saved"
 msgstr ""
 
-msgid "Floor renamed"
+msgid "Floor saved"
+msgstr ""
+
+msgid "Floors"
 msgstr ""
 
 msgid "Floors & Rooms"
@@ -1436,7 +1505,13 @@ msgstr ""
 msgid "Game started"
 msgstr ""
 
+msgid "Games"
+msgstr ""
+
 msgid "Games open one by one as members finish chores. Switch this off to open every game for everyone."
+msgstr ""
+
+msgid "Garage"
 msgstr ""
 
 msgid "Garden & Balcony"
@@ -1455,6 +1530,12 @@ msgid "Glossary"
 msgstr ""
 
 msgid "Go room to room, empty the small bins, replace the liners, and take everything to the outdoor bins."
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Grey"
 msgstr ""
 
 msgid "Ground Floor"
@@ -1491,6 +1572,9 @@ msgid "High energy on weekends"
 msgstr ""
 
 msgid "History"
+msgstr ""
+
+msgid "Home"
 msgstr ""
 
 msgid "Home type"
@@ -1553,10 +1637,16 @@ msgstr ""
 msgid "I attest that this reward was never delivered."
 msgstr ""
 
+msgid "Icon"
+msgstr ""
+
 msgid "In the buffer"
 msgstr ""
 
 msgid "In the buffer · {count}"
+msgstr ""
+
+msgid "Indigo"
 msgstr ""
 
 msgid "Insights"
@@ -1724,6 +1814,9 @@ msgstr ""
 msgid "Light Schedule"
 msgstr ""
 
+msgid "Lime"
+msgstr ""
+
 msgid "Limit daily tasks"
 msgstr ""
 
@@ -1880,6 +1973,9 @@ msgstr ""
 msgid "Mow the lawn"
 msgstr ""
 
+msgid "Music"
+msgstr ""
+
 msgid "My Availability"
 msgstr ""
 
@@ -2019,6 +2115,15 @@ msgid "No templates for this choice"
 msgstr ""
 
 msgid "No title yet — keep your rhythm going to earn one!"
+msgstr ""
+
+msgid "No value"
+msgstr ""
+
+msgid "No value in this period."
+msgstr ""
+
+msgid "No value was kept before {date}."
 msgstr ""
 
 msgid "No wallet exists for this member"
@@ -2168,6 +2273,9 @@ msgstr ""
 msgid "Optional step-by-step instructions…"
 msgstr ""
 
+msgid "Orange"
+msgstr ""
+
 msgid "Organize and declutter the basement."
 msgstr ""
 
@@ -2178,6 +2286,9 @@ msgid "Organizing"
 msgstr ""
 
 msgid "Other"
+msgstr ""
+
+msgid "Oven"
 msgstr ""
 
 msgid "Overdue"
@@ -2202,6 +2313,9 @@ msgid "Owners control the household catalog, and each person controls whether th
 msgstr ""
 
 msgid "Page {page} of {pages}"
+msgstr ""
+
+msgid "Painting"
 msgstr ""
 
 msgid "Participants must be house members"
@@ -2237,6 +2351,9 @@ msgstr ""
 msgid "Personal"
 msgstr ""
 
+msgid "Pet"
+msgstr ""
+
 msgid "Pets"
 msgstr ""
 
@@ -2249,6 +2366,9 @@ msgstr ""
 msgid "Pick up toys first, then vacuum or sweep the whole floor, edges included."
 msgstr ""
 
+msgid "Pink"
+msgstr ""
+
 msgid "Planned for {date}"
 msgstr ""
 
@@ -2259,6 +2379,9 @@ msgid "Planning"
 msgstr ""
 
 msgid "Planning of the members"
+msgstr ""
+
+msgid "Plant"
 msgstr ""
 
 msgid "Play"
@@ -2277,6 +2400,9 @@ msgid "Player"
 msgstr ""
 
 msgid "Please select at least one day"
+msgstr ""
+
+msgid "Pool"
 msgstr ""
 
 msgid "Postpone"
@@ -2340,6 +2466,9 @@ msgid "Pull the weeds."
 msgstr ""
 
 msgid "Pull weeds by the root in the beds and on the balcony, and tidy the edges."
+msgstr ""
+
+msgid "Purple"
 msgstr ""
 
 msgid "Put everything back in its place."
@@ -2414,6 +2543,9 @@ msgstr ""
 msgid "Record the actual work split. Shares must total exactly 100%."
 msgstr ""
 
+msgid "Red"
+msgstr ""
+
 msgid "Refresh"
 msgstr ""
 
@@ -2445,12 +2577,6 @@ msgid "Remove {name} from the house?"
 msgstr ""
 
 msgid "Remove “{label}”"
-msgstr ""
-
-msgid "Rename Room"
-msgstr ""
-
-msgid "Rename room"
 msgstr ""
 
 msgid "Repeat"
@@ -2582,7 +2708,7 @@ msgstr ""
 msgid "Room not found"
 msgstr ""
 
-msgid "Room renamed"
+msgid "Room saved"
 msgstr ""
 
 msgid "Room task deleted successfully"
@@ -2735,6 +2861,12 @@ msgstr ""
 msgid "Show the reward catalog"
 msgstr ""
 
+msgid "Show the values as a table"
+msgstr ""
+
+msgid "Shower"
+msgstr ""
+
 msgid "Shown"
 msgstr ""
 
@@ -2745,6 +2877,9 @@ msgid "Skip and finish"
 msgstr ""
 
 msgid "Skipped at this level: {templates}"
+msgstr ""
+
+msgid "Sky blue"
 msgstr ""
 
 msgid "Slate"
@@ -2760,6 +2895,9 @@ msgid "Smooth the fitted sheet, tuck in the flat sheet, fluff the pillows, and s
 msgstr ""
 
 msgid "Sock Match"
+msgstr ""
+
+msgid "Sofa"
 msgstr ""
 
 msgid "Some balances are currently being clarified. Delivery and new requests wait until that is resolved — approval, rejection and cancellation stay possible."
@@ -2849,6 +2987,9 @@ msgstr ""
 msgid "Steer with the arrow keys, WASD, a swipe or the buttons; the robot drives on until furniture stops it. Space pauses."
 msgstr ""
 
+msgid "Storage"
+msgstr ""
+
 msgid "Straighten sheets and fluff pillows."
 msgstr ""
 
@@ -2883,6 +3024,9 @@ msgid "Sunday"
 msgstr ""
 
 msgid "Sunset"
+msgstr ""
+
+msgid "Sunshine"
 msgstr ""
 
 msgid "Swap part of the water and clean the panes."
@@ -2993,6 +3137,12 @@ msgstr ""
 msgid "Tasks you can see in this room"
 msgstr ""
 
+msgid "Teal"
+msgstr ""
+
+msgid "Television"
+msgstr ""
+
 msgid "Template \"%1$s\" is not available for level \"%2$s\""
 msgstr ""
 
@@ -3092,6 +3242,9 @@ msgstr ""
 msgid "The checklist changed since it was displayed. Reload and try again."
 msgstr ""
 
+msgid "The cleanliness at the end of each day. Today is the current value."
+msgstr ""
+
 msgid "The coin factor must be 1, 2 or 3"
 msgstr ""
 
@@ -3150,6 +3303,9 @@ msgid "The game could not be loaded."
 msgstr ""
 
 msgid "The games could not be loaded."
+msgstr ""
+
+msgid "The history starts today: from now on, the value of each day is kept."
 msgstr ""
 
 msgid "The house is already set up. Add tasks in the task list instead."
@@ -3470,7 +3626,13 @@ msgstr ""
 msgid "Toggles must be true or false"
 msgstr ""
 
+msgid "Toilet"
+msgstr ""
+
 msgid "Too many score submissions today. Try again tomorrow."
+msgstr ""
+
+msgid "Tools"
 msgstr ""
 
 msgid "Topics"
@@ -3483,6 +3645,12 @@ msgid "Total"
 msgstr ""
 
 msgid "Total: {total}%"
+msgstr ""
+
+msgid "Townhouse"
+msgstr ""
+
+msgid "Tree"
 msgstr ""
 
 msgid "Trim hedge and shrubs"
@@ -3521,6 +3689,9 @@ msgstr ""
 msgid "Unknown Task"
 msgstr ""
 
+msgid "Unknown colour"
+msgstr ""
+
 msgid "Unknown colour scheme"
 msgstr ""
 
@@ -3531,6 +3702,9 @@ msgid "Unknown field: %1$s"
 msgstr ""
 
 msgid "Unknown game"
+msgstr ""
+
+msgid "Unknown icon"
 msgstr ""
 
 msgid "Unknown member"
@@ -3831,6 +4005,9 @@ msgid "Work top to bottom, dust the shelves and decor, and wipe the nightstand a
 msgstr ""
 
 msgid "Work top to bottom, dust the shelves and furniture, and wipe the window sill."
+msgstr ""
+
+msgid "Yellow"
 msgstr ""
 
 msgid "Yesterday"
@@ -4136,6 +4313,9 @@ msgstr ""
 msgid "{days} days"
 msgstr ""
 
+msgid "{day}: {value}"
+msgstr ""
+
 msgid "{floors} floors, {rooms} rooms and {tasks} tasks were created"
 msgstr ""
 
@@ -4158,6 +4338,9 @@ msgid "{name} starts over: the games lock again and open with newly finished cho
 msgstr ""
 
 msgid "{name} was removed from the house"
+msgstr ""
+
+msgid "{name}: cleanliness of the last {n} weeks"
 msgstr ""
 
 msgid "{n} min ago"

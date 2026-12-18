@@ -649,30 +649,34 @@ and so never run a new migration step. It installs the build of the retained
 baseline (`$UpgradeSource` in the runner: version and release commit, exported
 with `git archive`) on an owned target, checks that this build ships exactly
 the pinned migrations, and populates it through that build's own services:
-preference rows in every state (an "off" nobody chose, an "on" with sound, a
-deliberate "off", a row created by ranking consent, members without a row) and
-pause rows in every stored state, the two the departure rule cancels in place
-included, and next to the family seed room tasks on a fixed weekly, a fixed
-monthly and a one-time rule. Then it replaces the files with the candidate under maintenance mode
+next to the family seed room tasks on a fixed weekly, a fixed monthly and a
+one-time rule and one that sleeps, preference rows with their command
+receipts (one of them without an actor, as an account erasure leaves it),
+pause rows in every stored state, a coin factor, a bonus day, a completion
+that closed its cycle, and today's stored suggestion. Then it replaces the
+files with the candidate under maintenance mode
 and runs `occ upgrade`, as a deployment does. `tests/recovery/upgrade-fixture.php`
 sits next to the app because it runs on both builds. It must fail on the state
 before the update, and afterwards find the expected changes and nothing else:
-the 30 app tables of the source build and the app config (except
+the 34 app tables of the source build and the app config (except
 `installed_version`) are compared row by row in every column that build had.
-The expected changes are the animation default (CS-PLAN-090) and the cutover
-to derived due windows (CS-PLAN-091 WP-B1, `upgrade-cycles.php`): four new,
-empty tables (cycles and their sub-task ticks, bonus periods and suggestion
-days; WP-B5 and WP-C added the latter two), and the new columns holding
-exactly the cutover values worked out from the stored rows — the day of the
-update per house, the streak bases, the anchor of every room task by its rule
-and the day of a fixed monthly rule; completions carry no cycle facts and every other new
-column its default. A second `occ upgrade` finds no work and changes nothing,
+The expected changes of the update from `0.8.0-alpha.5` to `0.8.0-alpha.6`
+(CS-PLAN-092 WP-S) are one new, empty table (the cleanliness history), three
+new columns that are null in every row (the appearance of floors and rooms),
+and the payload hash of every command receipt, which is the forgotten marker
+where the source build stored its unkeyed hash; every other column of the
+receipts is identical. A second `occ upgrade` finds no work and changes nothing,
 the read-only schema parity cases pass on the upgraded database, and the
-candidate's services read the default, take a first save that switches the
-animation off and reject a version from before the update. They also read a
-first window for every room task that had a schedule, evaluate the week of
-the cutover, and take one completion that closes exactly its cycle while the
-stored occurrences, members, agreements, revisions and ticks keep every row.
+candidate's services run on the upgraded household: the command of before
+the update, which the source build replayed, conflicts and changes nothing,
+while a new command stores a keyed hash and replays; the statistics count the
+cycle the source build closed; the cleanliness history reads today live, the
+first pass stores today once per room with a value and a second one writes
+nothing; a completion closes its cycle and the stored day follows the live
+reading (`upgrade-cycles.php`); and the timeline job runs without storing
+the day again. The fixture is rewritten for every release: the checks of
+the update to `0.8.0-alpha.5` (the animation default and the cutover to
+derived due windows) left with it.
 P4 supports
 `mysql`, `pgsql` and `sqlite` on the primary row, and `pgsql` on the AIO row's
 Nextcloud and PHP image, there without the Redis peer. Move `$UpgradeSource`
@@ -1524,8 +1528,9 @@ fixtures or lock choreography elsewhere:
   child's second budget on *Today*.
   `tests/integration/Db/SuggestionDayStepTest.php` — the schema step
   `Version1038`: it adds nothing a second time, and the runner leaves a
-  populated household and its snapshot as they are. Proof P4 reads the
-  suggestion on the upgraded household (`tests/recovery/upgrade-cycles.php`).
+  populated household and its snapshot as they are. Proof P4 carries a
+  suggestion day the source build stored through the update unchanged
+  (`tests/recovery/upgrade-cycles.php`).
   In the browser, `today-view.spec.ts` pins that today's suggestion stays
   when the energy changes during the day and that work created since joins,
   the calendar's week with the own energy and everyone's work on request, and
@@ -1566,13 +1571,74 @@ fixtures or lock choreography elsewhere:
   first day, late work counted on its work day (also a backdated one), a
   miss counted on the day it was recorded (the monthly case), private and
   owner-only tasks in the rows and category figures of the owner, an
-  assigned member and a child, a deleted and a sleeping task, five
-  statements for 4 and for 12 weeks, and the route for a member (200),
+  assigned member and a child, a deleted and a sleeping task, six
+  statements for 4 and for 12 weeks (two for the cycles, one per outcome,
+  since CS-PLAN-092 RF-092-04), and the route for a member (200),
   another period (400) and a non-member (403).
   `RegularityControllerTest` pins the envelope and that a failure gives no
   detail. `TaskRegularity.spec.js` and `regularity.spec.js` pin the section
   and its store (the latest read wins); `insights-flow.spec.ts` completes a
   task and finds it with its counts in both periods.
+- The cleanliness history (CS-PLAN-092 WP-S, ADR-025):
+  `tests/unit/Service/CleanlinessHistoryServiceTest.php` pins the rules of the
+  pass (the first pass stores every value for the house-local day, a later
+  one only what differs, a room without a value loses today's row, nothing
+  before a house exists) and of the read (both periods, stored days in whole
+  percent rounded half up, today live and today's row unread, a gap, a
+  deleted room in the house of its day and on no floor, another period
+  refused). `tests/integration/Service/CleanlinessHistoryTest.php` runs it on
+  the real database: five statements for a pass without a difference and six
+  for a completion that changes the row of its room only, a lost value, a past
+  day that a completion and a date correction leave alone, the deletion of a
+  room and a floor through their services, which keeps their past days, and
+  the read with its seven statements for 4 and for 12 weeks. `CleanlinessHistoryControllerTest`
+  pins the envelope, the refused period and that a failure gives no detail;
+  `TimelineJobTest` that the history is the job's last step.
+  `tests/integration/Db/HistoryAndAppearanceStepTest.php` pins the schema
+  step `Version1039` (the table with its keys, the three appearance columns,
+  the two indexes of the statistics read; the runner leaves a populated
+  household as it is) and `ReceiptHashStepTest.php` the data step
+  `Version1040` (every unkeyed hash forgotten, a receipt without an actor
+  included, no keyed one touched, nothing on a second run).
+  `cleanlinessChart.spec.js` pins the geometry (a gap splits the line, a day
+  alone is a dot, the labels thin out on a narrow chart),
+  `CleanlinessChart.spec.js` the slider over the days with pointer, touch
+  and keyboard, `CleanlinessHistory.spec.js` the section (period, the choice
+  of house, floor or room, the table, the start of the history, the fallback
+  when the structure cannot be read) and `cleanlinessHistory.spec.js` its
+  store. `insights-flow.spec.ts` reads the seeded five weeks in the browser:
+  today's values equal the room payloads, the gap splits the line, the
+  keyboard reads a day, a room's line and table, and the longer period says
+  where the values begin. Proof P4 runs the first pass and a completion on
+  the upgraded household.
+- Icons and colours of floors and rooms (CS-PLAN-092 WP-S, FEAT-UX-055):
+  `AppearanceCatalogTest` pins the catalog (33 icons, 12 colours, every icon
+  a room type stores, keys that fit their columns) and `changes()` (a field
+  left out, the empty value as automatic, a room's empty icon and every
+  value outside the catalog refused); `appearance.spec.js` compares the
+  client's lists with the server's, checks that every icon is in the
+  registry and has a name, and pins what a place shows without a choice
+  (a floor by its position, a room like its floor, a stored icon outside
+  the catalog). `placeColors.spec.js` reads `tokens.css`: every colour key
+  has a tile and an icon value in the light theme and in both dark blocks,
+  and the icon and the app's text reach 4.5:1 on the tile.
+  `RoomControllerTest`, `FloorControllerTest` and `HouseSetupServiceTest`
+  pin the rules of the routes (400 without a write for an unknown value,
+  only the named fields reach the service), `RoomServiceTest` and
+  `FloorServiceTest` what an update stores and that a changed appearance
+  is reported as a change. `tests/integration/Service/PlaceAppearanceTest.php`
+  runs the services on the real database (stored and read back in the
+  payloads, automatic as no value, a member refused without a change) and
+  `HouseSetupIntegrationTest` the setup. `PlaceTile.spec.js`,
+  `AppearancePicker.spec.js` and `PlaceEditDialog.spec.js` cover the tile,
+  the two radio groups and the dialog that sends only what changed; the
+  specs of the structure settings, the grouped task list, the task row and
+  the room picker that the tiles stand there. `settings.spec.ts` chooses an
+  icon and a colour as the owner in the browser and finds the tile in the
+  settings, the task list by room, the room choice and a row of *Today*,
+  for a child as well, with an unknown value and a child's write refused.
+  Proof P4 reads the floors and rooms of `0.8.0-alpha.5` as automatic and
+  chooses, resets and refuses on the upgraded household.
 - The derived cleanliness (CS-PLAN-092 WP-B, ADR-024):
   `tests/unit/Service/CleanlinessServiceTest.php` pins the curve on frozen
   days for every rule kind (after completion, fixed weekdays, a clamped month
@@ -1631,10 +1697,11 @@ fixtures or lock choreography elsewhere:
     serialization carries no `lastCleaned`; `TaskGroupList.spec.js` shows the
     day key.
   - *Receipt hashes (BUG-SEC-004).* `CommandServiceTest` pins that the stored
-    hash is not the digest of the payload alone, that a receipt with the
-    unkeyed hash keeps replaying and that it conflicts once the house forgot
-    its hash; `AccountErasureTest` shows that after an erasure no receipt of
-    the house carries a hash derived from the erased user ID. Unit tests
+    hash is not the digest of the payload alone and that a receipt from
+    before the keyed hash conflicts instead of replaying, with the forgotten
+    marker and with an unkeyed hash alike (CS-PLAN-092 RF-092-02: the update
+    forgot those hashes, `ReceiptHashStepTest`); `AccountErasureTest` shows
+    that an erasure leaves the hashes of the house alone. Unit tests
     build the service with `tests/unit/Service/KeyedTestCrypto.php`.
   - *Erasure rewrites (CR-SVC-69).* `AccountErasureTest` erases an account
     with 520 completions and 520 closed cycles that name its wallet and 15
@@ -1959,6 +2026,11 @@ The `family` profile creates a realistic family scenario:
 - First Floor: Master Bedroom (80%), Kids Bedroom (40%), Kids Bathroom (50%)
 - Second Floor: (empty, for expansion)
 
+**Cleanliness history (CS-PLAN-092 WP-S):** five weeks of stored days for the
+six rooms that have tasks, a steady wave per room, with one day left out (the
+ninth before today) and no row for today, so the chart of Insights has a line
+and a gap.
+
 **Tasks (12 total):**
 - Daily: Dishes, counters, trash, toys, beds
 - Weekly: Vacuum, dust, laundry, toilets, sinks
@@ -2088,6 +2160,66 @@ projections once each and no suggestion of its own; the calendar's week reads
 one range and one suggestion per shown week, and its filter reads nothing).
 
 ---
+
+### History reads after three years
+
+Statement counts are pinned by tests; times are measured, not asserted.
+`tests/measure/HistoryReadsMeasure.php` belongs to no suite. Run by path on a
+disposable database, it builds one household with 30 tasks that close a cycle
+every day for 1095 days (every 20th cycle missed, every 50th completion
+undone) and ten rooms with a stored day each, prints the median of seven runs
+per read and removes its rows again. It gathers planner statistics the way a
+production install has them: on MariaDB and PostgreSQL it asks for them after
+the bulk load (InnoDB and autovacuum gather them on their own); on SQLite it
+removes any, because SQLite gathers none unless asked and Nextcloud never
+asks:
+
+```bash
+vendor/bin/phpunit --configuration phpunit.integration.xml tests/measure/HistoryReadsMeasure.php
+```
+
+On the schema as shipped (2026-12-18, the frozen runtime images on one
+developer machine that was busier than in the run of 2026-12-17, median in
+ms):
+
+| Read | Rows | MariaDB | PostgreSQL | SQLite |
+|------|------|---------|------------|--------|
+| Timeline pass: reopened cycles without a closed row | 0 | 16.5 | 23.0 | 8.3 |
+| Statistics, 4 weeks (both statements) | 812 | 4.9 | 19.1 | 3.0 |
+| Statistics, 12 weeks (both statements) | 2492 | 17.5 | 21.5 | 9.3 |
+| Cleanliness history, the pass's rows from a day on | 10 | 0.5 | 0.6 | 0.3 |
+| Cleanliness history, the first stored day | 1 | 0.4 | 0.6 | 0.3 |
+| Cleanliness history, 12 weeks | 830 | 1.9 | 1.5 | 0.9 |
+
+The calmer run of 2026-12-17 gave 6.9, 10.4 and 4.2 ms for the pass read and
+3.0 to 9.7 ms for the statistics, its SQLite column with statistics the
+measurement had gathered. Without statistics SQLite's planner starts the done
+statement of the statistics read from `cycles(house_id, outcome, created_at)`
+and walks the done cycles of the house instead of the range on
+`completed_tasks(work_date)` (`EXPLAIN QUERY PLAN`, Interim Full review of
+CS-PLAN-092 WP-S): 9.3 ms after three years, far under the threshold, so the
+read and the indexes stay as they are.
+
+An earlier run of the same script, with the candidates created and dropped
+around the reads, decided the indexes of `Version1039` (CS-PLAN-092
+D-092-58: an index joins when it takes a read from a scan of the history to a
+range and the read is slower than 50 ms without it). The machine was busier
+during that run, so its figures compare with each other and not with the
+table above:
+
+- **The statistics read** as one statement over cycles and completions, without
+  an index for its period, took 111.6 ms (4 weeks) and 82.4 ms (12 weeks) on
+  MariaDB, 39.4 and 39.3 ms on PostgreSQL, 19.9 and 21.7 ms on SQLite. Neither
+  the indexes alone (73.7 and 72.3 ms on MariaDB) nor the split alone (76.1 and
+  92.2 ms) helped. Split into one statement per outcome **and** with
+  `cycles(house_id, outcome, created_at)` and `completed_tasks(work_date)` it
+  took 6.2 and 13.3 ms on MariaDB, 11.5 and 16.8 ms on PostgreSQL, 2.6 and
+  8.7 ms on SQLite. So the read was split and both indexes added (RF-092-04).
+- **The pass's read of reopened cycles** took 23.6 ms on MariaDB, 27.3 ms on
+  PostgreSQL and 10.9 ms on SQLite without an index on
+  `completed_tasks(room_task_id, undone_at)`, and 3.4, 19.2 and 16.4 ms with
+  it: under the threshold everywhere and slower on SQLite. No index was added
+  (RF-092-03).
 
 ## Time-Travel Testing (CS-PLAN-023)
 

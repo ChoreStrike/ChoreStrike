@@ -103,6 +103,7 @@ class TestDataServiceTest extends TestCase {
 			$this->taskCategories,
 			$this->arcadeStartPoints,
 			$this->colorSchemes,
+			$this->createMock(\OCA\ChoreStrike\Db\RoomDayMapper::class),
 		);
 	}
 

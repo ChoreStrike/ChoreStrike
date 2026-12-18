@@ -183,14 +183,16 @@ class RoomMapper extends QBMapper {
 	 * @param string $name The room name
 	 * @param ?string $icon The configured room icon
 	 * @param string $roomType The room type (defaults to 'generic')
+	 * @param ?string $color A colour key of the appearance catalog; null is automatic
 	 */
-	public function create(int $floorId, string $name, ?string $icon = null, string $roomType = 'generic'): Room {
+	public function create(int $floorId, string $name, ?string $icon = null, string $roomType = 'generic', ?string $color = null): Room {
 		$room = new Room();
 		$room->setFloorId($floorId);
 		$room->setName($name);
 		$room->setCleanliness(50);
 		$room->setMonsterCount(0);
 		$room->setIcon($icon ?? 'Home');
+		$room->setColor($color);
 		$room->setRoomType($roomType !== '' ? $roomType : 'generic');
 		$room->setCreatedAt(new \DateTime());
 

@@ -130,7 +130,7 @@ class RoomControllerIntegrationTest extends IntegrationTestCase {
 		$this->houseService->method('getInstanceId')->willReturn('test-instance');
 		$this->houseService->method('getOrCreateHouse')->willReturn($this->createMockHouse());
 		$this->authService->method('assertHouseMember')->willReturn($this->createMockHouseUser());
-		$this->roomService->method('updateRoomName')
+		$this->roomService->method('updateRoom')
 			->willReturn($room);
 
 		$response = $this->controller->update($roomId, $newName);

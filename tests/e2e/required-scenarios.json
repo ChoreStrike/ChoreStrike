@@ -22,6 +22,7 @@
     "insights-flow.spec.ts > Release: Insights Flow > an overloaded day shows on Today and in the calendar instead of refusing work",
     "insights-flow.spec.ts > Release: Insights Flow > insights renders stats cards, fairness table, and activity feed",
     "insights-flow.spec.ts > Release: Insights Flow > insights shows how regularly a completed task was done",
+    "insights-flow.spec.ts > Release: Insights Flow > insights shows the cleanliness of the last weeks",
     "insights-flow.spec.ts > Release: Insights Flow > navigation exposes the insights entry",
     "insights-flow.spec.ts > Release: Insights Flow > owner corrects a recorded work split from the activity history (WP3 §3.6)",
     "insights-flow.spec.ts > Release: Insights Flow > the caller wallet reads its exact minor-unit balance on Today after a reload"
@@ -107,6 +108,7 @@
   "settings.spec.ts": [
     "settings.spec.ts > Settings > A room in the list shows its tasks and can be renamed (FEAT-UX-049)",
     "settings.spec.ts > Settings > An owner adds a task category, gives it to a task, and the task list filters by it",
+    "settings.spec.ts > Settings > An owner gives a room an icon and a colour, and every member sees them (FEAT-UX-055)",
     "settings.spec.ts > Settings > Cold structure hydration survives room reconciliation",
     "settings.spec.ts > Settings > Floors list or empty state is displayed",
     "settings.spec.ts > Settings > Floors section is displayed with add button",

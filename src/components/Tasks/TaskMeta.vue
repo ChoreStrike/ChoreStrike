@@ -5,8 +5,12 @@
 
 <template>
 	<div class="task-facts">
-		<p v-if="location" class="task-location" data-testid="task-location">
-			{{ location }}
+		<p v-if="location" class="task-location">
+			<PlaceTile v-if="tile"
+				:tile="tile"
+				size="small"
+				data-testid="task-location-tile" />
+			<span data-testid="task-location">{{ location }}</span>
 		</p>
 		<div class="task-meta">
 			<span class="meta-item energy" data-testid="task-energy">
@@ -23,17 +27,21 @@
 </template>
 
 <script setup>
+import PlaceTile from '../Common/PlaceTile.vue'
 import { Icon } from '../Common/index.js'
 
 /**
  * The facts of a task below its title, the same on My Day, Tasks and in a
  * room (FEAT-UX-047). Pure presentation: the callers resolve the labels with
- * the helpers in utils/taskDisplay.js.
+ * the helpers in utils/taskDisplay.js. The place can lead with the room's
+ * icon on its colour (FEAT-UX-055).
  */
 defineProps({
 	energy: { type: Number, default: 0 },
 	recurrence: { type: String, default: '' },
 	location: { type: String, default: '' },
+	/** `{ icon, color }` of the room, or null for none. */
+	tile: { type: Object, default: null },
 	assignees: { type: String, default: '' },
 })
 </script>
@@ -41,6 +49,9 @@ defineProps({
 <style scoped>
 /* The main text colour: an overdue row is too dark for the muted one. */
 .task-location {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
 	margin: 0.1rem 0 0;
 	font-size: 0.85rem;
 	color: var(--color-main-text);

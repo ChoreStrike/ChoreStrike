@@ -50,6 +50,7 @@
 				<TaskMeta :energy="taskEnergy(item)"
 					:recurrence="recurrenceLabel(task)"
 					:location="location"
+					:tile="tile"
 					:assignees="assignmentLabel(assignees, userStore.houseUsers)" />
 				<p v-if="plannedLabel" class="task-planned" data-testid="catchup-planned">
 					{{ plannedLabel }}
@@ -141,6 +142,8 @@ const editing = ref(false)
 
 const task = computed(() => props.item.task)
 const roomTask = computed(() => props.item.roomTask)
+// Its own computed: a reread of the structure renders the row again only when its tile changed.
+const tile = computed(() => roomsStore.roomTile(roomTask.value.roomId))
 const id = computed(() => roomTask.value.id)
 const detailsId = computed(() => `task-row-details-${id.value}`)
 const cycle = computed(() => cycleOf(props.item) ?? null)

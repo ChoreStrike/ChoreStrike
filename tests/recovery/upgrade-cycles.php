@@ -6,239 +6,178 @@
  */
 declare(strict_types=1);
 
+use OCA\ChoreStrike\BackgroundJob\TimelineJob;
+use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\HouseMapper;
-use OCA\ChoreStrike\Db\RoomTaskMapper;
+use OCA\ChoreStrike\Db\RoomDayMapper;
+use OCA\ChoreStrike\Db\RoomMapper;
+use OCA\ChoreStrike\Exception\ForbiddenException;
+use OCA\ChoreStrike\Exception\ValidationException;
+use OCA\ChoreStrike\Service\AppearanceCatalog;
+use OCA\ChoreStrike\Service\CleanlinessHistoryService;
 use OCA\ChoreStrike\Service\CoinMultiplierService;
 use OCA\ChoreStrike\Service\CompletionService;
+use OCA\ChoreStrike\Service\FloorService;
+use OCA\ChoreStrike\Service\RegularityService;
+use OCA\ChoreStrike\Service\RoomCleanliness;
+use OCA\ChoreStrike\Service\RoomService;
 use OCA\ChoreStrike\Service\RoomTaskReadService;
 use OCA\ChoreStrike\Service\SuggestionService;
-use OCA\ChoreStrike\Service\WeeklyGoalService;
 use OCP\IDBConnection;
+use OCP\L10N\IFactory;
 
-// The cutover to derived due windows in the P4 app-upgrade proof
-// (CS-PLAN-091 WP-B1, ADR-021 decision 12). Functions only, loaded by
-// `upgrade-fixture.php` after its target guard; it runs nothing itself.
-// `verifyCutover` reads stored rows and so works on both builds;
-// `postcheckCycles` calls services the candidate alone has.
+// The derived model and the appearance of floors and rooms in the P4
+// app-upgrade proof (ADR-021, ADR-024, ADR-025, FEAT-UX-055). Functions
+// only, loaded by `upgrade-fixture.php` after its target guard; it runs
+// nothing itself. `seedDerivedFacts` runs on the source build and names
+// only what `0.8.0-alpha.5` has; the postchecks call services the
+// candidate alone has.
 
 /**
- * The live schedule revision, the valid completions and the earliest open
- * appointment of every room task, as the source build stored them.
+ * The first room task with an open cycle that was never completed, so no
+ * same-day rule can refuse its completion.
  *
- * @return array{0: array<int, array<string, mixed>>, 1: array<int, true>, 2: array<int, string>}
+ * @return array{0: int, 1: array<string, mixed>} Its id and its cycle block
  */
-function storedTimeline(array $before): array {
-	$revisions = [];
-	foreach ($before['chorestrike_schedule_revs'] as $revision) {
-		$id = (int)$revision['room_task_id'];
-		if ($revision['closed_at'] === null && (int)$revision['revision'] >= (int)($revisions[$id]['revision'] ?? 0)) {
-			$revisions[$id] = $revision;
-		}
-	}
-	$completed = [];
-	foreach ($before['chorestrike_completed_tasks'] as $completion) {
-		if ($completion['undone_at'] === null) {
-			$completed[(int)$completion['room_task_id']] = true;
-		}
-	}
-	// An appointment a restart replaced is not the open work (its successor is).
-	$replaced = [];
-	foreach ($before['chorestrike_occurrences'] as $occurrence) {
-		if ($occurrence['restart_of_id'] !== null) {
-			$replaced[(int)$occurrence['restart_of_id']] = true;
-		}
-	}
-	$firstOpen = [];
-	foreach ($before['chorestrike_occurrences'] as $occurrence) {
-		if ($occurrence['completion_id'] === null && $occurrence['covered_by_completion_id'] === null && $occurrence['kind'] === 'scheduled'
-			&& !isset($replaced[(int)$occurrence['id']])) {
-			$id = (int)$occurrence['room_task_id'];
-			$firstOpen[$id] = min($firstOpen[$id] ?? '9999-12-31', day($occurrence['planned_date']));
-		}
-	}
-	return [$revisions, $completed, $firstOpen];
-}
-
-/**
- * The cutover values of the columns the update added (ADR-021 decision
- * 12), worked out here from the rows the source build stored: where the
- * derived model starts, the streak bases, the anchor of every room task
- * and the day of a fixed monthly rule. Nothing else is filled: every
- * member reads the coin factor 1 from its column default and no stored
- * completion gets a frozen multiplier (decision 11).
- */
-function verifyCutover(array $before, array $after): string {
-	foreach ($after['chorestrike_houses'] as $house) {
-		$zone = new DateTimeZone((string)$house['timezone']);
-		// The day of the update (D-091-41); "yesterday" only once a house-local midnight has passed since.
-		$days = [(new DateTime('today', $zone))->format('Y-m-d'), (new DateTime('yesterday', $zone))->format('Y-m-d')];
-		check(in_array(day($house['cycles_from']), $days, true), 'Derived windows do not start on the day of the update');
-	}
-	foreach ($after['chorestrike_house_users'] as $member) {
-		check($member['streak_base'] !== null && (int)$member['streak_base'] === (int)$member['current_streak']
-			&& $member['longest_streak_base'] !== null && (int)$member['longest_streak_base'] === (int)$member['longest_streak'],
-			'The streak base is not the stored streak of member ' . $member['id']);
-		check((int)$member['coin_factor'] === 1, 'Member ' . $member['id'] . ' does not start at the coin factor 1');
-	}
-	foreach ($after['chorestrike_completed_tasks'] as $completion) {
-		check($completion['cycle_key'] === null && $completion['window_start_on'] === null && $completion['window_end_on'] === null,
-			'Stored completion ' . $completion['id'] . ' got cycle facts');
-		check($completion['bonus_percent'] === null && $completion['coin_factors'] === null,
-			'Stored completion ' . $completion['id'] . ' got a frozen multiplier');
-	}
-
-	[$revisions, $completed, $firstOpen] = storedTimeline($before);
-	$roomTasks = array_column($after['chorestrike_room_tasks'], null, 'id');
-	ksort($roomTasks);
-	$cases = ['fixed' => 0, 'completed' => 0, 'open' => 0, 'none' => 0];
-	$monthDays = [];
-	foreach ($roomTasks as $id => $roomTask) {
-		check($roomTask['cycle_key'] === null && $roomTask['sleeping_since'] === null && $roomTask['wake_on'] === null
-			&& (int)$roomTask['postpone_count'] === 0 && (int)$roomTask['postpone_days'] === 0 && (int)$roomTask['cycle_version'] === 0,
-			'Room task ' . $id . ' does not start from the defaults');
-		$revision = $revisions[$id] ?? null;
-		$fixed = $revision !== null && $revision['cadence_mode'] === 'fixed' && $revision['lifetime'] !== 'once';
-		if ($fixed && $revision['cadence_unit'] === 'month') {
-			// The lowest room task of a shared definition decides.
-			$monthDays[(int)$roomTask['task_id']] ??= (int)substr((string)day($revision['anchor_date']), 8, 2);
-		}
-		$case = $revision === null ? 'none' : ($fixed ? 'fixed' : (isset($completed[$id]) ? 'completed' : 'open'));
-		$cases[$case]++;
-		$expected = match ($case) {
-			'none', 'completed' => null,
-			'fixed' => day($revision['anchor_date']),
-			'open' => $firstOpen[$id] ?? day($revision['anchor_date']),
-		};
-		check(day($roomTask['anchor_on']) === $expected, 'Wrong anchor for room task ' . $id . ' (' . $case . ')');
-	}
-	check($cases['completed'] > 0 && $cases['open'] > 0 && $cases['fixed'] >= 2 && count($monthDays) === 1,
-		'The populated source must hold completed and open room tasks, fixed rules and one fixed monthly rule');
-	foreach ($after['chorestrike_tasks'] as $task) {
-		$day = $task['fixed_month_day'] === null ? null : (int)$task['fixed_month_day'];
-		check($day === ($monthDays[(int)$task['id']] ?? null), 'Wrong monthly day for definition ' . $task['id']);
-	}
-	return count($roomTasks) . ' room tasks anchored by rule (' . $cases['fixed'] . ' fixed, ' . $cases['open'] . ' from the open appointment, '
-		. $cases['completed'] . ' on their last completion, ' . $cases['none'] . ' without a schedule), ' . count($monthDays) . ' monthly days';
-}
-
-function countRows(string $table): int {
+function completableRoomTask(int $houseId): array {
 	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
-	return (int)$qb->select($qb->func()->count('*'))->from($table)->executeQuery()->fetchOne();
-}
-
-/**
- * Derived windows on the upgraded rows, through the candidate's services:
- * every room task that had a schedule reads a first window, the week that
- * holds the cutover evaluates from stored appointments and cycles
- * together, and one completion closes exactly one cycle while the stored
- * timeline keeps every row. The coin multipliers work on the upgraded
- * household: a factor the owner sets is frozen with that completion and
- * pays its coins, and the wallets of everyone else stay as stored. Last,
- * the live suggestion reads the upgraded household.
- */
-function postcheckCycles(int $houseId): string {
-	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
-	[$revisions, $completed] = storedTimeline($before);
-	$mom = member($houseId, 'mom');
+	$completed = array_flip(array_map(intval(...), array_column($qb->select('room_task_id')->from('chorestrike_completed_tasks')->executeQuery()->fetchAll(), 'room_task_id')));
 	$read = \OC::$server->get(RoomTaskReadService::class);
-	$roomTasks = $read->getHouseRoomTasks($houseId, $mom)->roomTasks;
+	$roomTasks = $read->getHouseRoomTasks($houseId, member($houseId, 'mom'))->roomTasks;
 	$facts = $read->cycleFacts($houseId, $roomTasks);
-	$windows = 0;
-	$target = null;
 	foreach ($roomTasks as $roomTask) {
 		$id = (int)$roomTask->getId();
 		$block = $facts[$id]['block'] ?? null;
-		$spent = ($revisions[$id]['lifetime'] ?? null) === 'once' && isset($completed[$id]);
-		check($block !== null || !isset($revisions[$id]) || $spent, 'Scheduled room task ' . $id . ' reads no cycle');
-		if (!isset($block['cycleKey'])) {
-			continue;
+		if (isset($block['cycleKey']) && !isset($completed[$id])) {
+			return [$id, $block];
 		}
-		check($block['windowStartOn'] <= $block['windowEndOn'], 'Room task ' . $id . ' reads no sound window');
-		$windows++;
-		// Never completed, so no same-day rule can refuse the completion below.
-		$target ??= isset($completed[$id]) ? null : [$id, $block];
 	}
-	check($windows > 0 && $target !== null, 'No upgraded room task reads a first window that can be completed');
+	throw new RuntimeException('No room task reads a cycle that can be completed');
+}
 
-	$goal = \OC::$server->get(WeeklyGoalService::class)->getWeeklyGoalProgress($houseId);
-	check($goal['eligible'] >= $goal['onTime'] && $goal['targetPercent'] === 80, 'The week of the cutover does not evaluate');
-
-	[$roomTaskId, $block] = $target;
-	$multipliers = postcheckMultipliers($houseId, $before);
+function completeAsMom(int $houseId): array {
+	[$roomTaskId, $block] = completableRoomTask($houseId);
 	$result = \OC::$server->get(CompletionService::class)->complete($houseId, 'mom', $roomTaskId, uuid(),
 		$block['cycleKey'], (int)$block['expectedVersion'], [['userId' => 'mom', 'sharePct' => 100]], true);
-	$db = \OC::$server->get(IDBConnection::class);
-	$qb = $db->getQueryBuilder();
-	$closed = $qb->select('*')->from('chorestrike_cycles')->executeQuery()->fetchAll();
-	check(count($closed) === 1 && (int)$closed[0]['room_task_id'] === $roomTaskId && $closed[0]['cycle_key'] === $block['cycleKey']
-		&& $closed[0]['outcome'] === 'done' && (int)$closed[0]['completion_id'] === (int)$result['completionId'],
-		'The completion did not close exactly its cycle');
-	$qb = $db->getQueryBuilder();
-	$stored = $qb->select('cycle_key', 'window_start_on', 'window_end_on', 'bonus_percent', 'coin_factors', 'total_energy')->from('chorestrike_completed_tasks')
-		->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$result['completionId'])))->executeQuery()->fetch();
-	check($stored['cycle_key'] === $block['cycleKey'] && day($stored['window_end_on']) !== null, 'The completion did not freeze its cycle');
-	checkFrozenMultipliers($houseId, $stored, $before);
-	$fresh = $read->cycleFacts($houseId, [\OC::$server->get(RoomTaskMapper::class)->find($roomTaskId)])[$roomTaskId]['block'] ?? null;
-	check(($fresh['cycleKey'] ?? null) !== $block['cycleKey'], 'The completed cycle is still the current one');
-	foreach (['chorestrike_occurrences', 'chorestrike_occ_members', 'chorestrike_agreements', 'chorestrike_schedule_revs', 'chorestrike_chk_progress'] as $table) {
-		check(countRows($table) === count($before[$table]), 'The completion changed the stored timeline in ' . $table);
-	}
-	return $windows . ' first windows read; a completion closed cycle ' . $block['cycleKey'] . ' and left the stored timeline alone; ' . $multipliers
-		. '; ' . postcheckSuggestion($houseId, $before);
+	return [$roomTaskId, (string)$block['cycleKey'], (int)$result['completionId']];
 }
 
 /**
- * The live suggestion on the upgraded household (CS-PLAN-091 WP-C,
- * ADR-022): its first read places the upgraded windows over the horizon
- * and stores today's list once; a second read keeps that list. The stored
- * timeline keeps every row.
+ * Facts of the derived model as the source build stores them: a coin
+ * factor and bonus days the owner set, a completion that closed its cycle
+ * and froze both multipliers, and today's stored suggestion.
  */
-function postcheckSuggestion(int $houseId, array $before): string {
-	$house = \OC::$server->get(HouseMapper::class)->find($houseId);
-	$service = \OC::$server->get(SuggestionService::class);
-	check(countRows('chorestrike_suggestion_days') === 0, 'A suggestion day was stored before the first read');
-	$first = $service->view($house, new DateTime());
-	$second = $service->view($house, new DateTime());
-	check(countRows('chorestrike_suggestion_days') === 1, 'The first read did not store today exactly once');
-	check($first->plan->placements() !== [] && $first->today() == $second->today(), 'The list of today did not hold between two reads');
-	foreach (['chorestrike_occurrences', 'chorestrike_occ_members', 'chorestrike_agreements', 'chorestrike_schedule_revs'] as $table) {
-		check(countRows($table) === count($before[$table]), 'The suggestion changed the stored timeline in ' . $table);
-	}
-	return count($first->plan->placements()) . ' cycles placed over the horizon, today stored once';
-}
-
-/**
- * The owner's two multipliers on the upgraded household, before the
- * completion of the postcheck: mom's coin factor becomes 2 and bonus days
- * start today. No stored row but mom's membership changes.
- */
-function postcheckMultipliers(int $houseId, array $before): string {
+function seedDerivedFacts(int $houseId): string {
 	member($houseId, 'mom');
-	$service = \OC::$server->get(CoinMultiplierService::class);
-	check($service->setFactor($houseId, 'mom', 2, uuid())->getCoinFactor() === 2, 'The coin factor of the upgraded member did not hold');
-	$zone = new DateTimeZone((string)$before['chorestrike_houses'][0]['timezone']);
-	$period = $service->startPeriod($houseId, (new DateTime('now', $zone))->format('Y-m-d'), 1, uuid());
-	check(countRows('chorestrike_bonus_periods') === 1 && $period->getCancelledAt() === null, 'The bonus period was not stored once');
-	return 'coin factor 2 and a bonus day set on the upgraded household';
+	$house = \OC::$server->get(HouseMapper::class)->find($houseId);
+	$multipliers = \OC::$server->get(CoinMultiplierService::class);
+	check($multipliers->setFactor($houseId, 'mom', 2, uuid())->getCoinFactor() === 2, 'The coin factor did not hold on the source build');
+	$today = (new DateTime('now', new DateTimeZone((string)$house->getTimezone())))->format('Y-m-d');
+	check($multipliers->startPeriod($houseId, $today, 1, uuid())?->getCancelledAt() === null, 'The bonus day was not stored on the source build');
+
+	[$roomTaskId, $cycleKey, $completionId] = completeAsMom($houseId);
+	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
+	$closed = $qb->select('*')->from('chorestrike_cycles')
+		->where($qb->expr()->eq('completion_id', $qb->createNamedParameter($completionId)))->executeQuery()->fetchAll();
+	check(count($closed) === 1 && (int)$closed[0]['room_task_id'] === $roomTaskId && $closed[0]['cycle_key'] === $cycleKey && $closed[0]['outcome'] === 'done',
+		'The completion did not close exactly its cycle on the source build');
+
+	$placed = count(\OC::$server->get(SuggestionService::class)->view($house, new DateTime())->plan->placements());
+	check($placed > 0 && countRows('chorestrike_suggestion_days') === 1, 'The source build did not store today\'s suggestion once');
+	return 'coin factor 2, a bonus day, a completion that closed cycle ' . $cycleKey . ' and today\'s suggestion stored by the source build';
 }
 
 /**
- * The completion of the postcheck froze the factor of every member and the
- * percent of its work day, and paid mom `10 × E × 100 × 2 × 150 / 100`
- * coin minor on top of the balance the source build stored.
- *
- * @param array<string, mixed> $stored The completion row
+ * The derived model on the upgraded rows, through the candidate's
+ * services. The cycle the source build closed counts in the statistics.
+ * The cleanliness history is empty and reads today live; the first pass
+ * stores today once per room that has a value and a second one writes
+ * nothing. A completion closes its cycle, and afterwards the stored day
+ * is again the live reading. The timeline job runs on the upgraded
+ * household. No row the source build stored about work disappears.
  */
-function checkFrozenMultipliers(int $houseId, array $stored, array $before): void {
+function postcheckDerived(int $houseId): string {
+	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
 	$mom = member($houseId, 'mom');
-	$factors = json_decode((string)$stored['coin_factors'], true, 512, JSON_THROW_ON_ERROR);
-	check((int)$stored['bonus_percent'] === 150 && ($factors[(int)$mom->getWalletId()] ?? null) === 2
-		&& array_sum($factors) === count($factors) + 1, 'The completion did not freeze the multipliers of its day');
-	$wallets = array_column($before['chorestrike_wallets'], 'booked_minor', 'id');
-	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
-	$rows = $qb->select('id', 'booked_minor')->from('chorestrike_wallets')->executeQuery()->fetchAll();
-	foreach ($rows as $row) {
-		$paid = (int)$row['id'] === (int)$mom->getWalletId() ? 10 * (int)$stored['total_energy'] * 100 * 2 * 150 / 100 : 0;
-		check((int)$row['booked_minor'] === (int)($wallets[(int)$row['id']] ?? 0) + $paid, 'Wallet ' . $row['id'] . ' was not paid what the frozen multipliers say');
+	$house = \OC::$server->get(HouseMapper::class)->find($houseId);
+	$now = new DateTime();
+
+	$statistics = \OC::$server->get(RegularityService::class)->forViewer($house, $mom, 4, $now);
+	$closedBefore = array_values(array_filter($before['chorestrike_cycles'], static fn (array $cycle): bool => $cycle['completion_id'] !== null));
+	$counted = array_column($statistics['tasks'], 'closed', 'roomTaskId');
+	foreach ($closedBefore as $cycle) {
+		check(($counted[(int)$cycle['room_task_id']] ?? 0) >= 1, 'The statistics do not count the cycle the source build closed for room task ' . $cycle['room_task_id']);
 	}
+	check($closedBefore !== [], 'The populated source holds no closed cycle');
+
+	$history = \OC::$server->get(CleanlinessHistoryService::class);
+	check(countRows('chorestrike_room_days') === 0, 'A day was stored before the first pass');
+	$view = $history->forHouse($house, 4, $now);
+	check($view['firstDay'] === null && count($view['days']) === 28 && end($view['house']) !== null
+		&& count($view['rooms']) === count($before['chorestrike_rooms']), 'The upgraded household does not read its cleanliness of today');
+	$written = $history->record($house, $now);
+	check($written > 0 && countRows('chorestrike_room_days') === $written, 'The first pass did not store today once per room with a value');
+	check($history->record($house, $now) === 0, 'A second pass wrote the day again');
+
+	[, $cycleKey] = completeAsMom($houseId);
+	check($history->record($house, $now) <= 1, 'A completion changed the day of more than its room');
+	$live = array_map(CleanlinessHistoryService::toStored(...), \OC::$server->get(RoomCleanliness::class)->readingsOf($house, null, $now, false)['values']);
+	$stored = \OC::$server->get(RoomDayMapper::class)->findDay($houseId, (string)$view['to']);
+	ksort($live);
+	ksort($stored);
+	check($live === $stored, 'The stored day is not the live reading');
+
+	\OC::$server->get(TimelineJob::class)->reconcileAt($now);
+	check(countRows('chorestrike_room_days') === count($stored), 'The timeline job stored the day again');
+	foreach (['chorestrike_completed_tasks' => 1, 'chorestrike_cycles' => 1, 'chorestrike_work_shares' => 1, 'chorestrike_room_tasks' => 0, 'chorestrike_tasks' => 0] as $table => $added) {
+		check(countRows($table) >= count($before[$table]) + $added, 'Rows of the source build are missing in ' . $table);
+	}
+	return 'closed cycles of the source build counted in the statistics: ' . count($closedBefore) . '; today read live and stored once for ' . $written
+		. ' rooms; a completion closed cycle ' . $cycleKey . ' and the stored day follows the live reading; the timeline job ran';
+}
+
+/**
+ * Icons and colours on the upgraded household (FEAT-UX-055): what the
+ * source build stored reads as automatic, the owner's choice holds and
+ * goes back to automatic, a value outside the catalog is refused before a
+ * write, and a member's choice is refused.
+ */
+function postcheckAppearance(int $houseId): string {
+	$floors = \OC::$server->get(FloorMapper::class);
+	$rooms = \OC::$server->get(RoomMapper::class);
+	$floor = $floors->findByHouseId($houseId)[0] ?? null;
+	$room = $rooms->findByHouseId($houseId)[0] ?? null;
+	check($floor !== null && $room !== null, 'The populated source holds no floor or room');
+	check($floor->getIcon() === null && $floor->getColor() === null && $room->getColor() === null, 'A floor or room of the source build is not automatic');
+	$floorId = (int)$floor->getId();
+	$roomId = (int)$room->getId();
+	$icon = $room->getIcon();
+
+	member($houseId, 'mom');
+	\OC::$server->get(FloorService::class)->updateFloor($floorId, $floor->getName(), ['icon' => 'Home', 'color' => 'teal']);
+	$roomService = \OC::$server->get(RoomService::class);
+	$roomService->updateRoom($roomId, $room->getName(), ['color' => 'pink']);
+	$stored = $floors->find($floorId);
+	check($stored->getIcon() === 'Home' && $stored->getColor() === 'teal' && $stored->getName() === $floor->getName(), "The owner's choice for a floor did not hold");
+	$stored = $rooms->find($roomId);
+	check($stored->getColor() === 'pink' && $stored->getIcon() === $icon && $stored->getName() === $room->getName(), "The owner's colour for a room did not hold, or moved its icon or name");
+
+	\OC::$server->get(FloorService::class)->updateFloor($floorId, $floor->getName(), ['icon' => null, 'color' => null]);
+	$stored = $floors->find($floorId);
+	check($stored->getIcon() === null && $stored->getColor() === null, 'A floor did not go back to automatic');
+
+	try {
+		AppearanceCatalog::changes(\OC::$server->get(IFactory::class)->get('chorestrike'), 'Rocket', '#ff0000');
+		check(false, 'A value outside the catalog was taken');
+	} catch (ValidationException) {
+	}
+
+	member($houseId, 'kid');
+	try {
+		$roomService->updateRoom($roomId, $room->getName(), ['color' => 'red']);
+		check(false, 'A member changed the colour of a room');
+	} catch (ForbiddenException) {
+	}
+	check($rooms->find($roomId)->getColor() === 'pink', "A refused choice changed the room's colour");
+	return 'floors and rooms of the source build read as automatic; the owner chose and reset an icon and a colour; an unknown value and a member were refused';
 }

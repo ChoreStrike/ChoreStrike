@@ -10,6 +10,8 @@ namespace OCA\ChoreStrike\Controller;
 
 use OCA\ChoreStrike\Exception\ForbiddenException;
 use OCA\ChoreStrike\Exception\NotFoundException;
+use OCA\ChoreStrike\Exception\ValidationException;
+use OCA\ChoreStrike\Service\AppearanceCatalog;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\FloorService;
@@ -51,14 +53,14 @@ class FloorController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 */
-	public function create(?string $name = null, ?int $sortOrder = null): JSONResponse {
-		return $this->createFloorResponse($name, $sortOrder);
+	public function create(?string $name = null, ?int $sortOrder = null, ?string $icon = null, ?string $color = null): JSONResponse {
+		return $this->createFloorResponse($name, $sortOrder, $icon, $color);
 	}
 
 	/**
 	 * Build a floor create response from explicit arguments or request params.
 	 */
-	private function createFloorResponse(?string $name = null, ?int $sortOrder = null): JSONResponse {
+	private function createFloorResponse(?string $name = null, ?int $sortOrder = null, ?string $icon = null, ?string $color = null): JSONResponse {
 		try {
 			$resolvedName = $name ?? $this->resolveNullableString('name');
 			$resolvedSortOrder = $sortOrder ?? $this->resolveNullableInt('sortOrder');
@@ -73,18 +75,27 @@ class FloorController extends Controller {
 				], 400);
 			}
 
+			// FEAT-UX-055: an icon and a colour are keys of the catalog.
+			$appearance = AppearanceCatalog::changes(
+				$this->l,
+				$icon ?? $this->resolveNullableString('icon'),
+				$color ?? $this->resolveNullableString('color'),
+			);
+
 			$instanceId = $this->houseService->getInstanceId();
 			$house = $this->houseService->getOrCreateHouse($instanceId);
 
 			// Require house membership for creation
 			$this->authService->assertHouseMember($house->getId());
 
-			$floor = $this->floorService->createFloor($house->getId(), $resolvedName, $resolvedSortOrder);
+			$floor = $this->floorService->createFloor($house->getId(), $resolvedName, $resolvedSortOrder, $appearance);
 
 			return new JSONResponse([
 				'success' => true,
 				'data' => $floor->jsonSerialize()
 			]);
+		} catch (ValidationException $e) {
+			return ControllerErrorFormatter::validation($e);
 		} catch (ForbiddenException $e) {
 			return ControllerErrorFormatter::forbiddenResponse($e);
 		} catch (\Exception $e) {
@@ -163,11 +174,12 @@ class FloorController extends Controller {
 	}
 
 	/**
-	 * Update floor name
+	 * Update a floor: its name, and its icon and colour when given. A field
+	 * left out stays as it is; the empty value is automatic (FEAT-UX-055).
 	 *
 	 * @NoAdminRequired
 	 */
-	public function update(int $id, string $name): JSONResponse {
+	public function update(int $id, string $name, ?string $icon = null, ?string $color = null): JSONResponse {
 		try {
 			$instanceId = $this->houseService->getInstanceId();
 			$house = $this->houseService->getOrCreateHouse($instanceId);
@@ -184,12 +196,15 @@ class FloorController extends Controller {
 				], 400);
 			}
 
-			$floor = $this->floorService->updateFloorName($id, $name);
+			$appearance = AppearanceCatalog::changes($this->l, $icon, $color);
+			$floor = $this->floorService->updateFloor($id, $name, $appearance);
 
 			return new JSONResponse([
 				'success' => true,
 				'data' => $floor->jsonSerialize()
 			]);
+		} catch (ValidationException $e) {
+			return ControllerErrorFormatter::validation($e);
 		} catch (NotFoundException $e) {
 			return ControllerErrorFormatter::notFoundResponse($e);
 		} catch (ForbiddenException $e) {

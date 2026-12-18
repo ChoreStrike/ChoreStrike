@@ -20,6 +20,7 @@ const {
 	usePreferencesStore,
 	useRankingStore,
 	useRegularityStore,
+	useCleanlinessHistoryStore,
 	useGameStore,
 	useMinigameStore,
 	useHouseStore,
@@ -38,6 +39,7 @@ const {
 	usePreferencesStore: require('../../../src/store/preferences.js').usePreferencesStore,
 	useRankingStore: require('../../../src/store/ranking.js').useRankingStore,
 	useRegularityStore: require('../../../src/store/regularity.js').useRegularityStore,
+	useCleanlinessHistoryStore: require('../../../src/store/cleanlinessHistory.js').useCleanlinessHistoryStore,
 	useGameStore: require('../../../src/store/game.js').useGameStore,
 	useMinigameStore: require('../../../src/store/minigame.js').useMinigameStore,
 	useHouseStore: require('../../../src/store/house.js').useHouseStore,
@@ -73,6 +75,7 @@ describe('useStoreReset composable', () => {
 		usePreferencesStore().taskDigestEnabled = true
 		useRankingStore().entries = [{ houseUserId: 1 }]
 		useRegularityStore().view = { weeks: 4, tasks: [{ roomTaskId: 1 }], categories: [] }
+		useCleanlinessHistoryStore().view = { weeks: 4, days: ['2026-12-17'], house: [50], floors: [], rooms: [] }
 		useGameStore().gameState = { wallet: {} }
 		useMinigameStore().ensureSlice('snake').personalBest = { score: 42 }
 		useHouseStore().house = { id: 1, name: 'Old House' }
@@ -100,6 +103,7 @@ describe('useStoreReset composable', () => {
 		expect(usePreferencesStore().taskDigestEnabled).toBe(false)
 		expect(useRankingStore().entries).toEqual([])
 		expect(useRegularityStore().view).toBeNull()
+		expect(useCleanlinessHistoryStore().view).toBeNull()
 		expect(useGameStore().gameState).toBeNull()
 		expect(useMinigameStore().byGame).toEqual({})
 		expect(useHouseStore().house).toBeNull()

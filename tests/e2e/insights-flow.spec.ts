@@ -12,6 +12,8 @@
  *   overcapacity warning, CS-PLAN-091 WP-C).
  * - /insights shows how regularly tasks get done (FEAT-UX-058, CS-PLAN-092
  *   WP-D): a completed task appears with its counts, for both periods.
+ * - /insights shows the cleanliness of the last weeks (ADR-025, CS-PLAN-092
+ *   WP-S): the kept days and today's live value, as a line and as a table.
  *
  * The completion and the overload tasks are created via the API (the
  * deterministic data path); the assertions are UI-driven because these are
@@ -27,6 +29,7 @@ import { createUserContext } from './fixtures/auth-contexts.ts'
 import { completeRoomTaskViaApi, newCommandId, postCompletionWithReceipt, resolveCycleReceipt } from './fixtures/completion-api.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
 import { houseDateOffset } from './fixtures/house-clock.js'
+import { listRoomValues } from './fixtures/rooms.ts'
 
 /**
  * Corrections sit behind a tap on the activity line (CS-PLAN-090 WP-E):
@@ -187,6 +190,90 @@ test.describe('Release: Insights Flow', () => {
 			await expect(section.getByTestId('regularity-weeks-12')).toHaveAttribute('aria-pressed', 'true')
 			await expect(section.getByTestId(`regularity-task-${roomTask!.id}`)).toBeVisible()
 			await expect(section.getByTestId('regularity-error')).toHaveCount(0)
+		} finally {
+			await context.close()
+		}
+	})
+
+	// ADR-025 (CS-PLAN-092 WP-S): the seed keeps five weeks of days, one of
+	// them without a pass; today is read live and agrees with the room
+	// payloads of the rest of the app.
+	test('insights shows the cleanliness of the last weeks', async ({ browser, seededData }) => {
+		expect(seededData).not.toBeNull()
+
+		const { context, page } = await createUserContext(browser, 'mom')
+		try {
+			const read = await page.request.get('/apps/chorestrike/api/v1/house/cleanliness-history?weeks=4', { headers: { Accept: 'application/json' } })
+			expect(read.status()).toBe(200)
+			const history = (await read.json()).data as {
+				from: string
+				to: string
+				firstDay: string | null
+				days: string[]
+				house: Array<number | null>
+				rooms: Array<{ id: number, floorId: number, values: Array<number | null> }>
+			}
+			expect(history.days).toHaveLength(28)
+			expect([history.days[0], history.days[27]]).toEqual([history.from, history.to])
+			// The seed keeps five weeks: the history began before the four of the period.
+			expect(history.firstDay !== null && history.firstDay < history.from, 'the first stored day lies before the period').toBe(true)
+			expect(history.house[27], 'the house has a value today').not.toBeNull()
+			expect(history.house[27 - 9], 'the day the seed left out is a gap').toBeNull()
+			const refused = await page.request.get('/apps/chorestrike/api/v1/house/cleanliness-history?weeks=5', { headers: { Accept: 'application/json' } })
+			expect(refused.status()).toBe(400)
+
+			// Today's value of every room is the one the room payloads carry.
+			const live = await listRoomValues(page)
+			expect(Object.fromEntries(history.rooms.map((room) => [room.id, room.values[27]]))).toEqual(Object.fromEntries(live.map((room) => [room.id, room.cleanliness])))
+			const room = live.find((candidate) => candidate.cleanliness !== null)!
+
+			await page.goto('/apps/chorestrike/#/insights')
+			const section = page.getByTestId('insights-cleanliness-history')
+			const chart = section.getByTestId('cleanliness-chart')
+			await expect(chart).toBeVisible({ timeout: 20000 })
+			await expect(section.getByTestId('cleanliness-weeks-4')).toHaveAttribute('aria-pressed', 'true')
+			await expect(chart).toHaveAttribute('aria-label', 'Whole household: cleanliness of the last 4 weeks')
+			await expect(section.getByTestId('cleanliness-end-label')).toHaveText(`${history.house[27]}%`)
+			await expect(section.getByTestId('cleanliness-readout')).toHaveText(new RegExp(`^\\s*${history.house[27]}%\\s*Today\\s*$`))
+			// The whole period is kept: nothing to say about its start.
+			await expect(section.getByTestId('cleanliness-history-start')).toHaveCount(0)
+			// The gap splits the line in two.
+			await expect(chart.locator('path.line')).toHaveCount(2)
+
+			// The keyboard reads the days: yesterday, then the day without a value.
+			await chart.focus()
+			await chart.press('ArrowLeft')
+			await expect(chart).toHaveAttribute('aria-valuenow', '26')
+			await expect(chart).toHaveAttribute('aria-valuetext', new RegExp(`: ${history.house[26]}%$`))
+			// A vertical hairline has no area: it is there, which is all a count can say.
+			await expect(section.getByTestId('cleanliness-crosshair')).toHaveCount(1)
+			for (let step = 0; step < 8; step++) {
+				await chart.press('ArrowLeft')
+			}
+			await expect(chart).toHaveAttribute('aria-valuetext', /: No value$/)
+			await chart.press('Escape')
+			await expect(chart).toHaveAttribute('aria-valuenow', '27')
+			await expect(section.getByTestId('cleanliness-crosshair')).toHaveCount(0)
+
+			await section.getByTestId('cleanliness-subject').selectOption(`room:${room.id}`)
+			await expect(chart).toHaveAttribute('aria-label', `${room.name}: cleanliness of the last 4 weeks`)
+			await expect(section.getByTestId('cleanliness-end-label')).toHaveText(`${room.cleanliness}%`)
+			const table = section.getByTestId('cleanliness-table')
+			await table.locator('summary').click()
+			await expect(table.locator('caption')).toHaveText(room.name)
+			await expect(table.locator('tbody tr')).toHaveCount(27)
+			await expect(table.locator('tbody tr').first()).toHaveText(new RegExp(`^\\s*Today\\s*${room.cleanliness}%\\s*$`))
+
+			const twelve = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/api/v1/house/cleanliness-history')
+				&& new URL(response.url()).searchParams.get('weeks') === '12')
+			await section.getByTestId('cleanliness-weeks-12').click()
+			expect((await twelve).status()).toBe(200)
+			await expect(section.getByTestId('cleanliness-weeks-12')).toHaveAttribute('aria-pressed', 'true')
+			// The seed holds five weeks: the longer period says where the values begin.
+			await expect(section.getByTestId('cleanliness-history-start')).toContainText('No value was kept before')
+			await expect(chart).toHaveAttribute('aria-valuemax', '83')
+			await expect(chart).toHaveAttribute('aria-label', `${room.name}: cleanliness of the last 12 weeks`)
+			await expect(section.getByTestId('cleanliness-history-error')).toHaveCount(0)
 		} finally {
 			await context.close()
 		}

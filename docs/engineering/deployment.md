@@ -319,9 +319,10 @@ Afterwards `total_rows` is unchanged, `animation_on` equals `total_rows` and
 `version_sum` is the earlier value plus `total_rows`; the second query returns
 0 and 0.
 The P4 proof of the
-[preservation runner](testing.md#isolated-supported-database-matrix) runs this
-update from the installed build on all three providers and checks the cutover
-values against the stored rows (`tests/recovery/upgrade-cycles.php`). Since the
+[preservation runner](testing.md#isolated-supported-database-matrix) ran this
+update from the then installed build on all three providers and checked the
+cutover values against the stored rows (its fixture is rewritten for every
+update and now holds the checks of the next one). Since the
 verified deployment of 2026-11-24 the five steps are pinned in
 `tests/migrations/applied-migrations.json` with the SHA-256 from the operator's
 report and are immutable.
@@ -345,6 +346,52 @@ was changed before the update shows the definition's energy on its row. The
 smoke of 2026-11-24 was reported as a whole, without this row on its own; the
 operator closed BUG-UX-014 on the automated evidence of the derived windows
 (2026-12-03).
+
+**Expected data change of the update to `0.8.0-alpha.6`** (not deployed yet;
+CS-PLAN-092). It carries two migration steps, the 32nd and 33rd on the retained
+baseline:
+
+| Step | Kind | Change |
+|------|------|--------|
+| `1039Date20261217000000` | schema ([ADR-025](../adr/ADR-025-cleanliness-history.md); CS-PLAN-092 D-092-56, RF-092-04) | new table `room_days` (the cleanliness history); new columns `floors.icon`, `floors.color` and `rooms.color` (empty); new indexes `idx_cycle_house_outcome` on `cycles` and `idx_ct_work_date` on `completed_tasks` |
+| `1040Date20261217000000` | data (BUG-SEC-004, CS-PLAN-092 Q-092-11, RF-092-02) | `commands`: `payload_hash` becomes the marker `k1:-` in every row whose hash is not keyed, which on the installed build is every row |
+
+Inside the maintenance window the before/after comparison therefore expects:
+the same row count in every existing table; one new, empty table (35 app
+tables instead of 34); the three new columns empty in every row; in
+`commands` the change of step 1040 and every other column identical; every
+other app table and the app config except `installed_version` identical. No
+completion, work share, ledger entry, cycle, streak or setting is rewritten.
+The operator runs the first query before and after the update, and the second
+one only after it, before cron and the writers resume (check the table prefix
+of the instance):
+
+```sql
+SELECT count(*) AS total_rows,
+       coalesce(sum(CASE WHEN payload_hash LIKE 'k1:%' THEN 1 ELSE 0 END), 0) AS keyed_rows,
+       coalesce(sum(CASE WHEN payload_hash = 'k1:-' THEN 1 ELSE 0 END), 0) AS forgotten_rows
+FROM oc_chorestrike_commands;
+```
+
+```sql
+SELECT (SELECT count(*) FROM oc_chorestrike_room_days) AS history_rows,
+       (SELECT count(*) FROM oc_chorestrike_floors WHERE icon IS NOT NULL OR color IS NOT NULL) AS floors_with_appearance,
+       (SELECT count(*) FROM oc_chorestrike_rooms WHERE color IS NOT NULL) AS rooms_with_colour;
+```
+
+Before the update `keyed_rows` and `forgotten_rows` are 0; afterwards both
+equal `total_rows`, which is unchanged. The second query returns 0, 0 and 0.
+The P4 proof runs this update from the installed build on all three providers
+and on the AIO row (`tests/recovery/upgrade-fixture.php`).
+
+**After that update.** A command a client sent before the update and retries
+afterwards is refused with a conflict instead of replayed, once; the client
+reloads and nothing runs twice. The first `TimelineJob` pass writes one
+`room_days` row per room that has a cleanliness value, and from then on only
+when a value changes during the day; the chart of Insights starts on that day
+and shows no earlier one. **The stored days are a persisted fact from then
+on**: a past day cannot be derived again, so backups, restores and later
+updates preserve `room_days` like the work history (ADR-025 decision 6).
 
 #### Update to 0.8.0-alpha.5 (2026-11-24)
 

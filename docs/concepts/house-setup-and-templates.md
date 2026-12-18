@@ -242,3 +242,68 @@ Their room-type filtering is generalized and relocated into the
 recurrence-preset picker) was renamed `RecurrencePresetSelector.vue`; it went
 with the one form's rhythm field (CS-PLAN-091 WP-B6), as did the per-room
 picker and its from-template endpoint.
+
+## 9. Icons and colours of floors and rooms
+
+Every floor and room has an icon on a small coloured tile (FEAT-UX-055, CS-PLAN-092 WP-S).
+The tile helps to find a place at a glance; the name always stays next to it, so a colour
+is never the only thing that tells two places apart, and assistive technology reads the
+name and skips the tile.
+
+### The catalog
+
+A stored icon or colour is a **key of a fixed catalog**, never a colour value or a free
+text: 33 icons from the bundled Fluent set and 12 colours (`red`, `orange`, `yellow`,
+`lime`, `green`, `teal`, `sky`, `blue`, `indigo`, `purple`, `pink`, `grey`). The
+server holds the lists in `AppearanceCatalog` and the client in
+`src/utils/appearance.js`; a test keeps them equal. The catalog holds every icon of the
+room types (section 2) and `Home`, so what the setup stores is always a key of it.
+
+A colour key stands for two pairs of values, one for the light and one for the dark theme:
+the tile and the icon on it (`--cs-place-<key>-bg` and `--cs-place-<key>-fg` in
+`src/styles/tokens.css`). The pairs come from one lightness and chroma per role and
+theme, so the twelve read as one family; the icon stands at 6.6:1 or more on its tile in
+both themes, and a test pins 4.5:1.
+
+### What a place shows without a choice
+
+| | Icon | Colour |
+|---|---|---|
+| **Floor** | the building | by its position in the order of the floors: blue, orange, green, purple, teal, pink, yellow, red, indigo, lime, sky, then again from the start |
+| **Room** | the stored one; the setup stores the icon of the room type, a room added by hand gets the house | the colour its floor shows, chosen or automatic |
+
+*Automatic* is worked out on the client and stored nowhere: the three columns of the
+schema step (`floors.icon`, `floors.color`, `rooms.color`) are empty until someone
+chooses, and a household that existed before shows the table above without any change
+to its data. Because the automatic colour follows the position, moving a floor moves its
+automatic colour with the place in the order; a chosen colour stays. Grey is never given
+automatically. A room's icon from before the catalog that it does not hold shows the
+icon of the room type and stays stored as it is.
+
+### Choosing
+
+The owner chooses in **Settings → Household → Floors & Rooms**: editing a floor or a room
+opens one dialog with the name, the icons and the colours. Each colour is shown as the
+tile the place would get, *Automatic* says what it gives (for a room: the colour of its
+floor), and both choices are groups of radio buttons, so the arrow keys move within a
+group and every choice has a name. Only what changed is sent. Icon and colour belong to
+the structure of the household, which the owner keeps (section 7, ADR-006); members see
+them and do not change them.
+
+### Where they show
+
+- the task list by room: the heading of a floor and every room;
+- the place of a task row, on *Today* and in every list (the room's tile);
+- the room choice of the task form and of the list's quick filter, also on its button
+  once a room or floor is chosen;
+- the floors and rooms in the settings and the edit dialog.
+
+The choice of the cleanliness chart stays a plain list.
+
+### Rules of the API
+
+`icon` and `color` are optional on creating and updating a floor or room and in the
+floors and rooms of the setup. A value the catalog does not hold is refused with
+`400 VALIDATION_ERROR` before anything is written. On an update a field that is left out
+stays as it is and the empty text sets *automatic*; a room always has an icon, so its
+empty icon is refused. Details: [API reference](../api/README.md#floors).

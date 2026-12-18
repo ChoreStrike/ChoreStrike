@@ -11,7 +11,13 @@
 			:message="t('chorestrike', 'No tasks yet')" />
 		<section v-for="section in sections" :key="section.key" class="group-section">
 			<header v-if="section.label" class="section-heading" :data-testid="`task-floor-${section.key}`">
-				<h2>{{ section.label }}</h2>
+				<span class="section-name">
+					<PlaceTile v-if="section.tile"
+						:tile="section.tile"
+						size="small"
+						data-testid="floor-tile" />
+					<h2>{{ section.label }}</h2>
+				</span>
 				<span class="section-facts">
 					<span v-if="hasCleanliness(section)"
 						class="group-count"
@@ -33,12 +39,15 @@
 						data-testid="task-group-toggle"
 						@click="$emit('toggle', group.key)">
 						<ExpandChevron :open="group.key === openKey" />
+						<PlaceTile v-if="group.tile" :tile="group.tile" data-testid="room-tile" />
 						<span class="group-name" data-testid="task-group-name">{{ group.label }}</span>
-						<span v-if="group.overdue > 0" class="group-overdue" data-testid="task-group-overdue">
-							{{ t('chorestrike', '{count} overdue', { count: group.overdue }) }}
+						<span class="group-status">
+							<span v-if="group.overdue > 0" class="group-overdue" data-testid="task-group-overdue">
+								{{ t('chorestrike', '{count} overdue', { count: group.overdue }) }}
+							</span>
+							<span class="group-count" data-testid="task-group-open">{{ openLabel(group.open) }}</span>
 						</span>
-						<span class="group-count" data-testid="task-group-open">{{ openLabel(group.open) }}</span>
-						<span v-if="group.room" class="group-room-facts">
+						<span v-if="group.room" class="group-room-facts" :class="{ 'after-tile': group.tile }">
 							<span v-if="hasCleanliness(group.room)" :title="t('chorestrike', 'Cleanliness')" data-testid="cleanliness-value">{{ percentLabel(group.room.cleanliness) }}</span>
 							<span v-if="group.room.lastCleaned" data-testid="room-last-cleaned">
 								{{ t('chorestrike', 'Last cleaned: {date}', { date: formatDayKey(group.room.lastCleaned) }) }}
@@ -69,6 +78,7 @@ import { NcButton } from '@nextcloud/vue'
 import EmptyState from '../Common/EmptyState.vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
+import PlaceTile from '../Common/PlaceTile.vue'
 import TaskList from './TaskList.vue'
 import { formatDayKey } from '../../utils/dateKeys.js'
 import { t } from '../../utils/l10n.js'
@@ -76,7 +86,8 @@ import { t } from '../../utils/l10n.js'
 /**
  * The grouped task list (CS-PLAN-090 WP-C): sections (floors, or one
  * unnamed section of people) of collapsible groups with their open and
- * overdue counts. A floor shows the cleanliness of its rooms; a room group
+ * overdue counts. A floor and a room show their icon on its colour
+ * (FEAT-UX-055). A floor shows the cleanliness of its rooms; a room group
  * shows its own (derived on read, ADR-024; none without counted tasks)
  * and "Last cleaned", a house-local day, and offers *New*. Presentation only — the view groups the rows
  * (`utils/taskGrouping.js`) and owns which group is open.
@@ -84,10 +95,10 @@ import { t } from '../../utils/l10n.js'
 export default {
 	name: 'TaskGroupList',
 
-	components: { EmptyState, ExpandChevron, Icon, NcButton, TaskList },
+	components: { EmptyState, ExpandChevron, Icon, NcButton, PlaceTile, TaskList },
 
 	props: {
-		/** `[{ key, label, open, cleanliness?, groups: [{ key, label, items, open, overdue, room? }] }]`. */
+		/** `[{ key, label, open, cleanliness?, tile?, groups: [{ key, label, items, open, overdue, room?, tile? }] }]`; a tile is `{ icon, color }`. */
 		sections: {
 			type: Array,
 			required: true,
@@ -141,10 +152,17 @@ export default {
 <style scoped>
 .section-heading {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
 	padding: 1rem 0.75rem 0.25rem;
+}
+
+.section-name {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
 }
 
 .section-heading h2 {
@@ -200,11 +218,20 @@ export default {
 	outline-offset: -2px;
 }
 
+/* The name keeps its width; on a narrow screen the counts go to a line of
+ * their own instead of breaking the name. */
 .group-name {
-	flex: 1;
+	flex: 1 1 auto;
 	min-width: 0;
 	font-weight: 600;
 	overflow-wrap: anywhere;
+}
+
+.group-status {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-inline-start: auto;
 }
 
 .group-count,
@@ -218,6 +245,11 @@ export default {
 	flex-basis: 100%;
 	gap: 0.75rem;
 	padding-inline-start: 1.75rem;
+}
+
+/* Under the name, which starts after the tile. */
+.group-room-facts.after-tile {
+	padding-inline-start: 4rem;
 }
 
 .group-overdue {

@@ -24,6 +24,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMonsterCount(int $monsterCount)
  * @method string getIcon()
  * @method void setIcon(string $icon)
+ * @method string|null getColor()
+ * @method void setColor(?string $color)
  * @method string getRoomType()
  * @method void setRoomType(string $roomType)
  * @method \DateTime getLastCleaned()
@@ -49,6 +51,9 @@ class Room extends Entity implements JsonSerializable {
 	/** @var string */
 	protected $icon = 'Home';
 
+	/** @var string|null Key of the appearance catalog; null = automatic (ADR-025). */
+	protected $color;
+
 	/** @var string */
 	protected $roomType = 'generic';
 
@@ -68,6 +73,7 @@ class Room extends Entity implements JsonSerializable {
 		$this->addType('cleanliness', 'integer');
 		$this->addType('monsterCount', 'integer');
 		$this->addType('icon', 'string');
+		$this->addType('color', 'string');
 		$this->addType('roomType', 'string');
 		$this->addType('lastCleaned', 'datetime');
 		$this->addType('createdAt', 'datetime');
@@ -87,6 +93,7 @@ class Room extends Entity implements JsonSerializable {
 			'floorId' => $this->floorId,
 			'name' => $this->name,
 			'icon' => $this->icon ?? 'Home',
+			'color' => $this->color,
 			'roomType' => $this->roomType ?? 'generic',
 			'createdAt' => $this->createdAt?->format('c'),
 		];

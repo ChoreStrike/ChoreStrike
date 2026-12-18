@@ -137,6 +137,36 @@
 	--cs-transition-fast: 120ms ease;
 	--cs-transition-base: 200ms ease;
 	--cs-transition-slow: 400ms ease;
+
+	/* === Floors and rooms (FEAT-UX-055) ================================
+	 * One pair per colour key of the appearance catalog: the tile and the
+	 * icon on it. Light-mode values; the dark blocks below override them.
+	 * Icon on tile is at least 6.5:1 in both themes (placeColors.spec.js).
+	 */
+	--cs-place-red-bg: #FEE0DD;
+	--cs-place-red-fg: #862726;
+	--cs-place-orange-bg: #FEE2CF;
+	--cs-place-orange-fg: #773A00;
+	--cs-place-yellow-bg: #F5E7C3;
+	--cs-place-yellow-fg: #5F4A00;
+	--cs-place-lime-bg: #E0EECA;
+	--cs-place-lime-fg: #405600;
+	--cs-place-green-bg: #D1F2D7;
+	--cs-place-green-fg: #005E28;
+	--cs-place-teal-bg: #C3F3EC;
+	--cs-place-teal-fg: #005A52;
+	--cs-place-sky-bg: #CAEFFE;
+	--cs-place-sky-fg: #00566E;
+	--cs-place-blue-bg: #D9EAFF;
+	--cs-place-blue-fg: #0B4C92;
+	--cs-place-indigo-bg: #E3E6FF;
+	--cs-place-indigo-fg: #424091;
+	--cs-place-purple-bg: #F1E0FF;
+	--cs-place-purple-fg: #633481;
+	--cs-place-pink-bg: #FFDDEC;
+	--cs-place-pink-fg: #7E2757;
+	--cs-place-grey-bg: #E6E8EA;
+	--cs-place-grey-fg: #494D53;
 }
 
 /* === View layout =====================================================
@@ -190,6 +220,30 @@ body[data-theme-dark-highcontrast] {
 	--cs-arcade-teal-light: #2A6F75;
 	--cs-arcade-dust-light: #B2BEC3;
 	--cs-energy: #FFB454;
+	--cs-place-red-bg: #542523;
+	--cs-place-red-fg: #FEC4BE;
+	--cs-place-orange-bg: #502A0C;
+	--cs-place-orange-fg: #FEC7A2;
+	--cs-place-yellow-bg: #433300;
+	--cs-place-yellow-fg: #EBD28F;
+	--cs-place-lime-bg: #2D3B0E;
+	--cs-place-lime-fg: #C7DF9E;
+	--cs-place-green-bg: #163F21;
+	--cs-place-green-fg: #AAE5B5;
+	--cs-place-teal-bg: #003F39;
+	--cs-place-teal-fg: #8CE8DC;
+	--cs-place-sky-bg: #013C4D;
+	--cs-place-sky-fg: #95E1FF;
+	--cs-place-blue-bg: #1A3658;
+	--cs-place-blue-fg: #B8D7FE;
+	--cs-place-indigo-bg: #2F3058;
+	--cs-place-indigo-fg: #CBD0FE;
+	--cs-place-purple-bg: #402A50;
+	--cs-place-purple-fg: #E5C5FE;
+	--cs-place-pink-bg: #4F253A;
+	--cs-place-pink-fg: #FFBFDC;
+	--cs-place-grey-bg: #333638;
+	--cs-place-grey-fg: #D1D5D9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -209,6 +263,30 @@ body[data-theme-dark-highcontrast] {
 		--cs-arcade-teal-light: #2A6F75;
 		--cs-arcade-dust-light: #B2BEC3;
 		--cs-energy: #FFB454;
+		--cs-place-red-bg: #542523;
+		--cs-place-red-fg: #FEC4BE;
+		--cs-place-orange-bg: #502A0C;
+		--cs-place-orange-fg: #FEC7A2;
+		--cs-place-yellow-bg: #433300;
+		--cs-place-yellow-fg: #EBD28F;
+		--cs-place-lime-bg: #2D3B0E;
+		--cs-place-lime-fg: #C7DF9E;
+		--cs-place-green-bg: #163F21;
+		--cs-place-green-fg: #AAE5B5;
+		--cs-place-teal-bg: #003F39;
+		--cs-place-teal-fg: #8CE8DC;
+		--cs-place-sky-bg: #013C4D;
+		--cs-place-sky-fg: #95E1FF;
+		--cs-place-blue-bg: #1A3658;
+		--cs-place-blue-fg: #B8D7FE;
+		--cs-place-indigo-bg: #2F3058;
+		--cs-place-indigo-fg: #CBD0FE;
+		--cs-place-purple-bg: #402A50;
+		--cs-place-purple-fg: #E5C5FE;
+		--cs-place-pink-bg: #4F253A;
+		--cs-place-pink-fg: #FFBFDC;
+		--cs-place-grey-bg: #333638;
+		--cs-place-grey-fg: #D1D5D9;
 	}
 }
 

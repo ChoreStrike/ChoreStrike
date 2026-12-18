@@ -123,10 +123,11 @@ class RoomService {
 	 * @param string $name The room name
 	 * @param ?string $icon The configured room icon
 	 * @param string $roomType The room type (defaults to 'generic')
+	 * @param ?string $color A colour key of the appearance catalog; null is automatic
 	 * @throws NotFoundException if the floor does not exist
 	 * @throws \OCA\ChoreStrike\Exception\ForbiddenException if the caller is not the house owner
 	 */
-	public function createRoom(int $floorId, string $name, ?string $icon = null, string $roomType = 'generic'): Room {
+	public function createRoom(int $floorId, string $name, ?string $icon = null, string $roomType = 'generic', ?string $color = null): Room {
 		$floor = $this->getFloor($floorId);
 		$this->authorization->requireHouseOwner($floor->getHouseId());
 
@@ -139,7 +140,7 @@ class RoomService {
 		// CS-PLAN-071 WP0: structure mutations enter through the house row
 		// lock (single house-first order).
 		$actorId = 0;
-		$room = $this->transactions->run(function () use ($floor, $floorId, $name, $icon, $roomType, &$actorId): Room {
+		$room = $this->transactions->run(function () use ($floor, $floorId, $name, $icon, $roomType, $color, &$actorId): Room {
 			$this->houseMapper->findForUpdate($floor->getHouseId());
 			$actorId = (int)$this->authorization->requireHouseOwner($floor->getHouseId())->getId();
 
@@ -152,7 +153,7 @@ class RoomService {
 			// FEAT-UX-044: a duplicate name gets the next free number,
 			// resolved under the house lock.
 			$name = RoomNamePolicy::unique($name, $this->roomMapper->findLiveNamesByHouseId((int)$floor->getHouseId()));
-			$room = $this->roomMapper->create($floorId, $name, $icon, $roomType);
+			$room = $this->roomMapper->create($floorId, $name, $icon, $roomType, $color);
 			// WP3 §3.5: the creation baseline is journaled BEFORE any room
 			// mutation (cleanliness 50, monsters 0, no last_cleaned).
 			$this->roomReplayService->recordBaseline($room);
@@ -167,17 +168,20 @@ class RoomService {
 	}
 
 	/**
-	 * Update room name (owner-only, CS-PLAN-061 §3.4 / ADR-006).
+	 * Update a room: its name, and its icon and colour when given
+	 * (owner-only, CS-PLAN-061 §3.4 / ADR-006; FEAT-UX-055).
 	 *
 	 * CS-PLAN-071 WP0: the write runs under the house row lock (single
 	 * house-first order).
 	 *
 	 * @param int $roomId The room ID
-	 * @param string $name The new name
+	 * @param string $name The name
+	 * @param array{icon?: ?string, color?: ?string} $appearance Validated keys of the appearance catalog; a
+	 *                                                           field left out stays as it is, a null colour is automatic
 	 * @throws NotFoundException if the room does not exist
 	 * @throws \OCA\ChoreStrike\Exception\ForbiddenException if the caller is not the house owner
 	 */
-	public function updateRoomName(int $roomId, string $name): Room {
+	public function updateRoom(int $roomId, string $name, array $appearance = []): Room {
 		$room = $this->roomMapper->find($roomId);
 		$floor = $this->floorMapper->find($room->getFloorId());
 		$this->authorization->requireHouseOwner($floor->getHouseId());
@@ -191,7 +195,7 @@ class RoomService {
 		$houseId = $floor->getHouseId();
 		$actorId = 0;
 		$changed = false;
-		$updated = $this->transactions->run(function () use ($roomId, $name, $houseId, &$actorId, &$changed): Room {
+		$updated = $this->transactions->run(function () use ($roomId, $name, $appearance, $houseId, &$actorId, &$changed): Room {
 			$this->houseMapper->findForUpdate($houseId);
 			$actorId = (int)$this->authorization->requireHouseOwner($houseId)->getId();
 			$fresh = $this->roomMapper->find($roomId);
@@ -207,10 +211,19 @@ class RoomService {
 			$name = trim($name) === $fresh->getName()
 				? $fresh->getName()
 				: RoomNamePolicy::unique($name, $this->roomMapper->findLiveNamesByHouseId((int)$houseId, $roomId));
-			$changed = $fresh->getName() !== $name;
+			$before = [$fresh->getName(), $fresh->getIcon(), $fresh->getColor()];
 			$fresh->setName($name);
+			// A room always has an icon; its colour may go back to automatic.
+			if (isset($appearance['icon'])) {
+				$fresh->setIcon($appearance['icon']);
+			}
+			if (array_key_exists('color', $appearance)) {
+				$fresh->setColor($appearance['color']);
+			}
+			$changed = $before !== [$fresh->getName(), $fresh->getIcon(), $fresh->getColor()];
 			return $this->roomMapper->update($fresh);
 		});
+		// The event keeps its name; it also covers a changed icon or colour.
 		$this->appLogger->audit('Room rename completed', [
 			'event' => 'house.room.renamed', 'service' => 'RoomService',
 			'houseId' => (int)$houseId, 'actorId' => $actorId,

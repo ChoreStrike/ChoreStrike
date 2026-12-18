@@ -37,7 +37,7 @@ class RoomTest extends TestCase {
 		self::assertEquals('Kitchen', $result['name']);
 		self::assertEquals($createdAt->format('c'), $result['createdAt']);
 		self::assertSame(
-			['id', 'floorId', 'name', 'icon', 'roomType', 'createdAt'],
+			['id', 'floorId', 'name', 'icon', 'color', 'roomType', 'createdAt'],
 			array_keys($result),
 			'the stored cleanliness, monster count and last cleaning stay out of the payload'
 		);

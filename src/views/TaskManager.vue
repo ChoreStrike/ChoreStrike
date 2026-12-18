@@ -238,7 +238,13 @@ export default {
 				label: entry.floor.name,
 				open: entry.open,
 				cleanliness: floorCleanliness(this.roomsStore.rooms.filter((candidate) => candidate.floorId === entry.floor.id)),
-				groups: entry.rooms.map((roomGroup) => ({ ...roomGroup, key: roomGroup.room.id, label: roomGroup.room.name })),
+				tile: this.roomsStore.floorTile(entry.floor.id),
+				groups: entry.rooms.map((roomGroup) => ({
+					...roomGroup,
+					key: roomGroup.room.id,
+					label: roomGroup.room.name,
+					tile: this.roomsStore.roomTile(roomGroup.room.id),
+				})),
 			}))
 		},
 

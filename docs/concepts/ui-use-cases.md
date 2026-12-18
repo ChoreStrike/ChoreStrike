@@ -180,6 +180,7 @@ visibility should be read-only). **Entry points:** Settings; Insights.
 | House health bar | — | — | ⛔ removed with the Dashboard (CS-PLAN-090 WP-B, D-090-11); house health shows in the Insights statistics, which compute it on read; the refresh route is pruned (CS-PLAN-091 RF-091-11) |
 | Household weekly goal | TodayView status line (`TodayStatusLine`) | `GET /game/state` | ✅ (CS-PLAN-090 WP-B; the Dashboard bar is gone) |
 | House statistics | InsightsView `HouseStatsCards` | `GET /house/stats` | ✅ (live since CS-PLAN-040; wrapper renamed to `fetchInsights`) |
+| How clean the house was | InsightsView `CleanlinessHistory` (period switch, the choice of household, floor or room, a line chart with a readout the pointer and the arrow keys move, the same values as a table) | `GET /house/cleanliness-history` | ✅ (CS-PLAN-092 WP-S, FEAT-UX-058, ADR-025: a past day never changes, today is the live value) |
 | Which tasks get done regularly | InsightsView `TaskRegularity` (period switch, categories, tasks with a thin bar and their counts) | `GET /house/regularity` | ✅ (CS-PLAN-092 WP-D, FEAT-UX-058: tasks are compared, not people) |
 | Reset house (typed `RESET` confirm) | — | — | ⛔ removed with the derived cleanliness (CS-PLAN-092 WP-B, ADR-024): nothing is left to reset; the *Danger Zone* category went with it |
 | Personal and household areas with collapsible categories (FEAT-UX-054) | Settings: switch *Personal \| Household*, one component per category, all closed at first; `?category=` opens one and names the one opened last | — | ✅ (CS-PLAN-090 WP-D, D-090-18, D-090-47) |
@@ -194,7 +195,7 @@ Settings (sole CRUD+reorder surface).
 |---|---|---|---|
 | List floors with rooms | Settings structure section | `GET /floors/with-rooms` | ✅ (the read-only Dashboard `FloorList` is gone, CS-PLAN-090 WP-B) |
 | Add floor (modal: name) | Settings | `POST /floors` | ✅ (single surface since CS-PLAN-042) |
-| Rename floor (modal) | Settings | `PUT /floors/{id}` | ✅ (styled confirm/toasts; CS-PLAN-041/042) |
+| Edit floor: name, icon and colour (one dialog; the icon and the colour are a choice from the catalog, *Automatic* gives the building and a colour by the floor's position) | Settings | `PUT /floors/{id}` | ✅ (styled confirm/toasts; CS-PLAN-041/042; icon and colour since CS-PLAN-092 WP-S, FEAT-UX-055) |
 | Delete floor (styled confirm) | Settings | `DELETE /floors/{id}` | ✅ (CS-PLAN-041) |
 | Reorder floors (up/down buttons) | Settings floor rows | `POST /floors/reorder` | ✅ (CS-PLAN-042) |
 | Expand/collapse a floor | Settings room list | client state | ✅ |
@@ -207,7 +208,8 @@ Settings (create, rename, delete); the task list by room shows a room's state.
 | Action | Where | Endpoint | Status |
 |---|---|---|---|
 | Add room (inline name input per floor row) | Settings structure section | `POST /rooms` | ✅ (CS-PLAN-042; icon defaults, the old FloorList icon-picker modal was removed with the duplicate surface) |
-| Rename room | Settings floor room list, which also counts the room's active tasks (the room page and its header went with CS-PLAN-090 WP-C) | `PUT /rooms/{id}` | ✅ (CS-PLAN-042, FEAT-UX-049) |
+| Edit room: name, icon and colour (the same dialog as for a floor; *Automatic* gives the colour of the room's floor) | Settings floor room list, which also counts the room's active tasks (the room page and its header went with CS-PLAN-090 WP-C) | `PUT /rooms/{id}` | ✅ (CS-PLAN-042, FEAT-UX-049; icon and colour since CS-PLAN-092 WP-S, FEAT-UX-055) |
+| See a place by its tile (the icon on its colour) | Settings floor and room rows, the headings of the task list by room, the place of a task row (*Today*, the task list), the room choice of the form and of the list's quick filter | `GET /floors/with-rooms` | ✅ (CS-PLAN-092 WP-S, FEAT-UX-055; every member sees the same tiles, only the owner chooses) |
 | Delete room (styled confirm) | Settings floor room list | `DELETE /rooms/{id}` | ✅ (CS-PLAN-042) |
 | Cleanliness change (Quick clean +10) | — | — | ⛔ control removed (FEAT-UX-048), route pruned (CS-PLAN-091 WP-B7, D-089-09); retained journal entries keep replaying |
 | "Rooms needing cleaning" list | — | `GET /rooms/needing-cleaning` | ⛔ pruned (CS-PLAN-055 — route + dead `fetchRoomsNeedingCleaning` wrapper gone) |
@@ -503,7 +505,7 @@ store: [`architecture.md → useRewardsStore`](../engineering/architecture.md).
 | 01 | — (naming + skip persistence ✅ since CS-PLAN-042; invite step ✅ since CS-PLAN-038) |
 | 02 | UX-006 (silent save); role gating ✅ since CS-PLAN-042; insights/fairness view ✅ since CS-PLAN-040 (UC-16) |
 | 03/04 | UX-006; room rename/delete, floor reorder, single CRUD surface ✅ since CS-PLAN-042 |
-| 05 | ~~definition delete/search/categories~~ ⛔ routes pruned (CS-PLAN-055); global-search surface → FEAT-UX-028 |
+| 05 | ~~definition delete/search/categories~~ ⛔ routes pruned (CS-PLAN-055); the task list's text search covers the search (FEAT-UX-028 closed 2026-12-18) |
 | 07 | — (deactivate route pruned CS-PLAN-055; a pause UI would need re-exposing it with a consumer decision) |
 | 08 | — (checklist editor ✅ owner-only since CS-PLAN-042) |
 | 09 | claim target size (UX-007); bulk assign + create-form chips ✅ since CS-PLAN-042 / CS-PLAN-038 |
@@ -537,8 +539,8 @@ decisions update intent below, not the current implementation/route inventory.
 |---|---|---|---|
 | ~~Completed-task history & activity log ("who did what when")~~ ✅ built as UC-16 (`GET /house/activity` + `ActivityFeed`) | `build-new` | [design.md §6 "Streak & History"](design.md) | FEAT-UX-016 (closed 2026-08-21) |
 | ~~House insights & fairness view~~ ✅ built as UC-16 (`GET /house/stats` exposed, capacity-normalized fairness) | `expose` + `build-new` | [energy-and-balancing.md](energy-and-balancing.md) (fairness constraints) | FEAT-UX-017 (closed 2026-08-21) |
-| General child task-approval queue | Deferred outside CS-PLAN-070; completion remains immediate | [Approved reward/approval distinction](gamification-and-rewards.md) | FEAT-UX-018 |
-| Task Pass & support actions (gag mechanic) | `post-MVP` | [gamification-and-rewards.md "Task Pass"](gamification-and-rewards.md) | FEAT-UX-019 |
+| ~~General child task-approval queue~~ | Not built (operator, 2026-12-18): completion remains immediate and the visible activity replaces an approval | [Approved reward/approval distinction](gamification-and-rewards.md) | FEAT-UX-018 (closed 2026-12-18) |
+| ~~Task Pass & support actions (gag mechanic)~~ | Not built (operator, 2026-12-18) | [gamification-and-rewards.md "Task Pass"](gamification-and-rewards.md) | FEAT-UX-019 (closed 2026-12-18) |
 | ~~Streak-freeze visibility~~ ✅ built as UC-16 (Leaderboard freeze badges; `lastFreezeDate` serialized) | `build-new` | [gamification-and-rewards.md "Streak freezes"](gamification-and-rewards.md) | FEAT-UX-020 (closed 2026-08-21) |
 | ~~NC-Tasks sync surface (link/pending/conflict; 6 backend-only routes)~~ ⛔ pruned (CS-PLAN-055 — closed as moot; design intent kept marked in the concept doc) | ~~`needs-decision`~~ resolved-pruned | [task-model-and-sync.md](task-model-and-sync.md) | FEAT-UX-021 (closed 2026-08-29) |
 | ~~Overcapacity warning surface~~ ✅ built as UC-16 (`OvercapacityWarning` + calendar markers) | `needs-decision` | [energy-and-balancing.md "Overcapacity Policy"](energy-and-balancing.md) | FEAT-UX-022 (closed 2026-08-21) |
@@ -555,7 +557,7 @@ decisions update intent below, not the current implementation/route inventory.
 | Dated member/house absences, without a request since ADR-020 | Delivered (WP2 backend + WP5 digest + WP6 pause UI, 2026-10-01; Absence view, CS-PLAN-090 WP-A) | CS-PLAN-070 D4, D-090-03 | FEAT-UX-025 (closed), FEAT-UX-065 |
 | Optional family reward catalog | Delivered (WP7 backend 2026-10-01 + WP8 UI 2026-10-02, CS-PLAN-078/079; UC-17) | [Approved target](gamification-and-rewards.md) | FEAT-UX-026 |
 | Print view (weekly plan / calendar) | `post-MVP` | Review whitespace 2026-08-21 | FEAT-UX-027 |
-| Global search across tasks | `expose` (`GET /tasks/search`, dead wrapper) | Endpoint audit 2026-08-21 | FEAT-UX-028 |
+| ~~Global search across tasks~~ | Covered by the text search of the task list; no further surface (operator, 2026-12-18) | Endpoint audit 2026-08-21 | FEAT-UX-028 (closed 2026-12-18) |
 | Bulk maintenance ops (reschedule overdue, seasonal deactivate) | `post-MVP` | Review whitespace 2026-08-21 | FEAT-UX-029 |
 | A11y & child My Day baseline implemented; planning-first quiet defaults and opt-in ranking selected | Baseline delivered in CS-PLAN-066; CS-PLAN-070 D10 delivered by WP4/WP6 | [Product vision](product-vision.md) | FEAT-UX-030 (historical); family evidence owned by CONCEPT-001 |
 | Error/empty/offline-state conventions | `build-new` | Review whitespace 2026-08-21 | FEAT-UX-031 |

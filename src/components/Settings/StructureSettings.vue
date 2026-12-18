@@ -39,7 +39,7 @@
 						class="floor-item">
 						<div class="floor-header-row">
 							<div class="floor-info">
-								<Icon name="Building" :size="18" />
+								<PlaceTile :tile="roomsStore.floorTile(floor.id)" :data-testid="`floor-tile-${floor.id}`" />
 								<span class="floor-name">{{ floor.name }}</span>
 								<span class="room-count">
 									{{ getRoomCount(floor.id) }} {{ t('chorestrike', 'rooms') }}
@@ -72,8 +72,10 @@
 								</button>
 								<button
 									class="icon-button"
+									:data-testid="`edit-floor-${floor.id}`"
+									:aria-label="t('chorestrike', 'Edit floor')"
 									:title="t('chorestrike', 'Edit floor')"
-									@click="editFloor(floor)">
+									@click="placeToEdit = { kind: 'floor', place: floor }">
 									<Icon name="Edit" :size="16" />
 								</button>
 								<button
@@ -88,20 +90,23 @@
 						<!-- Room list of this floor (sole CRUD surface, UX-004) -->
 						<div v-if="isFloorExpanded(floor.id)" class="floor-rooms" :data-testid="`floor-rooms-${floor.id}`">
 							<div v-for="room in roomsStore.roomsByFloor[floor.id] || []" :key="room.id" class="room-row">
-								<span class="room-row-name">{{ room.name }}</span>
-								<span
-									v-if="roomTaskCountsLoaded"
-									class="room-row-count"
-									:title="t('chorestrike', 'Tasks you can see in this room')"
-									:data-testid="`room-task-count-${room.id}`">
-									{{ roomTaskCountLabel(room.id) }}
-								</span>
+								<PlaceTile :tile="roomsStore.roomTile(room.id)" size="small" :data-testid="`room-tile-${room.id}`" />
+								<div class="room-row-text">
+									<span class="room-row-name">{{ room.name }}</span>
+									<span
+										v-if="roomTaskCountsLoaded"
+										class="room-row-count"
+										:title="t('chorestrike', 'Tasks you can see in this room')"
+										:data-testid="`room-task-count-${room.id}`">
+										{{ roomTaskCountLabel(room.id) }}
+									</span>
+								</div>
 								<button
 									class="icon-button"
 									:data-testid="`rename-room-${room.id}`"
-									:aria-label="t('chorestrike', 'Rename room')"
-									:title="t('chorestrike', 'Rename room')"
-									@click="roomToRename = room">
+									:aria-label="t('chorestrike', 'Edit room')"
+									:title="t('chorestrike', 'Edit room')"
+									@click="placeToEdit = { kind: 'room', place: room }">
 									<Icon name="Edit" :size="16" />
 								</button>
 								<button
@@ -137,10 +142,11 @@
 			</div>
 		</div>
 
-		<RoomRenameDialog
-			v-if="roomToRename !== null"
-			:room="roomToRename"
-			@close="roomToRename = null" />
+		<PlaceEditDialog
+			v-if="placeToEdit !== null"
+			:kind="placeToEdit.kind"
+			:place="placeToEdit.place"
+			@close="placeToEdit = null" />
 
 		<!-- Add Floor Modal -->
 		<Modal v-if="showAddFloorModal"
@@ -173,36 +179,6 @@
 			</div>
 		</Modal>
 
-		<!-- Edit Floor Modal -->
-		<Modal v-if="showEditFloorModal"
-			persistent
-			:aria-label="t('chorestrike', 'Edit Floor')"
-			@close="showEditFloorModal = false">
-			<div class="modal-content cs-settings-form">
-				<h3>{{ t('chorestrike', 'Edit Floor') }}</h3>
-				<div class="form-group">
-					<label for="edit-floor-name">{{ t('chorestrike', 'Floor Name') }}</label>
-					<input
-						id="edit-floor-name"
-						v-model="editingFloorName"
-						type="text"
-						class="text-input"
-						@keyup.enter="updateFloor">
-				</div>
-				<div class="modal-actions cs-dialog-actions">
-					<button class="secondary-button" @click="showEditFloorModal = false">
-						{{ t('chorestrike', 'Cancel') }}
-					</button>
-					<button
-						class="primary-button"
-						:disabled="!editingFloorName.trim() || roomsStore.loading"
-						@click="updateFloor">
-						{{ t('chorestrike', 'Save') }}
-					</button>
-				</div>
-			</div>
-		</Modal>
-
 		<!-- Delete Floor Confirmation -->
 		<ConfirmDialog
 			v-if="floorToDelete !== null"
@@ -230,7 +206,8 @@ import ErrorState from '../Common/ErrorState.vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
 import Modal from '../Common/Modal.vue'
-import RoomRenameDialog from '../Common/RoomRenameDialog.vue'
+import PlaceEditDialog from '../Common/PlaceEditDialog.vue'
+import PlaceTile from '../Common/PlaceTile.vue'
 import SetupWizardEntry from '../Setup/SetupWizardEntry.vue'
 import { useRoomsStore } from '../../store/rooms.js'
 import { useRoomTasksStore } from '../../store/roomTasks.js'
@@ -253,7 +230,8 @@ export default {
 		ExpandChevron,
 		Icon,
 		Modal,
-		RoomRenameDialog,
+		PlaceEditDialog,
+		PlaceTile,
 		SetupWizardEntry,
 	},
 
@@ -266,16 +244,14 @@ export default {
 			structureReady: false,
 			loadError: false,
 			showAddFloorModal: false,
-			showEditFloorModal: false,
 			newFloorName: '',
-			editingFloor: null,
-			editingFloorName: '',
+			// The floor or room being edited: `{ kind, place }` (FEAT-UX-055).
+			placeToEdit: null,
 			floorToDelete: null,
 			deletingFloor: false,
 			expandedFloorIds: [],
 			newRoomNames: {},
 			roomToDelete: null,
-			roomToRename: null,
 			// FEAT-UX-049: read once, on the first expanded floor. An unknown
 			// count stays hidden, never a misleading 0.
 			roomTaskCountsLoaded: false,
@@ -289,7 +265,7 @@ export default {
 		 * Floors in persisted order — the reorder buttons operate on this.
 		 */
 		orderedFloors() {
-			return [...this.roomsStore.floors].sort((a, b) => a.sortOrder - b.sortOrder)
+			return this.roomsStore.orderedFloors
 		},
 
 		deleteRoomTitle() {
@@ -419,12 +395,6 @@ export default {
 			}
 		},
 
-		editFloor(floor) {
-			this.editingFloor = floor
-			this.editingFloorName = floor.name
-			this.showEditFloorModal = true
-		},
-
 		/**
 		 * Move a floor one position up/down (CS-PLAN-042, UX-004): swaps the
 		 * floor with its neighbour and persists the full new order via
@@ -452,22 +422,6 @@ export default {
 			} catch (error) {
 				showError(t('chorestrike', 'Failed to update floor'))
 				logger.error('Failed to reorder floors', error, { component: 'StructureSettings', action: 'moveFloor', floorId: floor.id })
-			}
-		},
-
-		async updateFloor() {
-			if (!this.editingFloor || !this.editingFloorName.trim()) {
-				return
-			}
-			try {
-				await this.roomsStore.updateFloorName(this.editingFloor.id, this.editingFloorName.trim())
-				showSuccess(t('chorestrike', 'Floor renamed'))
-				this.editingFloor = null
-				this.editingFloorName = ''
-				this.showEditFloorModal = false
-			} catch (error) {
-				showError(t('chorestrike', 'Failed to update floor'))
-				logger.error('Failed to update floor', error, { component: 'StructureSettings', action: 'updateFloor', floorId: this.editingFloor?.id })
 			}
 		},
 
@@ -585,9 +539,21 @@ export default {
 	background: var(--color-background-hover);
 }
 
-.room-row-name {
+/* Name and count share a line; on a narrow screen the count goes under the
+ * name instead of over it. */
+.room-row-text {
+	display: flex;
 	flex: 1;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.5rem;
 	min-width: 0;
+}
+
+.room-row-name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
 	font-size: 0.9rem;
 	color: var(--color-main-text);
 }

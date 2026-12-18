@@ -25,7 +25,7 @@ let mockRoomTasksStore
 let mockUserStore
 jest.mock('../../../src/store/roomTasks.js', () => ({ useRoomTasksStore: () => mockRoomTasksStore }))
 jest.mock('../../../src/store/user.js', () => ({ useUserStore: () => mockUserStore }))
-jest.mock('../../../src/store/rooms.js', () => ({ useRoomsStore: () => ({ getFloorById: () => undefined }) }))
+jest.mock('../../../src/store/rooms.js', () => ({ useRoomsStore: () => ({ getFloorById: () => undefined, roomTile: (id) => (id === 5 ? { icon: 'Sofa', color: 'teal' } : null) }) }))
 
 const row = (over = {}) => ({
 	roomTask: { id: 40, taskId: 9, roomId: 1, isActive: true },
@@ -55,6 +55,11 @@ describe('TodayBonusRow', () => {
 				{ nextcloudUserId: 'kid', displayName: 'Kid' },
 			],
 		}
+	})
+
+	it('leads the place with the tile of the room when the store knows it (FEAT-UX-055)', () => {
+		expect(mountRow({ room: { id: 5, name: 'Lounge' } }).get('[data-testid="task-location-tile"]').attributes()).toMatchObject({ 'data-icon': 'Sofa', 'data-color': 'teal' })
+		expect(mountRow().find('[data-testid="task-location-tile"]').exists()).toBe(false)
 	})
 
 	it('completes on a hold and names what the task is', async () => {

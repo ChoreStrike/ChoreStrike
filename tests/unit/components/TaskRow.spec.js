@@ -91,6 +91,17 @@ describe('TaskRow', () => {
 			expect(mountRow({ item: item({ room: undefined }), variant: 'list' }).get('[data-testid="task-location"]').text()).toBe('Upstairs · Bathroom')
 		})
 
+		it('leads the place with the tile of the room: its icon on the colour of its floor (FEAT-UX-055)', () => {
+			useRoomsStore().floors = [{ id: 3, name: 'Upstairs', sortOrder: 0, icon: null, color: 'teal' }]
+			useRoomsStore().rooms = [{ id: 1, name: 'Bathroom', floorId: 3, icon: 'Bath', roomType: 'bathroom', color: null }]
+
+			expect(mountRow().get('[data-testid="task-location-tile"]').attributes()).toMatchObject({ 'data-icon': 'Bath', 'data-color': 'teal' })
+		})
+
+		it('shows no tile for a room the store does not hold', () => {
+			expect(mountRow().find('[data-testid="task-location-tile"]').exists()).toBe(false)
+		})
+
 		it('promises no teamwork bonus, no estimated time and no priority badge (D-091-85)', () => {
 			const wrapper = mountRow({ item: item({ task: { ...item().task, estimatedMinutes: 15, priority: 3 } }) })
 

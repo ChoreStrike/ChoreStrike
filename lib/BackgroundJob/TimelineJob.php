@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\BackgroundJob;
 
+use OCA\ChoreStrike\Service\CleanlinessHistoryService;
 use OCA\ChoreStrike\Service\CycleAdvanceService;
 use OCA\ChoreStrike\Service\MedalService;
 use OCA\ChoreStrike\Service\RhythmService;
@@ -31,14 +32,17 @@ use OCP\BackgroundJob\TimedJob;
  * actor, no CommandService receipt. After the cycle pass and the rhythm
  * refresh, closed weeks reconcile recognition and claim their weekly
  * receipt once, including when nobody completes work at the deadline.
- * Last, the daily snapshots of the live suggestion that are older than a
+ * Then the daily snapshots of the live suggestion that are older than a
  * week go (ADR-022 decision 3): they are a cache without history value.
+ * Last, today's rows of the cleanliness history follow the live values
+ * (ADR-025), after the cycles advanced.
  */
 class TimelineJob extends TimedJob {
 	private CycleAdvanceService $cycleService;
 	private RhythmService $rhythmService;
 	private MedalService $medalService;
 	private SuggestionService $suggestionService;
+	private CleanlinessHistoryService $cleanlinessHistory;
 
 	public function __construct(
 		ITimeFactory $time,
@@ -46,6 +50,7 @@ class TimelineJob extends TimedJob {
 		RhythmService $rhythmService,
 		MedalService $medalService,
 		SuggestionService $suggestionService,
+		CleanlinessHistoryService $cleanlinessHistory,
 	) {
 		parent::__construct($time);
 		$this->setInterval(5 * 60);
@@ -54,6 +59,7 @@ class TimelineJob extends TimedJob {
 		$this->rhythmService = $rhythmService;
 		$this->medalService = $medalService;
 		$this->suggestionService = $suggestionService;
+		$this->cleanlinessHistory = $cleanlinessHistory;
 	}
 
 	/**
@@ -70,5 +76,6 @@ class TimelineJob extends TimedJob {
 		$this->rhythmService->refreshForJobs($now);
 		$this->medalService->reconcileClosedWeeksForJobs($now);
 		$this->suggestionService->deleteOldDaysForJobs($now);
+		$this->cleanlinessHistory->recordForJobs($now);
 	}
 }

@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 
 # P4 source: the build installed on the retained baseline (deployment.md,
 # "Updates on the Retained Baseline"). Move it with every verified deployment.
-$UpgradeSource = @{ Version = '0.8.0-alpha.4'; Commit = '1a4988f608368bc43603a3387d97617c4451e0ed' }
+$UpgradeSource = @{ Version = '0.8.0-alpha.5'; Commit = '2fe6cc1130b0dabcde12f64ab66e60a39d8cff5b' }
 
 function Get-SanitizedArguments {
     param([string[]]$Arguments)

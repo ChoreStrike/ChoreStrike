@@ -12,7 +12,14 @@
 			:aria-controls="panelId"
 			data-testid="room-picker-toggle"
 			@click="open = !open">
-			<Icon name="MapPin" :size="16" class="picker-icon" />
+			<PlaceTile v-if="chosenTile"
+				:tile="chosenTile"
+				size="small"
+				data-testid="room-picker-tile" />
+			<Icon v-else
+				name="MapPin"
+				:size="16"
+				class="picker-icon" />
 			<span class="picker-label">{{ label }}</span>
 			<ExpandChevron :open="open" />
 		</button>
@@ -35,7 +42,8 @@
 						:data-testid="`room-picker-floor-${floor.id}`"
 						@click="pickFloor(floor.id)">
 						<ExpandChevron :open="openFloorId === floor.id" />
-						{{ floor.name }}
+						<PlaceTile :tile="roomsStore.floorTile(floor.id)" size="small" />
+						<span class="entry-name">{{ floor.name }}</span>
 					</button>
 					<ul v-if="openFloorId === floor.id" :id="`${panelId}-floor-${floor.id}`" class="picker-list picker-rooms">
 						<li v-for="entry in roomsStore.roomsByFloor[floor.id]" :key="entry.id">
@@ -44,7 +52,8 @@
 								:aria-pressed="entry.id === modelValue ? 'true' : 'false'"
 								:data-testid="`room-picker-room-${entry.id}`"
 								@click="choose(floor.id, entry.id)">
-								{{ entry.name }}
+								<PlaceTile :tile="roomsStore.roomTile(entry.id)" size="small" />
+								<span class="entry-name">{{ entry.name }}</span>
 							</button>
 						</li>
 					</ul>
@@ -61,6 +70,7 @@
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import ExpandChevron from '../Common/ExpandChevron.vue'
 import Icon from '../Common/Icon.vue'
+import PlaceTile from '../Common/PlaceTile.vue'
 import { useRoomsStore } from '../../store/rooms.js'
 import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
@@ -69,7 +79,8 @@ import { logger } from '../../utils/logger.js'
  * The one room choice (CS-PLAN-091 WP-B6, the operator's GUI review): one
  * button that opens the floors in place; a floor opens its rooms, a room
  * is the choice. As the quick filter of the task list (`filter`) a floor
- * is a choice of its own and *All rooms* clears it.
+ * is a choice of its own and *All rooms* clears it. Floors and rooms lead
+ * with their icon on its colour (FEAT-UX-055).
  */
 const props = defineProps({
 	/** The chosen room, or null. */
@@ -93,6 +104,9 @@ const floorsWithRooms = computed(() => roomsStore.floors.filter((floor) => (room
 const room = computed(() => (props.modelValue === null ? null : roomsStore.getRoomById(props.modelValue) ?? null))
 /** The floor of the choice: the room's, else the chosen floor of a filter. */
 const chosenFloorId = computed(() => room.value?.floorId ?? (props.filter ? props.floorId : null))
+
+/** The tile of the choice: the room's, else the chosen floor's, else none. */
+const chosenTile = computed(() => (room.value ? roomsStore.roomTile(room.value.id) : roomsStore.floorTile(chosenFloorId.value)))
 
 const label = computed(() => {
 	const floor = roomsStore.getFloorById(chosenFloorId.value)

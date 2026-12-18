@@ -4,6 +4,7 @@
  */
 
 import { useChecklistStore } from '../store/checklist.js'
+import { useCleanlinessHistoryStore } from '../store/cleanlinessHistory.js'
 import { useGameStore } from '../store/game.js'
 import { useHouseStore } from '../store/house.js'
 import { useMinigameStore } from '../store/minigame.js'
@@ -41,6 +42,7 @@ export function resetIdentityStores() {
 	usePreferencesStore().reset()
 	useRankingStore().reset()
 	useRegularityStore().reset()
+	useCleanlinessHistoryStore().reset()
 	useGameStore().reset()
 	useMinigameStore().reset()
 	useHouseStore().reset()

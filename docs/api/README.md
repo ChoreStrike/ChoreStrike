@@ -322,6 +322,46 @@ member; definitions in
 - **Errors:** `400 VALIDATION_ERROR` for another period (refused before anything is read),
   `403 FORBIDDEN` for a non-member, `500 REGULARITY_ERROR`.
 
+#### GET /house/cleanliness-history?weeks=
+How clean the house was (FEAT-UX-058, CS-PLAN-092 WP-S,
+[ADR-025](../adr/ADR-025-cleanliness-history.md)): the cleanliness of the house, of every
+floor and of every room on each day of the last `weeks` (4, the default, or 12). Any
+member.
+
+**Response** (shortened to three days):
+```json
+{
+  "weeks": 4,
+  "from": "2026-11-20",
+  "to": "2026-12-17",
+  "firstDay": "2026-12-16",
+  "days": ["2026-12-15", "2026-12-16", "2026-12-17"],
+  "house": [null, 62, 69],
+  "floors": [{ "id": 1, "values": [null, 62, 69] }],
+  "rooms": [
+    { "id": 3, "floorId": 1, "values": [null, 41, 38] },
+    { "id": 4, "floorId": 1, "values": [null, 83, 100] }
+  ]
+}
+```
+
+- `days` are the 28 or 84 house-local days that end today (`from` to `to`), ascending;
+  every `values` list and `house` have one entry per day.
+- A value is a whole percent, rounded half up like the live figures, or `null` where the
+  day has none: no row was kept (before the history began, or on a day the background job
+  did not run), or the room had no counted task.
+- A past day is the value the day ended with and never changes. **The last entry is
+  today's live value**, the one `GET /floors/with-rooms` and `GET /house/stats` carry.
+- `house` is the mean of the rooms that had a value on that day, a room deleted since
+  included. `floors` holds the floors that have rooms, each as the mean of the rooms it has
+  now; `rooms` the rooms that exist. The names come from the floor read.
+- `firstDay` is the first day the house has a stored value for, also before the period,
+  `null` while no day before today is stored: where the history begins.
+- Every member reads the same values: they count only the tasks the whole household may
+  see (ADR-024 decision 2).
+- **Errors:** `400 VALIDATION_ERROR` for another period (refused before anything is read),
+  `403 FORBIDDEN` for a non-member, `500 CLEANLINESS_HISTORY_ERROR`.
+
 #### GET /house/activity?days=&limit=&userId=
 Completion activity feed ("who did what when", CS-PLAN-040; WP3 §3.6 evidence
 shape). Also the per-member completed-energy source for the Insights fairness
@@ -552,19 +592,33 @@ member who may see the task; a foreign, deleted or invisible room task →
 > `POST /floors/create` aliases and `FloorController::index`'s GET-create
 > branch were pruned in CS-PLAN-055 (no consumer; closes BUG-ROOM-001).
 
+> **Icon and colour (FEAT-UX-055, CS-PLAN-092 WP-S):** a floor payload is
+> `{ id, houseId, name, sortOrder, icon, color, createdAt }`. `icon` and `color` are keys of
+> the appearance catalog (33 icons, 12 colours: `red`, `orange`, `yellow`, `lime`, `green`,
+> `teal`, `sky`, `blue`, `indigo`, `purple`, `pink`, `grey`) or `null` for *automatic*,
+> which the client works out: the building as the icon and a colour by the floor's position.
+> A value the catalog does not hold is refused with `400 VALIDATION_ERROR` before any write,
+> on every way in. Lists, defaults and placement:
+> [house-setup-and-templates.md](../concepts/house-setup-and-templates.md#9-icons-and-colours-of-floors-and-rooms).
+
 #### POST /floors
-Create a new floor.
+Create a new floor (owner only). `sortOrder`, `icon` and `color` are optional; without
+`sortOrder` the floor goes last.
 
 **Request:**
 ```json
 {
   "name": "First Floor",
-  "sort_order": 1
+  "sortOrder": 1,
+  "icon": "Building",
+  "color": "teal"
 }
 ```
 
 #### PUT /floors/{id}
-Update floor.
+Update a floor (owner only): `{ "name": "First Floor", "icon": "Home", "color": "" }`. `name` is
+required. `icon` and `color` are optional: a field that is left out stays as it is, and the
+empty text sets *automatic* (`null` in the answer). The answer is the floor payload.
 
 #### DELETE /floors/{id}
 Delete floor (transactionally cascades its rooms and room tasks, CS-PLAN-037).
@@ -620,6 +674,10 @@ back every write of the run.
 }
 ```
 
+A floor may name an `icon` and a `color`, a room an `icon` and a `color` (FEAT-UX-055): keys
+of the appearance catalog, refused with `400 VALIDATION_ERROR` otherwise. Without an `icon`
+a room gets the icon of its room type; everything else stays *automatic*.
+
 `houseName` is optional (D1): absent or blank keeps the current name; a
 present value is trimmed and length-validated like any other name (invalid →
 `400 VALIDATION_ERROR` before any write). Assignee memberships are revalidated
@@ -645,7 +703,7 @@ the pre-check fails the whole apply with `400` and zero persisted rows.
 > `stats.averageCleanliness`, the room commands and the completion, undo, date-correction and
 > attribution aggregates — sends the derived `cleanliness` (0–100, or `null` for a room without
 > counted tasks), never the stored column. A room payload is
-> `{ id, floorId, name, icon, roomType, lastCleaned, createdAt, cleanliness }`; `monsterCount`
+> `{ id, floorId, name, icon, color, roomType, lastCleaned, createdAt, cleanliness }`; `monsterCount`
 > is gone, and so is `totalMonsters` in the per-floor `stats`
 > (`{ totalRooms, averageCleanliness, roomsNeedingCleaning }`, the last as in `GET /house/stats`).
 > The `room` block of a task row
@@ -657,19 +715,32 @@ the pre-check fails the whole apply with `400` and zero persisted rows.
 > they were created. The aggregates drop
 > `rewards.cleanlinessChange`, the journal delta no client shows.
 
+> **Icon and colour (FEAT-UX-055, CS-PLAN-092 WP-S):** `icon` and `color` of a room are keys
+> of the appearance catalog (see *Floors*). A room always has an icon: the one given, else the
+> house; the setup stores the icon of the room type. `color` is `null` for *automatic*, which
+> is the colour its floor shows. An icon stored before the catalog that it does not hold stays
+> stored and shows the icon of the room type.
+
 #### POST /rooms
-Create a new room.
+Create a new room (owner only). `roomType` (default `generic`), `icon` and `color` are
+optional.
 
 **Request:**
 ```json
 {
-  "floor_id": 1,
-  "name": "Living Room"
+  "floorId": 1,
+  "name": "Living Room",
+  "roomType": "living",
+  "icon": "Sofa",
+  "color": "pink"
 }
 ```
 
 #### PUT /rooms/{id}
-Update room.
+Update a room (owner only): `{ "name": "Living Room", "icon": "Tv", "color": "" }`. `name` is
+required. `icon` and `color` are optional: a field that is left out stays as it is. The
+empty `color` sets *automatic*; the empty `icon` is refused, because a room always has one
+(`400 VALIDATION_ERROR`). The answer is the room payload.
 
 > **Unique names (FEAT-UX-044, CS-PLAN-088 D-088-19):** create, rename and
 > the setup wizard store a name already used by another live room of the
@@ -899,8 +970,9 @@ task's sub-tasks is a `400`.
 - **Receipt:** a version that moved on answers `409 STALE_TARGET`, an inactive
   task `409 CONFLICT`. A repeated `commandId` with the same body replays
   (`replay: true`); with another body it is a `409 CONFLICT`, and so is the
-  retry of a command from before `0.8.0-alpha.6` once an account erasure in
-  the house forgot the payload hashes of that time (BUG-SEC-004) — nothing
+  retry of a command from before `0.8.0-alpha.6`: the update to that version
+  forgot the payload hashes of that time (BUG-SEC-004, CS-PLAN-092 RF-092-02),
+  so nothing can show that the retry carries the same body — nothing
   runs twice. Execution and
   replay decide with the member as they are now: whoever left the house, lost
   sight of the task or became a child gets the refusal, never the stored
@@ -1133,9 +1205,9 @@ from the one form after a confirmation (D-091-86).
 > inactive room task and the coded conflicts of its receipt (below).
 
 > **Full route list:** the canonical, complete route table is
-> [`appinfo/routes.php`](../../appinfo/routes.php) (93 routes spanning `house`,
+> [`appinfo/routes.php`](../../appinfo/routes.php) (94 routes spanning `house`,
 > `floor`, `room`, `task`, `room_task`, `room_task_cycle`, `room_task_edit`,
-> `completion`, `coinMultiplier`, `game`, `user`, `pause`, `ranking`, `regularity`,
+> `completion`, `coinMultiplier`, `game`, `user`, `pause`, `ranking`, `regularity`, `cleanliness_history`,
 > `preference`, `reward`, `reward_request`, `arcadeSettings`, `taskCategory`,
 > `scheduling`, `checklist`, `minigame`, `setup`, `page` and `test`). The task-sync ×6 and
 > reward-config ×2 HTTP surfaces were pruned in CS-PLAN-055 together with
@@ -1154,7 +1226,8 @@ from the one form after a confirmation (D-091-86).
 > `PUT /pauses/{id}` (shortening an absence; stored shortened revisions keep
 > governing) and `GET /house/health` (the statistics compute the health).
 > CS-PLAN-092 WP-B retires `POST /house/reset` with ADR-024, and WP-D adds
-> `GET /house/regularity` for the statistics section of Insights.
+> `GET /house/regularity` for the statistics section of Insights; WP-S adds
+> `GET /house/cleanliness-history` for its chart.
 > Re-adding a route requires a consumer.
 > This document covers the core CRUD + completion
 > flows; the `RouteMatrixTest` contract test guards route↔controller drift.

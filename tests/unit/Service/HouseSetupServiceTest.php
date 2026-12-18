@@ -642,4 +642,73 @@ class HouseSetupServiceTest extends TestCase {
 			$this->assertNotNull($room->getId());
 		}
 	}
+
+	/**
+	 * FEAT-UX-055: the setup takes an icon and a colour of the appearance
+	 * catalog for a floor and for a room. A room without an icon of its own
+	 * gets the icon of its room type; without a colour it stays automatic.
+	 */
+	public function testApplySetup_Appearance_ReachesTheFloorAndItsRooms(): void {
+		$this->stubPersistence();
+		$payload = $this->basePayload();
+		$payload['floors'][0] += ['icon' => 'Townhouse', 'color' => 'teal'];
+		$payload['floors'][0]['rooms'][0] += ['icon' => 'Coffee', 'color' => 'pink'];
+		$payload['floors'][0]['rooms'][] = ['name' => 'Scullery', 'roomType' => 'kitchen', 'icon' => ' ', 'color' => ''];
+
+		$created = [];
+		$this->floorMapper = $this->createMock(\OCA\ChoreStrike\Db\FloorMapper::class);
+		$this->floorMapper->method('create')->willReturnCallback(function ($houseId, $name, $sortOrder, $icon, $color) use (&$created) {
+			$created[$name] = [$icon, $color];
+			$floor = new Floor();
+			$this->setEntityId($floor, $this->freshId());
+			$floor->setName($name);
+			return $floor;
+		});
+		$this->roomMapper = $this->createMock(\OCA\ChoreStrike\Db\RoomMapper::class);
+		$this->roomMapper->method('create')->willReturnCallback(function ($floorId, $name, $icon, $roomType, $color) use (&$created) {
+			$created[$name] = [$icon, $color];
+			$room = new Room();
+			$this->setEntityId($room, $this->freshId());
+			return $room;
+		});
+		$this->rebuildService();
+
+		$this->service->applySetup(1, $payload);
+
+		$this->assertSame([
+			'Ground Floor' => ['Townhouse', 'teal'],
+			'Kitchen' => ['Coffee', 'pink'],
+			'Scullery' => ['Utensils', null],
+		], $created);
+	}
+
+	/**
+	 * A value outside the catalog refuses the whole setup before any write.
+	 *
+	 * @dataProvider provideUnknownAppearance
+	 */
+	public function testApplySetup_UnknownIconOrColour_ThrowsBeforeAnyWrite(string $place, string $field, mixed $value): void {
+		$this->stubPersistence();
+		$payload = $this->basePayload();
+		if ($place === 'floor') {
+			$payload['floors'][0][$field] = $value;
+		} else {
+			$payload['floors'][0]['rooms'][0][$field] = $value;
+		}
+		$this->floorMapper->expects($this->never())->method('create');
+		$this->houseMapper->expects($this->never())->method('update');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->applySetup(1, $payload);
+	}
+
+	/** @return array<string, array{string, string, mixed}> */
+	public static function provideUnknownAppearance(): array {
+		return [
+			'a floor icon outside the catalog' => ['floor', 'icon', 'Rocket'],
+			'a floor colour value' => ['floor', 'color', '#ff0000'],
+			'a room icon outside the catalog' => ['room', 'icon', 'Rocket'],
+			'a room colour that is no text' => ['room', 'color', ['pink']],
+		];
+	}
 }

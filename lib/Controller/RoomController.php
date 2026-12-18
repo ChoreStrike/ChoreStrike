@@ -10,6 +10,8 @@ namespace OCA\ChoreStrike\Controller;
 
 use OCA\ChoreStrike\Exception\ForbiddenException;
 use OCA\ChoreStrike\Exception\NotFoundException;
+use OCA\ChoreStrike\Exception\ValidationException;
+use OCA\ChoreStrike\Service\AppearanceCatalog;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\HouseService;
@@ -62,19 +64,20 @@ class RoomController extends Controller {
 	 *
 	 * @NoAdminRequired
 	 */
-	public function create(?int $floorId = null, ?string $name = null, ?string $icon = null, ?string $roomType = null): JSONResponse {
-		return $this->createRoomResponse($floorId, $name, $icon, $roomType);
+	public function create(?int $floorId = null, ?string $name = null, ?string $icon = null, ?string $roomType = null, ?string $color = null): JSONResponse {
+		return $this->createRoomResponse($floorId, $name, $icon, $roomType, $color);
 	}
 
 	/**
 	 * Build a room create response from explicit arguments or request params.
 	 */
-	private function createRoomResponse(?int $floorId = null, ?string $name = null, ?string $icon = null, ?string $roomType = null): JSONResponse {
+	private function createRoomResponse(?int $floorId = null, ?string $name = null, ?string $icon = null, ?string $roomType = null, ?string $color = null): JSONResponse {
 		try {
 			$resolvedFloorId = $floorId ?? $this->resolveNullableInt('floorId');
 			$resolvedName = $name ?? $this->resolveNullableString('name');
 			$resolvedIcon = $icon ?? $this->resolveNullableString('icon');
 			$resolvedRoomType = $roomType ?? $this->resolveNullableString('roomType') ?? 'generic';
+			$resolvedColor = $color ?? $this->resolveNullableString('color');
 
 			if ($resolvedFloorId === null) {
 				return new JSONResponse([
@@ -119,6 +122,9 @@ class RoomController extends Controller {
 				], 400);
 			}
 
+			// FEAT-UX-055: an icon and a colour are keys of the catalog.
+			$appearance = AppearanceCatalog::changes($this->l, $resolvedIcon, $resolvedColor, true);
+
 			// Caller-scoped house resolution (CS-PLAN-061 §3.1): the caller's
 			// instance house is authoritative — never the floor-derived id,
 			// which would have auto-joined a foreign house (ADR-010).
@@ -139,12 +145,14 @@ class RoomController extends Controller {
 				], 404);
 			}
 
-			$room = $this->roomService->createRoom($resolvedFloorId, $resolvedName, $resolvedIcon, $resolvedRoomType);
+			$room = $this->roomService->createRoom($resolvedFloorId, $resolvedName, $appearance['icon'] ?? null, $resolvedRoomType, $appearance['color'] ?? null);
 
 			return new JSONResponse([
 				'success' => true,
 				'data' => $this->roomCleanliness->payloadOf($house, $room)
 			]);
+		} catch (ValidationException $e) {
+			return ControllerErrorFormatter::validation($e);
 		} catch (ForbiddenException $e) {
 			return ControllerErrorFormatter::forbiddenResponse($e);
 		} catch (NotFoundException $e) {
@@ -231,11 +239,12 @@ class RoomController extends Controller {
 	}
 
 	/**
-	 * Update room name
+	 * Update a room: its name, and its icon and colour when given. A field
+	 * left out stays as it is; the empty colour is automatic (FEAT-UX-055).
 	 *
 	 * @NoAdminRequired
 	 */
-	public function update(int $id, string $name): JSONResponse {
+	public function update(int $id, string $name, ?string $icon = null, ?string $color = null): JSONResponse {
 		try {
 			$instanceId = $this->houseService->getInstanceId();
 			$house = $this->houseService->getOrCreateHouse($instanceId);
@@ -252,12 +261,15 @@ class RoomController extends Controller {
 				], 400);
 			}
 
-			$room = $this->roomService->updateRoomName($id, $name);
+			$appearance = AppearanceCatalog::changes($this->l, $icon, $color, true);
+			$room = $this->roomService->updateRoom($id, $name, $appearance);
 
 			return new JSONResponse([
 				'success' => true,
 				'data' => $this->roomCleanliness->payloadOf($house, $room)
 			]);
+		} catch (ValidationException $e) {
+			return ControllerErrorFormatter::validation($e);
 		} catch (NotFoundException $e) {
 			return ControllerErrorFormatter::notFoundResponse($e);
 		} catch (ForbiddenException $e) {

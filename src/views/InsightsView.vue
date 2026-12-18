@@ -29,6 +29,13 @@
 				<HouseStatsCards :stats="stats" />
 			</section>
 
+			<!-- How clean the house was over the last weeks (ADR-025): a
+			     section with its own read, so a failure stays inside it. -->
+			<section class="insights-section" data-testid="insights-cleanliness-history">
+				<h2>{{ t('chorestrike', 'Cleanliness over time') }}</h2>
+				<CleanlinessHistory />
+			</section>
+
 			<!-- Which tasks get done regularly (FEAT-UX-058): a section with
 			     its own read, so a failure stays inside it. -->
 			<section class="insights-section" data-testid="insights-regularity">
@@ -111,6 +118,7 @@
 import ErrorState from '../components/Common/ErrorState.vue'
 import ParticipationDialog from '../components/Common/ParticipationDialog.vue'
 import ActivityFeed from '../components/Insights/ActivityFeed.vue'
+import CleanlinessHistory from '../components/Insights/CleanlinessHistory.vue'
 import CorrectionReview from '../components/Insights/CorrectionReview.vue'
 import HouseStatsCards from '../components/Insights/HouseStatsCards.vue'
 import MemberFairnessTable from '../components/Insights/MemberFairnessTable.vue'
@@ -129,6 +137,7 @@ export default {
 
 	components: {
 		ErrorState,
+		CleanlinessHistory,
 		CorrectionReview,
 		HouseStatsCards,
 		MemberFairnessTable,

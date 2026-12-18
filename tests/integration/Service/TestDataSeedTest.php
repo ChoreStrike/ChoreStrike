@@ -72,6 +72,7 @@ class TestDataSeedTest extends IntegrationTestCase {
 			'chorestrike_houses',
 			'chorestrike_medals',
 			'chorestrike_minigame_scores',
+			'chorestrike_room_days',
 		];
 		$counts = [];
 		foreach ($tables as $table) {
@@ -192,6 +193,16 @@ class TestDataSeedTest extends IntegrationTestCase {
 		// is fixed policy.
 		$config = \OC::$server->get(IConfig::class);
 		self::assertSame('', $config->getAppValue('chorestrike', 'weekly_goal_target_percent', ''));
+
+		// Five weeks of cleanliness history for the six rooms with tasks
+		// (ADR-025): one day without a pass, and no row for today.
+		self::assertSame(34 * 6, $counts['chorestrike_room_days']);
+		$history = \OC::$server->get(\OCA\ChoreStrike\Service\CleanlinessHistoryService::class)
+			->forHouse(\OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId), 12);
+		self::assertSame($history['days'][83 - 35], $history['firstDay']);
+		self::assertNull($history['house'][83 - 9], 'the day without a pass is a gap');
+		self::assertNotNull($history['house'][83 - 1]);
+		self::assertNotNull($history['house'][83], 'today is read live');
 	}
 
 	public function testClosedWeekFixture_PerformerJoinedBeforeWork_ReceivesQuietRecognition(): void {

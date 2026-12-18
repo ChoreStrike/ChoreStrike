@@ -5,6 +5,7 @@
 
 import { defineStore } from 'pinia'
 import { api } from '../services/api.js'
+import { orderFloors, resolveTiles } from '../utils/appearance.js'
 import { logger } from '../utils/logger.js'
 
 export const useRoomsStore = defineStore('rooms', {
@@ -48,6 +49,22 @@ export const useRoomsStore = defineStore('rooms', {
 
 		getFloorById: (state) => (floorId) => {
 			return state.floors.find((floor) => floor.id === floorId)
+		},
+
+		// The floors in the order the house shows them: the automatic colours follow it.
+		orderedFloors: (state) => orderFloors(state.floors),
+
+		// Icon and colour of every floor and room, automatic ones worked out (FEAT-UX-055).
+		tiles: (state) => resolveTiles(state.floors, state.rooms),
+
+		// `{ icon, color, automatic }` of a floor, or null for an unknown one.
+		floorTile() {
+			return (floorId) => this.tiles.floors.get(floorId) ?? null
+		},
+
+		// `{ icon, color, automatic }` of a room, or null for an unknown one.
+		roomTile() {
+			return (roomId) => this.tiles.rooms.get(roomId) ?? null
 		},
 	},
 
@@ -174,11 +191,13 @@ export const useRoomsStore = defineStore('rooms', {
 		},
 
 		/**
-		 * Update floor name
+		 * Update a floor: its name, and icon and colour when given.
 		 * @param {number} floorId Floor identifier to update.
-		 * @param {string} name New floor name.
+		 * @param {{name: string, icon?: string, color?: string}} changes The name and what else changed; an empty colour or icon is automatic.
+		 * @return {Promise<?object>} The saved floor.
 		 */
-		async updateFloorName(floorId, name) {
+		async updateFloor(floorId, changes) {
+			const name = changes?.name
 			if (!name || name.trim() === '') {
 				throw new Error('Floor name is required')
 			}
@@ -187,7 +206,7 @@ export const useRoomsStore = defineStore('rooms', {
 
 			try {
 				this.requestSeq++
-				const data = await api.put(`/api/v1/floors/${floorId}`, { name })
+				const data = await api.put(`/api/v1/floors/${floorId}`, changes)
 				if (resetSeq !== this.resetSeq) {
 					return null
 				}
@@ -197,11 +216,12 @@ export const useRoomsStore = defineStore('rooms', {
 				if (floorIndex >= 0) {
 					this.floors[floorIndex] = data
 				}
+				return data
 			} catch (error) {
 				if (resetSeq === this.resetSeq) {
 					this.error = error.message
 				}
-				logger.error('Failed to update floor', error, { store: 'rooms', action: 'updateFloorName', floorId })
+				logger.error('Failed to update floor', error, { store: 'rooms', action: 'updateFloor', floorId })
 				throw error
 			} finally {
 				this._endRequest(resetSeq)
@@ -209,12 +229,13 @@ export const useRoomsStore = defineStore('rooms', {
 		},
 
 		/**
-		 * Update room name
+		 * Update a room: its name, and icon and colour when given.
 		 * @param {number} roomId Room identifier to update.
-		 * @param {string} name New room name.
-		 * @return {Promise<?object>} The renamed room with its final (unique) name.
+		 * @param {{name: string, icon?: string, color?: string}} changes The name and what else changed; an empty colour is automatic.
+		 * @return {Promise<?object>} The saved room with its final (unique) name.
 		 */
-		async updateRoomName(roomId, name) {
+		async updateRoom(roomId, changes) {
+			const name = changes?.name
 			if (!name || name.trim() === '') {
 				throw new Error('Room name is required')
 			}
@@ -223,7 +244,7 @@ export const useRoomsStore = defineStore('rooms', {
 
 			try {
 				this.requestSeq++
-				const data = await api.put(`/api/v1/rooms/${roomId}`, { name })
+				const data = await api.put(`/api/v1/rooms/${roomId}`, changes)
 				if (resetSeq !== this.resetSeq) {
 					return null
 				}
@@ -238,7 +259,7 @@ export const useRoomsStore = defineStore('rooms', {
 				if (resetSeq === this.resetSeq) {
 					this.error = error.message
 				}
-				logger.error('Failed to update room', error, { store: 'rooms', action: 'updateRoomName', roomId })
+				logger.error('Failed to update room', error, { store: 'rooms', action: 'updateRoom', roomId })
 				throw error
 			} finally {
 				this._endRequest(resetSeq)

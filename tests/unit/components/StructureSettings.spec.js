@@ -61,6 +61,9 @@ const mockRoomsState = {
 		{ id: 2, name: 'Living Room', floorId: 1 },
 		{ id: 3, name: 'Bedroom', floorId: 2 },
 	],
+	get orderedFloors() {
+		return [...this.floors].sort((a, b) => (a.sortOrder - b.sortOrder) || (a.id - b.id))
+	},
 	roomsByFloor: {
 		1: [{ id: 1, name: 'Kitchen' }, { id: 2, name: 'Living Room' }],
 		2: [{ id: 3, name: 'Bedroom' }],
@@ -68,7 +71,10 @@ const mockRoomsState = {
 	loading: false,
 	fetchFloorsWithRooms: jest.fn(),
 	createFloor: jest.fn(),
-	updateFloorName: jest.fn(),
+	updateFloor: jest.fn(),
+	floorTile: jest.fn((id) => ({ icon: 'Building', color: id === 1 ? 'blue' : 'orange', automatic: 'blue' })),
+	roomTile: jest.fn((id) => ({ icon: id === 1 ? 'Utensils' : 'Home', color: 'blue', automatic: 'blue' })),
+	getFloorById: jest.fn(() => undefined),
 	deleteFloor: jest.fn().mockResolvedValue(),
 	reorderFloors: jest.fn().mockResolvedValue(),
 	createRoom: jest.fn().mockResolvedValue({ id: 9, name: 'Pantry', floorId: 1 }),
@@ -508,23 +514,51 @@ describe('StructureSettings', () => {
 		expect(mockRoomTasksState.fetchHouseRoomTasks).toHaveBeenCalledTimes(2)
 	})
 
-	it('renames a room from the list through the shared dialog (FEAT-UX-049)', async () => {
+	it('edits a room from the list through the shared dialog (FEAT-UX-049, FEAT-UX-055)', async () => {
 		const wrapper = mount(StructureSettings, { global: { plugins: [pinia] } })
 		await flushPromises()
 		await wrapper.find('[data-testid="expand-floor-1"]').trigger('click')
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'RoomRenameDialog' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'PlaceEditDialog' }).exists()).toBe(false)
 
-		await wrapper.find('[data-testid="rename-room-1"]').trigger('click')
+		const button = wrapper.find('[data-testid="rename-room-1"]')
+		expect(button.attributes('aria-label')).toBe('Edit room')
+		await button.trigger('click')
 
-		const dialog = wrapper.findComponent({ name: 'RoomRenameDialog' })
-		expect(dialog.props('room')).toEqual({ id: 1, name: 'Kitchen' })
+		const dialog = wrapper.findComponent({ name: 'PlaceEditDialog' })
+		expect(dialog.props()).toEqual({ kind: 'room', place: { id: 1, name: 'Kitchen' } })
 
 		dialog.vm.$emit('close')
 		await flushPromises()
 
-		expect(wrapper.findComponent({ name: 'RoomRenameDialog' }).exists()).toBe(false)
+		expect(wrapper.findComponent({ name: 'PlaceEditDialog' }).exists()).toBe(false)
+	})
+
+	it('edits a floor through the same dialog (FEAT-UX-055)', async () => {
+		const wrapper = mount(StructureSettings, { global: { plugins: [pinia] } })
+		await flushPromises()
+
+		await wrapper.find('[data-testid="edit-floor-2"]').trigger('click')
+
+		const dialog = wrapper.findComponent({ name: 'PlaceEditDialog' })
+		expect(dialog.props()).toEqual({ kind: 'floor', place: { id: 2, name: 'First Floor', sortOrder: 1 } })
+
+		dialog.vm.$emit('close')
+		await flushPromises()
+
+		expect(wrapper.findComponent({ name: 'PlaceEditDialog' }).exists()).toBe(false)
+	})
+
+	it('shows the icon and colour of every floor and room (FEAT-UX-055)', async () => {
+		const wrapper = mount(StructureSettings, { global: { plugins: [pinia] } })
+		await flushPromises()
+		await wrapper.find('[data-testid="expand-floor-1"]').trigger('click')
+		await flushPromises()
+
+		expect(wrapper.get('[data-testid="floor-tile-1"]').attributes()).toMatchObject({ 'data-icon': 'Building', 'data-color': 'blue' })
+		expect(wrapper.get('[data-testid="floor-tile-2"]').attributes('data-color')).toBe('orange')
+		expect(wrapper.get('[data-testid="room-tile-1"]').attributes()).toMatchObject({ 'data-icon': 'Utensils', 'data-color': 'blue' })
 	})
 
 	it('creates a room on the expanded floor via the store', async () => {

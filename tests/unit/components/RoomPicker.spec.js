@@ -50,7 +50,8 @@ describe('RoomPicker', () => {
 	const label = (wrapper) => wrapper.get('.picker-label').text()
 	const floor = (wrapper, id) => wrapper.get(`[data-testid="room-picker-floor-${id}"]`)
 	const room = (wrapper, id) => wrapper.find(`[data-testid="room-picker-room-${id}"]`)
-	const offeredRooms = (wrapper) => wrapper.findAll('[data-testid^="room-picker-room-"]').map((button) => button.text())
+	// The name of an entry; its tile and chevron render their icon names here.
+	const offeredRooms = (wrapper) => wrapper.findAll('[data-testid^="room-picker-room-"] .entry-name').map((name) => name.text())
 	const open = async (props = {}) => {
 		const wrapper = mountPicker(props)
 		await toggle(wrapper).trigger('click')
@@ -71,12 +72,26 @@ describe('RoomPicker', () => {
 			expect(label(mountPicker({ modelValue: 21 }))).toBe('Upper Floor · Bedroom')
 		})
 
+		// FEAT-UX-055: floors and rooms lead with their icon on its colour.
+		it('shows the tile of the choice on the button and a tile in front of every floor and room', async () => {
+			roomsStore.rooms = [...rooms.slice(0, 2), { id: 21, name: 'Bedroom', floorId: 2, icon: 'Bed', roomType: 'bedroom', color: 'pink' }]
+			const tile = (wrapper, selector) => wrapper.get(`${selector} .place-tile`).attributes()
+
+			expect(mountPicker().find('[data-testid="room-picker-tile"]').exists()).toBe(false)
+
+			const wrapper = await open({ modelValue: 21 })
+			expect(wrapper.get('[data-testid="room-picker-tile"]').attributes()).toMatchObject({ 'data-icon': 'Bed', 'data-color': 'pink' })
+			expect(tile(wrapper, '[data-testid="room-picker-floor-1"]')).toMatchObject({ 'data-icon': 'Building', 'data-color': 'blue' })
+			expect(tile(wrapper, '[data-testid="room-picker-floor-2"]')).toMatchObject({ 'data-icon': 'Building', 'data-color': 'orange' })
+			expect(tile(wrapper, '[data-testid="room-picker-room-21"]')).toMatchObject({ 'data-icon': 'Bed', 'data-color': 'pink' })
+		})
+
 		it('opens the floors that have rooms, none of them open and no way to choose all', async () => {
 			const wrapper = await open()
 
 			expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
 			expect(wrapper.element.querySelector(`[id="${toggle(wrapper).attributes('aria-controls')}"]`)).not.toBeNull()
-			expect(wrapper.findAll('[data-testid^="room-picker-floor-"]').map((button) => button.text().replace('ChevronRight', '').trim())).toEqual(['Ground Floor', 'Upper Floor'])
+			expect(wrapper.findAll('[data-testid^="room-picker-floor-"] .entry-name').map((name) => name.text())).toEqual(['Ground Floor', 'Upper Floor'])
 			expect(offeredRooms(wrapper)).toEqual([])
 			expect(wrapper.find('[data-testid="room-picker-all"]').exists()).toBe(false)
 			// A floor is no choice here: it carries no pressed state.

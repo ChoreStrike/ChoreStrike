@@ -80,6 +80,9 @@ const mockRoomsStore = {
 	},
 	getRoomById: (id) => mockRoomsStore.rooms.find((room) => room.id === id),
 	getFloorById: (id) => mockRoomsStore.floors.find((floor) => floor.id === id),
+	// FEAT-UX-055: every floor and room has a tile.
+	floorTile: () => ({ icon: 'Building', color: 'blue', automatic: 'blue' }),
+	roomTile: (id) => (mockRoomsStore.rooms.some((room) => room.id === id) ? { icon: 'Utensils', color: 'blue', automatic: 'blue' } : null),
 	fetchFloorsWithRooms: jest.fn().mockResolvedValue([]),
 }
 
@@ -644,6 +647,9 @@ describe('TaskManager', () => {
 			// The floor's cleanliness is the mean of its rooms (ADR-024).
 			expect(floor).toMatchObject({ key: 1, label: 'Ground Floor', open: 3, cleanliness: 95 })
 			expect(floor.groups.map((group) => [group.label, group.open, group.overdue])).toEqual([['Kitchen', 2, 1], ['Hall', 1, 0]])
+			// FEAT-UX-055: the floor and every room carry the tile the store resolves.
+			expect(floor.tile).toMatchObject({ icon: 'Building', color: 'blue' })
+			expect(floor.groups.map((group) => group.tile?.icon)).toEqual(['Utensils', 'Utensils'])
 			expect(groupList(wrapper).props('openKey')).toBeNull()
 			expect(groupList(wrapper).props('canAdd')).toBe(true)
 		})

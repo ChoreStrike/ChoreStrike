@@ -1,6 +1,6 @@
 import type { APIResponse, Locator } from '@playwright/test'
 
-import { userStatePath } from './fixtures/auth-contexts.ts'
+import { createUserContext, userStatePath } from './fixtures/auth-contexts.ts'
 import { newCommandId } from './fixtures/completion-api.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
 import { openSettings, openSettingsCategory } from './fixtures/settings.ts'
@@ -351,6 +351,70 @@ test.describe('Settings', () => {
 
 		await expect(page.getByTestId('room-rename-input')).toHaveCount(0)
 		await expect(page.getByTestId(`floor-rooms-${kitchen.floorId}`)).toContainText('Scullery')
+	})
+
+	/**
+	 * FEAT-UX-055 (CS-PLAN-092 WP-S): the owner chooses an icon and a colour
+	 * from the catalog, and the tile then stands wherever the room is named,
+	 * for every member. The floor keeps its automatic colour, a value outside
+	 * the catalog is refused, and a member may look but not choose.
+	 */
+	test('An owner gives a room an icon and a colour, and every member sees them (FEAT-UX-055)', async ({ page, seededData, browser }) => {
+		const kitchen = seededData!.data.rooms!.find((room) => room.name === 'Kitchen')!
+		await page.getByTestId(`expand-floor-${kitchen.floorId}`).click()
+		const floorColor = await page.getByTestId(`floor-tile-${kitchen.floorId}`).getAttribute('data-color')
+		expect(floorColor).toBeTruthy()
+		expect(floorColor).not.toBe('lime')
+
+		await page.getByTestId(`rename-room-${kitchen.id}`).click()
+		const preview = page.getByTestId('place-edit-preview')
+		await expect(preview).toHaveAttribute('data-color', floorColor!)
+		for (const choice of ['appearance-icon-Coffee', 'appearance-color-lime']) {
+			await page.locator('label', { has: page.getByTestId(choice) }).click()
+			await expect(page.getByTestId(choice)).toBeChecked()
+		}
+		await expect(preview).toHaveAttribute('data-icon', 'Coffee')
+		await expect(preview).toHaveAttribute('data-color', 'lime')
+		const saved = page.waitForResponse((response) => response.url().endsWith(`/rooms/${kitchen.id}`) && response.request().method() === 'PUT')
+		await page.getByTestId('room-rename-save').click()
+		expect((await saved).status()).toBe(200)
+		await expect(page.getByTestId('room-rename-input')).toHaveCount(0)
+
+		const chosen = '[data-icon="Coffee"][data-color="lime"]'
+		await expect(page.locator(`[data-testid="room-tile-${kitchen.id}"]${chosen}`)).toBeVisible()
+		await expect(page.getByTestId(`floor-tile-${kitchen.floorId}`)).toHaveAttribute('data-color', floorColor!)
+
+		// A value outside the catalog is refused and changes nothing.
+		const token = await page.evaluate(() => (window as unknown as { OC: { requestToken: string } }).OC.requestToken)
+		const refused = await page.request.put(`${API}/rooms/${kitchen.id}`, {
+			headers: { requesttoken: token },
+			data: { name: 'Kitchen', color: '#ff0000' },
+		})
+		expect(refused.status()).toBe(400)
+		expect((await refused.json()).error.code).toBe('VALIDATION_ERROR')
+
+		// The task list by room, the row of a task and the choice of a place.
+		await page.goto('/apps/chorestrike/#/tasks?group=room')
+		const group = page.getByTestId(`task-group-${kitchen.id}`)
+		await expect(group.locator(`[data-testid="room-tile"]${chosen}`)).toBeVisible({ timeout: 20000 })
+		await page.getByTestId('room-picker-toggle').click()
+		await page.getByTestId(`room-picker-floor-${kitchen.floorId}`).click()
+		await expect(page.getByTestId(`room-picker-room-${kitchen.id}`).locator(chosen)).toBeVisible()
+		await page.goto('/apps/chorestrike/#/today')
+		await expect(page.locator(`[data-testid="task-location-tile"]${chosen}`).first()).toBeVisible({ timeout: 20000 })
+
+		const child = await createUserContext(browser, 'kid')
+		try {
+			await child.page.goto('/apps/chorestrike/#/tasks?group=room')
+			await expect(child.page.getByTestId(`task-group-${kitchen.id}`).locator(`[data-testid="room-tile"]${chosen}`)).toBeVisible({ timeout: 30000 })
+			const forbidden = await child.page.request.put(`${API}/rooms/${kitchen.id}`, { data: { name: 'Kitchen', color: 'red' } })
+			expect(forbidden.status()).toBe(403)
+		} finally {
+			await child.context.close()
+		}
+		const structure = await dataOf(await page.request.get(`${API}/floors/with-rooms`, { headers: { requesttoken: token } }))
+		const room = structure.flatMap((entry: { rooms: { id: number }[] }) => entry.rooms).find((entry: { id: number }) => entry.id === kitchen.id)
+		expect(room).toMatchObject({ name: 'Kitchen', icon: 'Coffee', color: 'lime' })
 	})
 
 	/**

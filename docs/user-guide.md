@@ -51,6 +51,13 @@ floors yet; you can also start it with **Set up your home**, there or under
 **Start empty** skips the wizard; you can then create floors, rooms and tasks
 yourself.
 
+**Icons and colours.** Every floor and room has an icon on a small coloured tile, so you
+find a place at a glance: in the task list by room, in front of the place of every task and
+where you choose a room. Without a choice a floor gets a colour by its position and its
+rooms follow it; a room has the icon of its kind. As the owner you change this under
+**Settings → Household → Floors & Rooms**: the pencil of a floor or room opens its name,
+33 icons and 12 colours. **Automatic** goes back to the colour a place gets by itself.
+
 **When is it first due?** Each task the wizard creates is first due tomorrow.
 To change that, open the task in **Tasks** with its arrow, choose **Edit** and
 set its **First date**; that works until the task is done for the first time.
@@ -106,7 +113,7 @@ stays about you.
 | Today on a phone | Right after completing: undo |
 
 **Tasks** is the one list of everything. Its switch groups it *By due date*, *By room* or
-*By person*. By room, each floor is a heading and each room a row with its open and overdue
+*By person*. By room, each floor is a heading and each room a row with its icon, its open and overdue
 tasks, how clean it is and when it was last cleaned; a tap opens the room, and **New** in
 that row adds a task to it.
 
@@ -119,9 +126,18 @@ the household sees count: private, sleeping, bonus and one-time tasks do not, an
 without such tasks shows no percentage. **Insights** shows the house health, the average of
 all rooms with a value, how many rooms are clean, and how many need cleaning: the rooms with
 at least one task past its due day, even when the room as a whole still counts as clean.
-Nothing is stored or reset: the value is worked out whenever you look.
+The current value is worked out whenever you look, and nothing resets it.
 
-**Regularity.** Below these figures, **Insights** shows which tasks get done regularly,
+**Cleanliness over time.** Below these figures, **Insights** draws how clean the household
+was on each day of the last 4 or 12 weeks; **Area** switches the line to a floor or a room.
+Each past day shows the value it ended with, and later corrections do not change it. The
+last point is today's current value, so it moves as soon as a task is done. Move the pointer
+over the line, drag a finger along it or use the arrow keys to read the value of a day;
+**Show the values as a table** lists the same numbers. A break in the line is a day without
+a value. The history starts on the day your household was updated to this version: earlier
+days stay empty.
+
+**Regularity.** Below the chart, **Insights** shows which tasks get done regularly,
 for the last 4 or 12 weeks. Every time a task was due and then got done or was missed
 counts once: done **by the due day**, done **in the buffer** after it, done **late** after
 its window had ended, or **missed** (a task on fixed days that nobody did). The percentage

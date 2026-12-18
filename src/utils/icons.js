@@ -4,12 +4,14 @@
  */
 
 import add20Regular from '@fluentui/svg-icons/icons/add_20_regular.svg'
+import animalPawPrint20Regular from '@fluentui/svg-icons/icons/animal_paw_print_20_regular.svg'
 import arrowClockwise20Regular from '@fluentui/svg-icons/icons/arrow_clockwise_20_regular.svg'
 import arrowSync20Regular from '@fluentui/svg-icons/icons/arrow_sync_20_regular.svg'
 import bed20Regular from '@fluentui/svg-icons/icons/bed_20_regular.svg'
 import bookOpen20Regular from '@fluentui/svg-icons/icons/book_open_20_regular.svg'
 import briefcase20Regular from '@fluentui/svg-icons/icons/briefcase_20_regular.svg'
 import building20Regular from '@fluentui/svg-icons/icons/building_20_regular.svg'
+import buildingTownhouse20Regular from '@fluentui/svg-icons/icons/building_townhouse_20_regular.svg'
 import calendar20Regular from '@fluentui/svg-icons/icons/calendar_20_regular.svg'
 import checkmark20Regular from '@fluentui/svg-icons/icons/checkmark_20_regular.svg'
 import checkmarkCircle20Regular from '@fluentui/svg-icons/icons/checkmark_circle_20_regular.svg'
@@ -24,23 +26,31 @@ import couch20Regular from '@fluentui/svg-icons/icons/couch_20_regular.svg'
 import crown20Regular from '@fluentui/svg-icons/icons/crown_20_regular.svg'
 import dataBarVertical20Regular from '@fluentui/svg-icons/icons/data_bar_vertical_20_regular.svg'
 import delete20Regular from '@fluentui/svg-icons/icons/delete_20_regular.svg'
+import desktop20Regular from '@fluentui/svg-icons/icons/desktop_20_regular.svg'
 import dismiss20Regular from '@fluentui/svg-icons/icons/dismiss_20_regular.svg'
 import door20Regular from '@fluentui/svg-icons/icons/door_20_regular.svg'
+import drinkCoffee20Regular from '@fluentui/svg-icons/icons/drink_coffee_20_regular.svg'
 import dumbbell20Regular from '@fluentui/svg-icons/icons/dumbbell_20_regular.svg'
 import edit20Regular from '@fluentui/svg-icons/icons/edit_20_regular.svg'
+import fireplace20Regular from '@fluentui/svg-icons/icons/fireplace_20_regular.svg'
 import flash20Regular from '@fluentui/svg-icons/icons/flash_20_regular.svg'
 import food20Regular from '@fluentui/svg-icons/icons/food_20_regular.svg'
 import games20Regular from '@fluentui/svg-icons/icons/games_20_regular.svg'
 import gift20Regular from '@fluentui/svg-icons/icons/gift_20_regular.svg'
 import grid20Regular from '@fluentui/svg-icons/icons/grid_20_regular.svg'
+import guitar20Regular from '@fluentui/svg-icons/icons/guitar_20_regular.svg'
 import home20Regular from '@fluentui/svg-icons/icons/home_20_regular.svg'
+import homeGarage20Regular from '@fluentui/svg-icons/icons/home_garage_20_regular.svg'
 import list20Regular from '@fluentui/svg-icons/icons/list_20_regular.svg'
 import luggage20Regular from '@fluentui/svg-icons/icons/luggage_20_regular.svg'
 import medal20Regular from '@fluentui/svg-icons/icons/medal_20_regular.svg'
+import oven20Regular from '@fluentui/svg-icons/icons/oven_20_regular.svg'
+import paintBrush20Regular from '@fluentui/svg-icons/icons/paint_brush_20_regular.svg'
 import people20Regular from '@fluentui/svg-icons/icons/people_20_regular.svg'
 import person20Regular from '@fluentui/svg-icons/icons/person_20_regular.svg'
 import personAdd20Regular from '@fluentui/svg-icons/icons/person_add_20_regular.svg'
 import personSubtract20Regular from '@fluentui/svg-icons/icons/person_subtract_20_regular.svg'
+import plantGrass20Regular from '@fluentui/svg-icons/icons/plant_grass_20_regular.svg'
 import reOrderDotsVertical20Regular from '@fluentui/svg-icons/icons/re_order_dots_vertical_20_regular.svg'
 import save20Regular from '@fluentui/svg-icons/icons/save_20_regular.svg'
 import search20Regular from '@fluentui/svg-icons/icons/search_20_regular.svg'
@@ -48,8 +58,13 @@ import settings20Regular from '@fluentui/svg-icons/icons/settings_20_regular.svg
 import showerhead20Regular from '@fluentui/svg-icons/icons/showerhead_20_regular.svg'
 import star20Regular from '@fluentui/svg-icons/icons/star_20_regular.svg'
 import storage20Regular from '@fluentui/svg-icons/icons/storage_20_regular.svg'
+import swimmingPool20Regular from '@fluentui/svg-icons/icons/swimming_pool_20_regular.svg'
+import teddy20Regular from '@fluentui/svg-icons/icons/teddy_20_regular.svg'
+import toilet20Regular from '@fluentui/svg-icons/icons/toilet_20_regular.svg'
+import toolbox20Regular from '@fluentui/svg-icons/icons/toolbox_20_regular.svg'
 import treeDeciduous20Regular from '@fluentui/svg-icons/icons/tree_deciduous_20_regular.svg'
 import tv20Regular from '@fluentui/svg-icons/icons/tv_20_regular.svg'
+import vehicleBicycle20Regular from '@fluentui/svg-icons/icons/vehicle_bicycle_20_regular.svg'
 import vehicleCar20Regular from '@fluentui/svg-icons/icons/vehicle_car_20_regular.svg'
 import warning20Regular from '@fluentui/svg-icons/icons/warning_20_regular.svg'
 import washer20Regular from '@fluentui/svg-icons/icons/washer_20_regular.svg'
@@ -190,6 +205,22 @@ const fluentSvgIcons = {
 	Gift: createFluentSvgComponent('Gift', gift20Regular),
 	Luggage: createFluentSvgComponent('Luggage', luggage20Regular),
 	Settings: createFluentSvgComponent('Settings', settings20Regular),
+	// Icons of the appearance catalog (CS-PLAN-092 WP-S, FEAT-UX-055)
+	Townhouse: createFluentSvgComponent('Townhouse', buildingTownhouse20Regular),
+	Garage: createFluentSvgComponent('Garage', homeGarage20Regular),
+	Oven: createFluentSvgComponent('Oven', oven20Regular),
+	Coffee: createFluentSvgComponent('Coffee', drinkCoffee20Regular),
+	Fireplace: createFluentSvgComponent('Fireplace', fireplace20Regular),
+	Baby: createFluentSvgComponent('Baby', teddy20Regular),
+	Toilet: createFluentSvgComponent('Toilet', toilet20Regular),
+	Desktop: createFluentSvgComponent('Desktop', desktop20Regular),
+	Guitar: createFluentSvgComponent('Guitar', guitar20Regular),
+	PaintBrush: createFluentSvgComponent('PaintBrush', paintBrush20Regular),
+	Toolbox: createFluentSvgComponent('Toolbox', toolbox20Regular),
+	Bicycle: createFluentSvgComponent('Bicycle', vehicleBicycle20Regular),
+	Plant: createFluentSvgComponent('Plant', plantGrass20Regular),
+	Pool: createFluentSvgComponent('Pool', swimmingPool20Regular),
+	Paw: createFluentSvgComponent('Paw', animalPawPrint20Regular),
 }
 
 const SHARED_SHAPES = {

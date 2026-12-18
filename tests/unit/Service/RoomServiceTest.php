@@ -145,7 +145,7 @@ class RoomServiceTest extends TestCase {
 	public static function ownerMutationProvider(): array {
 		return [
 			'create' => ['createRoom', [1, 'Room']],
-			'rename' => ['updateRoomName', [1, 'Renamed']],
+			'rename' => ['updateRoom', [1, 'Renamed']],
 			'delete' => ['deleteRoom', [1]],
 		];
 	}
@@ -260,7 +260,7 @@ class RoomServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->expectExceptionMessage('Room not found');
 
-		$this->service->updateRoomName(1, 'Renamed After Death');
+		$this->service->updateRoom(1, 'Renamed After Death');
 	}
 
 	/**
@@ -309,7 +309,7 @@ class RoomServiceTest extends TestCase {
 			}))
 			->willReturn($updatedRoom);
 
-		$result = $this->service->updateRoomName($roomId, $newName);
+		$result = $this->service->updateRoom($roomId, $newName);
 
 		$this->assertEquals($newName, $result->getName());
 	}
@@ -334,7 +334,7 @@ class RoomServiceTest extends TestCase {
 			->with($this->callback(static fn (Room $r): bool => $r->getName() === 'bath 2'))
 			->willReturnArgument(0);
 
-		$this->assertSame('bath 2', $this->service->updateRoomName(5, ' bath ')->getName());
+		$this->assertSame('bath 2', $this->service->updateRoom(5, ' bath ')->getName());
 	}
 
 	/**
@@ -356,7 +356,7 @@ class RoomServiceTest extends TestCase {
 			->with($this->callback(static fn (Room $r): bool => $r->getName() === 'Bath'))
 			->willReturnArgument(0);
 
-		$this->assertSame('Bath', $this->service->updateRoomName(5, ' Bath ')->getName());
+		$this->assertSame('Bath', $this->service->updateRoom(5, ' Bath ')->getName());
 	}
 
 	/**
@@ -553,7 +553,7 @@ class RoomServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->expectExceptionMessage('Room not found');
 
-		$this->service->updateRoomName(1, 'Race Rename');
+		$this->service->updateRoom(1, 'Race Rename');
 	}
 
 	/**
@@ -667,5 +667,58 @@ class RoomServiceTest extends TestCase {
 		$this->assertSame($roomTask, $result['roomTask']);
 		$this->assertSame($task, $result['task']);
 		$this->assertSame($room, $result['room']);
+	}
+
+	/**
+	 * FEAT-UX-055: the update stores the icon and the colour it was given,
+	 * keeps what was left out, takes a null colour as automatic, and reports
+	 * a changed appearance as a change.
+	 *
+	 * @param array{icon?: ?string, color?: ?string} $appearance
+	 *
+	 * @dataProvider provideAppearanceUpdates
+	 */
+	public function testUpdateRoom_Appearance_StoresWhatWasGivenAndKeepsTheRest(array $appearance, string $icon, ?string $color, string $outcome): void {
+		$room = new Room();
+		$room->setId(5);
+		$room->setFloorId(7);
+		$room->setName('Bath');
+		$room->setIcon('Bath');
+		$room->setColor('pink');
+		$floor = new Floor();
+		$floor->setId(7);
+		$floor->setHouseId(1);
+		$this->roomMapper->method('find')->willReturn($room);
+		$this->floorMapper->method('find')->willReturn($floor);
+		$this->roomMapper->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->appLogger->expects($this->once())->method('audit')->with($this->anything(),
+			$this->callback(static fn (array $context): bool => $context['event'] === 'house.room.renamed' && $context['outcome'] === $outcome));
+
+		$updated = $this->service->updateRoom(5, 'Bath', $appearance);
+
+		$this->assertSame(['Bath', $icon, $color], [$updated->getName(), $updated->getIcon(), $updated->getColor()]);
+	}
+
+	/** @return array<string, array{array<string, ?string>, string, ?string, string}> */
+	public static function provideAppearanceUpdates(): array {
+		return [
+			'nothing given' => [[], 'Bath', 'pink', 'no-change'],
+			'the same values' => [['icon' => 'Bath', 'color' => 'pink'], 'Bath', 'pink', 'no-change'],
+			'an icon alone' => [['icon' => 'Toilet'], 'Toilet', 'pink', 'changed'],
+			'a colour alone' => [['color' => 'teal'], 'Bath', 'teal', 'changed'],
+			'the colour back to automatic' => [['color' => null], 'Bath', null, 'changed'],
+			'a room keeps its icon' => [['icon' => null], 'Bath', 'pink', 'no-change'],
+		];
+	}
+
+	public function testCreateRoom_PassesTheColourToTheMapper(): void {
+		$floor = new Floor();
+		$floor->setId(1);
+		$floor->setHouseId(4);
+		$this->floorMapper->method('find')->willReturn($floor);
+		$this->roomMapper->expects($this->once())->method('create')
+			->with(1, 'Kids', 'Baby', 'generic', 'pink')->willReturn(new Room());
+
+		$this->service->createRoom(1, 'Kids', 'Baby', 'generic', 'pink');
 	}
 }

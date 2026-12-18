@@ -302,9 +302,9 @@ isolated disposable SQLite environment.
 | `HouseService::removeHouseMember` | none | house → assignees/house_user deletes (wallet preserved) |
 | `HouseService::updateUserRole` | none | house → house_user |
 | `HouseService::updateHouse` (name/timezone) | none | house (+ `timezone_version` bump on timezone change) |
-| `FloorService::createFloor` / `updateFloorName` / `reorderFloors` | none | house |
+| `FloorService::createFloor` / `updateFloor` / `reorderFloors` | none | house |
 | `FloorService::deleteFloor` | none (transaction without locks) | house → tombstone cascade |
-| `RoomService::createRoom` / `updateRoomName` | none | house |
+| `RoomService::createRoom` / `updateRoom` | none | house |
 | `RoomService::deleteRoom` | none (transaction without locks) | house → tombstone cascade |
 | `RoomService::updateRoomCleanliness` | none (CR-SVC-63) | house → room (journal is WP3; retired with CS-PLAN-091 WP-B7: the route had no client) |
 | `MinigameService::saveScore` / boost purchase | house_user only | house → score/user writes |

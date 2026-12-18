@@ -49,9 +49,9 @@ use OCA\ChoreStrike\Db\WorkShareMapper;
  *    (`completed_tasks.user_id`), correction audit rows, sub-task ticks and
  *    shared pauses; the anonymous shared facts stay,
  *  - the user-id step ({@see eraseUserReferencesUnderLock()}): definitions
- *    lose their creator, room tasks their takeover names, assignments
- *    their assigner, and the house's older receipts their unkeyed payload
- *    hash (BUG-SEC-004),
+ *    lose their creator, room tasks their takeover names and assignments
+ *    their assigner; a receipt's payload hash is keyed with the instance
+ *    secret and leads to no user id (BUG-SEC-004),
  *  - the wallet step ({@see eraseWalletUnderLock()}): reward holds,
  *    requests, events and wishes (WP7), the wallet with its ledger,
  *    appointment members, the account binding in rule-default, agreement
@@ -255,15 +255,12 @@ class AccountErasureService {
 	 * other rows under the held house lock (D-091-165, D-091-166): the
 	 * creator of definitions (a private one stays private and visible only
 	 * to its remaining assignees), the takeover names of room tasks and the
-	 * assigner of assignments. The house's older command receipts lose
-	 * their unkeyed payload hash, which a payload naming the user id could
-	 * reproduce (BUG-SEC-004).
+	 * assigner of assignments.
 	 */
 	private function eraseUserReferencesUnderLock(int $houseId, string $ncUserId): void {
 		$this->taskMapper->forgetOwnerInHouse($houseId, $ncUserId);
 		$this->roomTaskMapper->forgetTakeoverUserInHouse($houseId, $ncUserId);
 		$this->taskAssigneeMapper->forgetAssignerInHouse($ncUserId, $houseId);
-		$this->commandReceiptMapper->forgetUnkeyedHashes($houseId);
 	}
 
 	/**

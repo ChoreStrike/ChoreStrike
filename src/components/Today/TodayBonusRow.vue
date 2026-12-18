@@ -36,6 +36,7 @@
 					:energy="taskEnergy(item)"
 					:recurrence="t('chorestrike', 'Bonus task')"
 					:location="location"
+					:tile="tile"
 					:assignees="assigneeLabel" />
 				<p v-if="countedLabel" class="bonus-counted" :data-testid="`today-bonus-counted-for-${id}`">
 					{{ countedLabel }}
@@ -105,6 +106,8 @@ const picking = ref(false)
 const countedCheck = ref(null)
 
 const id = computed(() => props.item.roomTask.id)
+// Its own computed: a reread of the structure renders the row again only when its tile changed.
+const tile = computed(() => roomsStore.roomTile(props.item.room?.id))
 const credited = computed(() => props.item.creditedToday ?? [])
 const assignees = computed(() => props.item.assignees ?? props.item.roomTask.assignees ?? [])
 const myUserId = computed(() => userStore.currentUser?.nextcloudUserId ?? null)
