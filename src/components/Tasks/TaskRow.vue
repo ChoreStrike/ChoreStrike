@@ -8,8 +8,16 @@
 		<div class="task-row"
 			:class="[variant, { completed: done, overdue: overdueRow, 'cs-just-completed': justCompleted }]"
 			:data-testid="variant === 'list' ? 'task-item' : 'today-task-item'">
+			<!-- The task list's selection mode (D-092-78): a box instead of Done. -->
+			<input v-if="selecting"
+				type="checkbox"
+				class="select-box"
+				:checked="selection.isSelected(id)"
+				:aria-label="t('chorestrike', 'Select “{name}”', { name: task.name })"
+				data-testid="task-select"
+				@change="selection.toggle(id)">
 			<HoldButton
-				v-if="!done"
+				v-else-if="!done"
 				:iconSize="22"
 				:busy="roomTasksStore.isCompleting(id)"
 				:data-testid="variant === 'list' ? 'complete-task-button' : `today-complete-button-${id}`"
@@ -102,6 +110,7 @@ import CompletionPicker from './CompletionPicker.vue'
 import TaskForm from './TaskForm.vue'
 import TaskMeta from './TaskMeta.vue'
 import TaskRowDetails from './TaskRowDetails.vue'
+import { useTaskSelection } from '../../composables/useTaskSelection.js'
 import { VISIBILITY_ADMIN_ONLY, VISIBILITY_PRIVATE } from '../../constants/taskVisibility.js'
 import { useHouseStore } from '../../store/house.js'
 import { useRoomsStore } from '../../store/rooms.js'
@@ -136,6 +145,7 @@ const roomsStore = useRoomsStore()
 const userStore = useUserStore()
 const houseStore = useHouseStore()
 
+const selection = useTaskSelection()
 const expanded = ref(false)
 const picking = ref(false)
 const editing = ref(false)
@@ -150,6 +160,7 @@ const cycle = computed(() => cycleOf(props.item) ?? null)
 const assignees = computed(() => props.item.assignees ?? roomTask.value.assignees ?? [])
 const justCompleted = computed(() => roomTasksStore.wasJustCompleted(id.value))
 const done = computed(() => !roomTask.value.isActive || justCompleted.value)
+const selecting = computed(() => props.variant === 'list' && selection?.active.value === true)
 // The list marks the row as its due text reads it: the cycle, else the stored status.
 const dueRoomTask = computed(() => ({ ...roomTask.value, cycle: cycle.value }))
 const listDueClass = computed(() => (props.variant === 'list' ? dueClass(dueRoomTask.value, houseStore.timezone) : ''))
@@ -212,6 +223,14 @@ function completeAs(split) {
 	border: 1px solid var(--color-border);
 	border-radius: 12px;
 	background: var(--color-main-background);
+}
+
+.select-box {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	margin: 0 0.25rem;
+	accent-color: var(--color-primary-element);
 }
 
 .task-row {

@@ -58,6 +58,15 @@
 					<span>{{ t('chorestrike', 'My Requests') }}</span>
 					<Icon name="ChevronRight" :size="18" />
 				</router-link>
+				<!-- Adults and owners may leave; an owner removes a child (Q-092-13). -->
+				<SettingsCategory v-if="mayLeave"
+					id="leave"
+					:title="t('chorestrike', 'Leave household')"
+					:open="isOpen('leave')"
+					testid="leave-section"
+					@toggle="toggle">
+					<LeaveHouseholdSettings />
+				</SettingsCategory>
 			</template>
 
 			<template v-else>
@@ -128,6 +137,7 @@ import AvailabilitySettings from '../components/Scheduling/AvailabilitySettings.
 import AppearanceSettings from '../components/Settings/AppearanceSettings.vue'
 import ArcadeSettings from '../components/Settings/ArcadeSettings.vue'
 import HouseSettings from '../components/Settings/HouseSettings.vue'
+import LeaveHouseholdSettings from '../components/Settings/LeaveHouseholdSettings.vue'
 import NotificationPreferences from '../components/Settings/NotificationPreferences.vue'
 import PlanningSettings from '../components/Settings/PlanningSettings.vue'
 import RewardSettings from '../components/Settings/RewardSettings.vue'
@@ -142,7 +152,7 @@ import { logger } from '../utils/logger.js'
 
 // Categories per area; a `?category=` link opens one of them.
 const CATEGORIES = {
-	personal: ['title', 'notifications', 'appearance', 'planning'],
+	personal: ['title', 'notifications', 'appearance', 'planning', 'leave'],
 	household: ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade'],
 }
 
@@ -172,6 +182,7 @@ export default {
 		NotificationPreferences,
 		AppearanceSettings,
 		PlanningSettings,
+		LeaveHouseholdSettings,
 		HouseSettings,
 		MemberList,
 		AvailabilitySettings,
@@ -195,6 +206,10 @@ export default {
 	computed: {
 		tab() {
 			return this.userStore.isHouseOwner ? this.requestedTab : 'personal'
+		},
+
+		mayLeave() {
+			return ['owner', 'member'].includes(this.userStore.role)
 		},
 
 		tabOptions() {

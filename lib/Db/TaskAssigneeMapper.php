@@ -130,25 +130,6 @@ class TaskAssigneeMapper extends QBMapper {
 	}
 
 	/**
-	 * Check if a user is assigned to a room task
-	 *
-	 * @param int $roomTaskId The room task ID
-	 * @param string $userId The Nextcloud user ID
-	 */
-	public function isAssignee(int $roomTaskId, string $userId): bool {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->select('id')
-			->from($this->getTableName())
-			->where($qb->expr()->eq('room_task_id', $qb->createNamedParameter($roomTaskId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
-			->setMaxResults(1);
-
-		$result = $qb->executeQuery();
-		return $result->fetchOne() !== false;
-	}
-
-	/**
 	 * Add an assignee to a room task
 	 *
 	 * @param int $roomTaskId The room task ID
@@ -163,22 +144,6 @@ class TaskAssigneeMapper extends QBMapper {
 		$assignee->setAssignedAt(new \DateTime());
 
 		return $this->insert($assignee);
-	}
-
-	/**
-	 * Remove an assignee from a room task
-	 *
-	 * @param int $roomTaskId The room task ID
-	 * @param string $userId The Nextcloud user ID
-	 */
-	public function removeAssignee(int $roomTaskId, string $userId): void {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->delete($this->getTableName())
-			->where($qb->expr()->eq('room_task_id', $qb->createNamedParameter($roomTaskId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
-
-		$qb->executeStatement();
 	}
 
 	/**

@@ -31,7 +31,7 @@ use OCA\ChoreStrike\Db\RoomMapper;
  */
 class CleanlinessHistoryService {
 	/** The periods the chart offers, in weeks. */
-	public const PERIODS = [4, 12];
+	public const PERIODS = EvaluationPeriods::WEEKS;
 
 	public function __construct(
 		private RoomDayMapper $days,

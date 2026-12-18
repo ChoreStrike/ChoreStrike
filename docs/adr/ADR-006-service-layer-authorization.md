@@ -16,6 +16,10 @@
 > service — is unchanged and was extended by the unified task-visibility
 > policy (`TaskAccessPolicy`) and the actor policy
 > (`assertCanManageTasks`). See ADR-010 for the current model.
+>
+> **Update (2026-12-18, CS-PLAN-092 WP-H, CR-SVC-67):** `isHouseOwner()` had no caller
+> left and was removed in `0.8.0-alpha.6`; `requireHouseOwner()` stays the owner check
+> of decision 2.
 
 ## Context
 

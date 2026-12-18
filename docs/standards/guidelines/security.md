@@ -82,7 +82,7 @@ granularity, room-task lists per room task, owners get no blanket access);
 > **inside the service**, not only in the controller preamble. House-scoped
 > mutators take the caller's `houseId` and validate floor-chain ownership +
 > assignee membership internally, so a caller that forgets the preamble cannot
-> bypass the check. Read-only checks (`requireHouseOwner` / `isHouseOwner`) use
+> bypass the check. Read-only checks (`requireHouseOwner`) use
 > `assertHouseMember()` and never mutate. See
 > [ADR-006](../../adr/ADR-006-service-layer-authorization.md) and
 > [ADR-010](../../adr/ADR-010-invite-only-membership-visibility-matrix.md).
@@ -101,11 +101,18 @@ task-domain mutation (create/update/delete/assign) calls it; children get a
 403.
 
 **Owner-only operations** use `requireHouseOwner()`:
-- Adding/removing house users
+- Adding/removing house users (a member's own departure is not one: see below)
 - Changing user roles
 - Creating/updating/deleting floors and rooms
 - Updating house settings, applying the setup wizard
 - Checklist definition mutations (item add/update/delete/reorder)
+
+**Leaving the household** (`POST /users/leave`, CS-PLAN-092 D-092-81) is the
+one membership change a non-owner makes: the member comes from the session,
+never from the request; a child (403 `CANNOT_LEAVE_AS_CHILD`) and the last
+owner (409 `CANNOT_LEAVE_LAST_OWNER`) are refused, both checked again on the
+locked house and membership rows; the cleanup is a removal's, and the wallet
+and every recorded fact stay.
 
 ---
 

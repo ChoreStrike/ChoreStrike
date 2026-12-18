@@ -260,24 +260,6 @@ export const useGameStore = defineStore('game', {
 		},
 
 		/**
-		 * Dismiss a celebration
-		 * @param {number} celebrationId - The ID of the celebration to dismiss
-		 */
-		dismissCelebration(celebrationId) {
-			const celebration = this.celebrations.find((c) => c.id === celebrationId)
-			if (celebration) {
-				celebration.dismissed = true
-			}
-		},
-
-		/**
-		 * Clear dismissed celebrations
-		 */
-		clearDismissedCelebrations() {
-			this.celebrations = this.celebrations.filter((c) => !c.dismissed)
-		},
-
-		/**
 		 * Clear error state
 		 */
 		clearError() {

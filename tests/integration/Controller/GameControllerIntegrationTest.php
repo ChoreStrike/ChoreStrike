@@ -227,10 +227,15 @@ class GameControllerIntegrationTest extends IntegrationTestCase {
 		$awarded = $data['data']['awardedMedals'];
 		self::assertSame([], $awarded);
 
-		// The award is persisted and serializes with the member's name.
+		// Nothing is persisted for this member. The listing covers the whole
+		// instance house, which a family seed of the shared test stack may
+		// still hold, so it is read for this member only.
 		$medalsResponse = $controller->medals();
 		self::assertSame(200, $medalsResponse->getStatus());
-		$medals = $medalsResponse->getData()['data'];
+		$medals = array_filter(
+			$medalsResponse->getData()['data'],
+			static fn (array $medal): bool => (int)$medal['userId'] === (int)$member->getId()
+		);
 		self::assertSame([], $medals);
 
 		// Repeat-read idempotence: the second check awards nothing new and

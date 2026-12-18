@@ -61,7 +61,7 @@ and the payload/time-zone helpers.
 ---
 
 ### [P3] BUG-UX-016 — A read that started before a creation can drop the new task from a list
-**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: frontend · **Journey stage**: task management
+**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: frontend · **Journey stage**: task management
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Browser gate `run-v47nfT` while implementing CS-PLAN-090 WP-B, 2026-11-11
 
@@ -78,8 +78,11 @@ by an earlier write that lands after a creation. The store rule itself, that an 
 earlier reads of its slice, is not applied to creations, and a superseded initial read must be
 repeated, not only dropped.
 
-- [ ] A creation supersedes in-flight room-task and definition reads and the list is read again.
-- [ ] A store test lands a read that started before the creation after it.
+- [x] A creation supersedes in-flight room-task and definition reads and the list is read again.
+  (Implemented 2026-12-18: the creation reads again each house, room or definition read that
+  is out, which drops the older answer; a saved definition does the same for its reads.)
+- [x] A store test lands a read that started before the creation after it.
+  (`roomTasks.spec.js`: house, room and definition reads.)
 
 ---
 
@@ -123,7 +126,7 @@ security change.
 ---
 
 ### [P3] CR-SVC-66 — Pause coverage regroups the whole pause history per occurrence
-**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: the same cost per window day of the recognitions (review of CS-PLAN-091 WP-B1, 2026-11-18)
 **Source**: Review of CS-PLAN-090 (final Full review, 2026-11-15)
 
@@ -137,13 +140,17 @@ every recognition fact. Since ADR-020 every
 deleted absence adds a `cancelled` revision that keeps governing, so the history only grows.
 Older than CS-PLAN-090; the household has a small history today.
 
-- [ ] The revisions are grouped and their boundary keys computed once per read, then shared by every date.
-- [ ] Projection results unchanged; a query/CPU budget test with a long history.
+- [x] The revisions are grouped and their boundary keys computed once per read, then shared by every date.
+  (Implemented 2026-12-18: `PauseHistory`, prepared by `recognizedForHouse()` and held by the
+  recognition pass and the suggestion's absence read.)
+- [x] Projection results unchanged; a query/CPU budget test with a long history.
+  (`PauseProjectionServiceTest` unchanged; `PauseHistoryTest` counts one boundary per revision
+  over 200 revisions and 60 days.)
 
 ---
 
 ### [P3] CR-SVC-67 — Methods without a caller from before CS-PLAN-091
-**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: three constructor dependencies `HouseService` never uses (interim review of CS-PLAN-092 WP-B, 2026-12-10)
 **Source**: CS-PLAN-091 WP-B7 implementation, 2026-11-21
 
@@ -179,7 +186,12 @@ The scan matches names, so each entry needs its callers checked by type before i
 CS-PLAN-092 WP-B removed `RoomMapper::resetByHouseId`, `RoomEventMapper::findByRoomIds` and
 `Room::getCleanlinessLabel` from this list (2026-12-09).
 
-- [ ] Each listed method is removed with its tests, or its caller is named.
+- [x] Each listed method is removed with its tests, or its caller is named. Done 2026-12-18:
+  every entry is removed with its tests except `RewardRequestMapper::sumUnfulfilledPriceByWalletId`,
+  which stays as the reconciliation oracle of `RewardConcurrencyTest` and `RewardLifecycleTest`.
+  The removals orphaned three more, which went too: `RoomTaskService::getRoomTask`,
+  `TaskMapper::findPrivateByOwner` and the `TaskMapper` dependency of `RoomService`;
+  `HouseService` also lost its unused `FloorMapper`.
 
 ---
 
@@ -213,7 +225,7 @@ missed (D-091-174).
 ---
 
 ### [P4] BUG-UX-019 — A task created in the second of the day's first suggestion read is not suggested for today
-**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; fixed without a schema step, D-092-82) · **Effort**: S · **Layer**: backend · **Journey stage**: daily execution
+**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; fixed without a schema step, D-092-82) · **Effort**: S · **Layer**: backend · **Journey stage**: daily execution
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Preparing the GUI review of CS-PLAN-092 WP-A, 2026-12-09
 
@@ -225,9 +237,12 @@ then places it from tomorrow on; it still shows under *Also possible today* and 
 Seen when a script created tasks while *Today* loaded for the first time that day. `>=` is no
 fix: it would force work onto today that the first read placed on a later day.
 
-- [ ] A room task the day's stored list could not know joins today, whatever the second it
+- [x] A room task the day's stored list could not know joins today, whatever the second it
   was created in.
-- [ ] An integration test creates the task in the second of the day's first read.
+  (Implemented 2026-12-18: the stored row names the room tasks the first read knew; a row
+  stored by `0.8.0-alpha.5` falls back to the moment it was stored. ADR-022 decision 3.)
+- [x] An integration test creates the task in the second of the day's first read.
+  (`LiveSuggestionTest`, with the fallback for an older row.)
 
 ---
 
@@ -320,7 +335,7 @@ the household's writes meanwhile, and the work grows by thousands of rows a year
 ---
 
 ### [P4] CR-SVC-71 — `TaskMapper::findByIds()` sends its ids in one list
-**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-H H2: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of CS-PLAN-092 WP-B (interim Full review, 2026-12-10)
 
@@ -331,13 +346,15 @@ house with more than 1000 task definitions, where Nextcloud logs an error for th
 every such read. No household is near that size; the method is shared and older than
 CS-PLAN-092.
 
-- [ ] `findByIds()` chunks its ids like the neighbouring batch reads; a test reads more than
+- [x] `findByIds()` chunks its ids like the neighbouring batch reads; a test reads more than
       one chunk.
+      (Implemented 2026-12-18: chunks of 500, duplicates dropped; `TaskMapperBatchReadTest`
+      reads 501 definitions in two statements.)
 
 ---
 
 ### [P3] CR-SVC-70 — Three methods above the method-size guideline
-**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
+**Status**: In Progress (CS-PLAN-092 WP-H H3: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend+frontend · **Journey stage**: —
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: `CommandService::runCommand()`, about 115 lines and older than CS-PLAN-092 (interim Full review of CS-PLAN-092 WP-E, 2026-12-10)
 **Source**: Review of CS-PLAN-091 (final Full review, 2026-11-23); user-rescoped by the operator, D-091-176
 
@@ -346,10 +363,13 @@ CS-PLAN-092.
 100, grown with the cycle key and the bonus credit) exceed the ~30-line guideline; the size
 inventory names files only.
 
-- [ ] The window-change selection leaves `aggregate()`, the guard and the answer leave
+- [x] The window-change selection leaves `aggregate()`, the guard and the answer leave
   `changeDate()`, the success reconciliation and the events leave `_submitCompletion()`;
-  behaviour and budgets unchanged.
-- [ ] The replay branch and the receipt write leave `runCommand()`; behaviour unchanged.
+  behaviour and budgets unchanged. Done 2026-12-18: `aggregate()` 31 lines, `changeDate()` 33,
+  `_submitCompletion()` 29 (was 105); the query budgets pass unchanged.
+- [x] The replay branch and the receipt write leave `runCommand()`; behaviour unchanged. Done
+  2026-12-18: `replay()`, `writeReceipt()` and `assertCommandKey()`; `runCommand()` keeps the
+  locked transaction and the audit, 57 lines with its comments.
 
 ---
 
@@ -363,7 +383,7 @@ now explicitly selects notification settings and dated pauses for its new core,
 followed by the optional family catalog; those choices do not activate code work.
 
 ### [P3] FEAT-UX-015 — Leave house (self-service membership exit)
-**Status**: In Progress (CS-PLAN-092 WP-H H4: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; adults and owners leave on their own, a child and the last owner do not, Q-092-13 and D-092-81; before: semantics decided, endpoint/UI open; re-sectioned from the Core Workflow Program section 2026-09-14, D-FR-03; the owner-removal fold-in was delivered by CS-PLAN-088 WP-A, D-088-19, merged 2026-10-28; self-service departure stays unassigned) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: authorization
+**Status**: In Progress (CS-PLAN-092 WP-H H4: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18, accepted in the operator's GUI review and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; adults and owners leave on their own, a child and the last owner do not, Q-092-13 and D-092-81; before: semantics decided, endpoint/UI open; re-sectioned from the Core Workflow Program section 2026-09-14, D-FR-03; the owner-removal fold-in was delivered by CS-PLAN-088 WP-A, D-088-19, merged 2026-10-28; self-service departure stays unassigned) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: authorization
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: removing another owner (operator feedback 2026-10-26, CS-PLAN-088 feedback register #7)
 **Source**: UX-003 remainder (CS-PLAN-038); owner-transfer/last-owner semantics decided by CS-PLAN-061 D6 (ADR-010, user-ratified 2026-09-03)
 
@@ -374,7 +394,9 @@ ownership must be transferred first (consistent with `CANNOT_REMOVE_OWNER` /
 re-bootstrap). Remaining: the backend leave endpoint + Settings action.
 
 - [x] Decide owner-transfer/last-owner semantics for leaving. (D6, ADR-010, 2026-09-03)
-- [ ] Backend leave endpoint (+ guards) + Settings Leave button + tests.
+- [x] Backend leave endpoint (+ guards) + Settings Leave button + tests. (CS-PLAN-092 H4
+      2026-12-18: `POST /users/leave`, the departure shared with a removal, refusals
+      rechecked under the lock, *Settings → Leave household*; D-092-87.)
 
 **Folded in 2026-10-26 (operator):** the account that bootstrapped the house
 (the first to open the app, often the Nextcloud admin) is an owner, and
@@ -434,20 +456,20 @@ profile or guardian-consent model should be implied by onboarding copy.
 ---
 
 ### [P4] FEAT-UX-027 — Print view (weekly plan / calendar)
-**Status**: In Progress (CS-PLAN-092 WP-H H6: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; the calendar's week through print rules, D-092-79) · **Effort**: S · **Layer**: frontend · **Journey stage**: print view
+**Status**: In Progress (CS-PLAN-092 WP-H H6: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18, accepted in the operator's GUI review and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; the calendar's week through print rules, D-092-79) · **Effort**: S · **Layer**: frontend · **Journey stage**: print view
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of docs/concepts/ui-use-cases.md (2026-08-21)
 
 Future: paper-friendly weekly plan for fridge-door households.
 
-- [ ] Print rules for the calendar's week and a *Print* button; no route (CS-PLAN-092
-      D-092-79).
-- [ ] No new endpoints unless a gap is proven.
+- [x] Print rules for the calendar's week and a *Print* button; no route (CS-PLAN-092
+      D-092-79). (2026-12-18: `src/styles/print.css`, D-092-88.)
+- [x] No new endpoints unless a gap is proven. (None was.)
 
 ---
 
 ### [P4] FEAT-UX-029 — Bulk maintenance ops
-**Status**: In Progress (CS-PLAN-092 WP-H H5: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; several tasks put to sleep or woken at once, D-092-78) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: bulk maintenance
+**Status**: In Progress (CS-PLAN-092 WP-H H5: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18, accepted in the operator's GUI review and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; several tasks put to sleep or woken at once, D-092-78) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: bulk maintenance
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Review of docs/concepts/ui-use-cases.md (2026-08-21)
 
@@ -461,9 +483,11 @@ the task list; no flag per task and no rule by category.
 - [x] ~~Server-side bulk reschedule endpoint + owner action on the overdue list.~~ Declined
       (D-092-78): a task whose window has ended cannot be postponed (ADR-021 decision 6), and
       a postponement is a choice per cycle.
-- [ ] Several selected tasks are put to sleep until a date or woken from the task list, by
-      adults and owners, with the existing sleep command per task.
-- [ ] A refused task is named in the result; tests.
+- [x] Several selected tasks are put to sleep until a date or woken from the task list, by
+      adults and owners, with the existing sleep command per task. (CS-PLAN-092 H5
+      2026-12-18: *Select tasks* above the list, D-092-87.)
+- [x] A refused task stays selected and is counted in the result; tests. (The operator
+      chose counting over naming, CS-PLAN-092 D-092-92.)
 
 ---
 
@@ -635,7 +659,7 @@ overdue.
 ---
 
 ### [P4] FEAT-UX-060 — Ranking over chosen periods
-**Status**: In Progress (CS-PLAN-092 WP-H H7: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; 1, 4 or 12 weeks, counted per member from the week the consent applied, D-092-80 and Q-092-14) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: ranking
+**Status**: In Progress (CS-PLAN-092 WP-H H7: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18, accepted in the operator's GUI review and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; 1, 4 or 12 weeks, counted per member from the week the consent applied, D-092-80 and Q-092-14) · **Effort**: M · **Layer**: backend+frontend · **Journey stage**: ranking
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Operator trial feedback on `0.8.0-alpha.3` (2026-11-03), CS-PLAN-089 register T-5
 
@@ -646,8 +670,9 @@ applies backwards. A period across older weeks would compare people who never ag
 - [x] Decide whether and how far ADR-015 changes; children's consent stays self-only.
       (Operator, 2026-12-18: fixed periods of 1, 4 and 12 weeks; a week counts for a member
       only when their consent already applied; the existing consents stay, Q-092-14.)
-- [ ] The ranking over 4 and 12 weeks with the amendment note of ADR-015 (CS-PLAN-092
-      D-092-80).
+- [x] The ranking over 4 and 12 weeks with the amendment note of ADR-015 (CS-PLAN-092
+      D-092-80). (2026-12-18: `GET /ranking?weeks=`, the period switch of Insights,
+      *counted since* per entry; D-092-89.)
 
 ---
 
@@ -1076,7 +1101,7 @@ fixture house; the cycle job tests therefore call the per-house pass (D-091-37).
 ---
 
 ### [P3] TECH-TEST-016 — Nextcloud's schema check flags ChoreStrike columns on SQLite after the app upgrade
-**Status**: In Progress (CS-PLAN-092 WP-H H1: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`; a real schema difference goes to the operator before any step, D-092-82) · **Effort**: S · **Layer**: infra · **Journey stage**: testing
+**Status**: In Progress (CS-PLAN-092 WP-H H1: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`; a real schema difference goes to the operator before any step, D-092-82) · **Effort**: S · **Layer**: infra · **Journey stage**: testing
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: —
 **Source**: Closing review of CS-PLAN-091, 2026-12-03 (proof logs read while recording the `0.8.0-alpha.5` deployment)
 
@@ -1092,16 +1117,26 @@ proof passes, because neither the proofs nor `SupportedDatabaseSchemaTest` read 
 check. Whether Doctrine's SQLite introspection only drops column comments and the `json` type,
 or a step leaves a real difference, is not established.
 
-- [ ] Find the cause on SQLite: `occ db:schema:check -v` on a fresh install and on the upgraded
+- [x] Find the cause on SQLite: `occ db:schema:check -v` on a fresh install and on the upgraded
   one.
-- [ ] The proofs assert that the schema check names no ChoreStrike table on every provider, with
+  (2026-12-18: the fresh install of P1 and the upgrade of P4 from `0.8.0-alpha.5` report the
+  same six comment-only lines and nothing else of the app; the stored `CREATE TABLE` text of
+  both tables carries no comment at all. SQLite keeps no column comments, so the comparison
+  always differs there: a provider limitation, no step difference. The `json` type line did not
+  appear in these runs.)
+- [x] The proofs assert that the schema check names no ChoreStrike table on every provider, with
   a named exception for a provider limitation; a real difference gets a new ordered step
   (applied steps stay unchanged).
+  (`test-runtime-preservation.ps1` runs `occ db:schema:check -v` after P1, P2 and P4 and fails
+  on any line naming an app table; the one exception is a comment-only line on SQLite, pinned by
+  the script's self-test. Passed 2026-12-18 with P1 on SQLite, MariaDB and PostgreSQL and P4 on
+  the same three and the AIO row: no app line on MariaDB and PostgreSQL, the six comment-only
+  lines on SQLite.)
 
 ---
 
 ### [P3] TECH-TEST-017 — The date budget of `CycleCommandQueryBudgetTest` depends on the weekday
-**Status**: In Progress (CS-PLAN-092 WP-H H1: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: testing
+**Status**: In Progress (CS-PLAN-092 WP-H H1: planned by amendment 2026-12-18, Standard A of the amendment `PASS-WITH-FIXES` 2026-12-18; implemented 2026-12-18 and reviewed 2026-12-18 (interim Full review of WP-H `PASS-WITH-FIXES`); ships with `0.8.0-alpha.6`) · **Effort**: S · **Layer**: backend · **Journey stage**: testing
 **Owning**: CS-PLAN-092 WP-H · **Depends on**: — · **Blocks**: — · **Folded-in**: `DerivedCleanlinessTest` reads the wall clock for its fixture days and again for its reads (interim review of CS-PLAN-092 WP-B, 2026-12-10)
 **Source**: Review of CS-PLAN-092 WP-A (interim Full review, 2026-12-09)
 
@@ -1111,11 +1146,15 @@ to Sunday. `DATE_BUDGET` is an upper bound (83 since CS-PLAN-092 WP-A), so on Mo
 Tuesday the path runs with 82 statements and a regression of one statement passes there. The
 batched read itself is correct; the test does not pin it on every day.
 
-- [ ] The fixture's dates are chosen against the house-local week (or the clock is pinned), so
+- [x] The fixture's dates are chosen against the house-local week (or the clock is pinned), so
       the corrected cycle always ends in the current week.
-- [ ] The budget is exact on every weekday.
-- [ ] `DerivedCleanlinessTest` takes its fixture days and its reads from one pinned day: a run
+      (2026-12-18: the corrected window ends today, so the shares read runs on every weekday.)
+- [x] The budget is exact on every weekday.
+      (`DATE_BUDGET` 85, asserted exactly.)
+- [x] `DerivedCleanlinessTest` takes its fixture days and its reads from one pinned day: a run
       across midnight UTC shifts them against each other today.
+      (`PinnedDay` waits out the last two minutes of a UTC day before it names the day; the
+      cycle fixtures use it too, with a unit test of the margin.)
 
 ---
 
@@ -1199,7 +1238,10 @@ build and test chains:
 (moderate; 7.8.6 is in range) and widens `minimatch` to 7.0.0–11.0.7: 9.0.9 is the last
 release of its line, and `webdav` 5.12.0 still pins 11.0.3, so `minimatch` has no in-range
 fix and keeps the disposition above. CS-PLAN-092 WP-H takes `semver` and reads `minimatch`
-again at the runtime promotion (D-092-82).
+again at the runtime promotion (D-092-82). Taken 2026-12-18: `npm update semver` moves every
+7.x copy to 7.8.6 and the 6.x copy of the Babel chain to 6.3.2, nothing else; `npm audit
+--omit=dev` then reports 5 low and 2 moderate (`minimatch`, `webdav`), the full audit 6 low and
+24 moderate, none higher.
 
 `http-proxy-middleware` 4.2.0 (development server only), `dompurify` 3.4.17 (bundled; no
 bundled caller sets the affected `SAFE_FOR_TEMPLATES` option), `terser` 5.51.2 (build chain),

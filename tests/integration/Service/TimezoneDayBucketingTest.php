@@ -8,10 +8,8 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Integration\Service;
 
-use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
-use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\MinigameScore;
 use OCA\ChoreStrike\Db\MinigameScoreMapper;
 use OCA\ChoreStrike\Service\CalendarService;
@@ -22,17 +20,13 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 
 /**
  * Real-DB integration pins for the per-house timezone day bucketing
- * (CS-PLAN-057 §4): a completion at 22:30 UTC (00:30 Berlin) belongs to the
- * NEXT Berlin day — the duplicate-completion guard and the streak/freeze
- * day-window queries must count it there, a Berlin house's weekly window
+ * (CS-PLAN-057 §4): a Berlin house's weekly window
  * starts at Berlin Monday midnight (≠ UTC Monday midnight), and the
  * minigame weekly leaderboard window follows the house week (D3 fix
  * CR-P2-11: correct Monday semantics instead of 'monday this week').
  */
 class TimezoneDayBucketingTest extends IntegrationTestCase {
-	private CompletedTaskMapper $completedTaskMapper;
 	private HouseMapper $houseMapper;
-	private HouseUserMapper $houseUserMapper;
 	private CalendarService $calendar;
 	private MinigameScoreMapper $minigameScoreMapper;
 	private WeeklyGoalService $weeklyGoalService;
@@ -43,9 +37,7 @@ class TimezoneDayBucketingTest extends IntegrationTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->completedTaskMapper = \OC::$server->get(CompletedTaskMapper::class);
 		$this->houseMapper = \OC::$server->get(HouseMapper::class);
-		$this->houseUserMapper = \OC::$server->get(HouseUserMapper::class);
 		$this->calendar = new CalendarService();
 		$this->minigameScoreMapper = \OC::$server->get(MinigameScoreMapper::class);
 		$this->weeklyGoalService = \OC::$server->get(WeeklyGoalService::class);
@@ -73,63 +65,6 @@ class TimezoneDayBucketingTest extends IntegrationTestCase {
 		$house->touch();
 		$this->houseMapper->update($house);
 		return $this->houseMapper->find($houseId);
-	}
-
-	private function houseUserId(int $houseId, string $ncUserId): int {
-		return $this->houseUserMapper->findByNextcloudUserId($houseId, $ncUserId)->getId();
-	}
-
-	/**
-	 * Insert a completed_tasks row with an explicit UTC wall-clock timestamp.
-	 */
-	private function insertCompletion(int $roomTaskId, int $houseUserId, string $completedAtUtc): void {
-		$this->insertCompletionRow($roomTaskId, $houseUserId, $completedAtUtc);
-	}
-
-	/**
-	 * Completion at 22:30 UTC (00:30 Berlin next day) counts for the NEXT
-	 * Berlin day in the duplicate guard, while a UTC-day interpretation of
-	 * the same attempt would not see it.
-	 */
-	public function testDuplicateGuardDayWindow_FollowsHouseTimezone(): void {
-		$house = $this->createHouseIn('tzday_owner', 'Europe/Berlin');
-		$floorId = $this->createFloor($house->getId(), 'Ground Floor', 1);
-		$roomId = $this->createRoom($house->getId(), $floorId, 'Kitchen');
-		$roomTaskId = $this->assignTaskToRoom($this->createTask($house->getId(), 'Dishes', '', 5, 3), $roomId);
-		$houseUserId = $this->houseUserId($house->getId(), 'tzday_owner');
-
-		// Completed 22:30 UTC on July 14 = 00:30 Berlin on July 15.
-		$this->insertCompletion($roomTaskId, $houseUserId, '2026-07-14 22:30:00');
-
-		// A second completion attempt on July 15 at 00:30 UTC is still the
-		// SAME Berlin day → the guard must see the first completion.
-		$nowUtc = new \DateTimeImmutable('2026-07-15 00:30:00', new \DateTimeZone('UTC'));
-		$tz = $this->calendar->getTimeZone($house);
-		[$dayStart, $dayEnd] = $this->calendar->dayBounds($nowUtc, $tz);
-
-		self::assertSame(
-			1,
-			$this->completedTaskMapper->countByRoomTaskAndUserOnDate($roomTaskId, $houseUserId, $dayStart, $dayEnd),
-			'The 22:30 UTC completion must count for the NEXT Berlin day (duplicate guard)'
-		);
-
-		// Control: the UTC calendar-day bucket of the same attempt must NOT
-		// contain the completion — the guard is genuinely TZ-sensitive.
-		self::assertSame(
-			0,
-			$this->completedTaskMapper->countByRoomTaskAndUserOnDate(
-				$roomTaskId,
-				$houseUserId,
-				new \DateTimeImmutable('2026-07-15 00:00:00', new \DateTimeZone('UTC')),
-				new \DateTimeImmutable('2026-07-16 00:00:00', new \DateTimeZone('UTC'))
-			),
-			'A UTC-day interpretation would let the duplicate through'
-		);
-
-		// The streak/freeze day-window query (grouped counts) sees the same
-		// completion on the Berlin day.
-		$grouped = $this->completedTaskMapper->countByUserOnDateGrouped($dayStart, $dayEnd);
-		self::assertSame(1, $grouped[$houseUserId] ?? 0);
 	}
 
 	/**

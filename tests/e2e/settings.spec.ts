@@ -418,6 +418,41 @@ test.describe('Settings', () => {
 	})
 
 	/**
+	 * FEAT-UX-015 (CS-PLAN-092 D-092-81): an adult leaves from the personal
+	 * settings behind a confirmation and then sees the state of an account
+	 * without a membership, also after a reload; a child finds no such
+	 * action (Q-092-13).
+	 */
+	test('An adult leaves the household behind a confirmation, and a child finds no way to (FEAT-UX-015)', async ({ browser }) => {
+		const child = await createUserContext(browser, 'teen')
+		try {
+			await openSettings(child.page, 'title')
+			await expect(child.page.getByTestId('settings-category-leave')).toHaveCount(0)
+		} finally {
+			await child.context.close()
+		}
+
+		const { context, page } = await createUserContext(browser, 'grandma')
+		try {
+			await openSettings(page, 'leave')
+			await page.getByTestId('leave-household').click()
+			await expect(page.getByTestId('confirm-dialog')).toContainText('open reward requests are cancelled')
+
+			const left = page.waitForResponse((response) => response.request().method() === 'POST'
+				&& response.url().includes('/api/v1/users/leave'))
+			await page.getByTestId('confirm-dialog-confirm').click()
+			expect((await left).status()).toBe(200)
+			await expect(page.getByTestId('not-authorized-state')).toBeVisible({ timeout: 20000 })
+			await expect(page.getByTestId('settings-view')).toHaveCount(0)
+
+			await page.reload()
+			await expect(page.getByTestId('not-authorized-state')).toBeVisible({ timeout: 20000 })
+		} finally {
+			await context.close()
+		}
+	})
+
+	/**
 	 * ADR-024 (CS-PLAN-092 WP-B): cleanliness is derived from the work, so
 	 * nothing is left to reset. The danger zone held only the reset and went
 	 * with it, and so did the route.

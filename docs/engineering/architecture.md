@@ -177,7 +177,10 @@ ChoreStrike/
 │   │                           #   useTaskCompletion (the one completion call of every task
 │   │                           #   surface: a hold, or the split of a row's picker),
 │   │                           #   useTaskFormState (the state of the one form),
-│   │                           #   useColorScheme (the viewer's colour scheme on <body>)
+│   │                           #   useColorScheme (the viewer's colour scheme on <body>),
+│   │                           #   useTaskSelection (the task list's selection of several
+│   │                           #   tasks, provided to its rows), usePeriodSwitch (the
+│   │                           #   periods and the switch of Insights' sections)
 │   ├── constants/              # Shared constants (taskVisibility, titles, scheduling)
 │   ├── services/               # Shared API client (api.js — single URL prefix,
 │   │                           #   envelope unwrap, ApiError normalization)
@@ -185,13 +188,15 @@ ChoreStrike/
 │   │                           #   taskForm (the form's two saves), game, user, scheduling,
 │   │                           #   checklist, minigame, titles,
 │   │                           #   ranking, regularity, cleanlinessHistory, setup,
-│   │                           #   preferences, pauses, rewards)
+│   │                           #   preferences, pauses, rewards; periodRead is the factory
+│   │                           #   of the two period reads)
 │   │                           #   + userAutoInit bootstrap plugin
 │   ├── styles/                 # tokens.css (theme/motion CSS vars and the tile colours of
 │   │                           #   floors and rooms), mobile.css,
 │   │                           #   feedback.css (completion feedback of a row),
 │   │                           #   schemes.css (the colour scheme palettes, CS-PLAN-090 WP-K),
-│   │                           #   settings.css (form styles of the Settings categories)
+│   │                           #   settings.css (form styles of the Settings categories),
+│   │                           #   print.css (the printable week of the calendar)
 │   ├── views/                  # Today (the landing page), Insights, TaskManager (the one task
 │   │                           #   list: by due date, by room or by person),
 │   │                           #   Calendar (the week with the live suggestion, the month
@@ -436,7 +441,7 @@ summary below covers the core tables. Column types map to the entity PHP type
 | `chorestrike_chk_items` | Task checklist template items (Version1005 name) | `TaskChecklistItem` |
 | `chorestrike_cycles` | Closed cycles (ADR-021 §3, D-091-17): one row per room task and cycle key under a unique key — `done` (projects the cycle facts of its completion; an undo deletes it) or `missed` (a fixed-day cycle whose window ended, written once by the timeline job); final window, week, outcome, class, energy and the wallets it counted for | `Cycle` |
 | `chorestrike_bonus_periods` | Bonus periods of a house (ADR-021 §11): `starts_on` and `ends_on` as house-local days, both inclusive; a cancelled period keeps its row with `cancelled_at`. A completion on such a day pays coins × 1.5 | `BonusPeriod` |
-| `chorestrike_suggestion_days` | The daily snapshot of the live suggestion (ADR-022 §3, `Version1038`): one row per house and house-local day under a unique `(house_id, day_key)` key, written by the day's first read. `placements` is bounded JSON, `{r, k, u, p, o}` per cycle placed on the day (room task, cycle key, house-user ids, postponement count, overload). A cache without history value: no actor, no name; the timeline job deletes rows older than a week | `SuggestionDay` |
+| `chorestrike_suggestion_days` | The daily snapshot of the live suggestion (ADR-022 §3, `Version1038`): one row per house and house-local day under a unique `(house_id, day_key)` key, written by the day's first read. `placements` is bounded JSON, `{r, k, u, p, o}` per cycle placed on the day (room task, cycle key, house-user ids, postponement count, overload), and since `0.8.0-alpha.6` one `{n: [room task ids]}` entry that names every active room task the first read knew (BUG-UX-019): it places nothing, and its size follows the house, not the day. A cache without history value: no actor, no name; the timeline job deletes rows older than a week | `SuggestionDay` |
 | `chorestrike_room_days` | The cleanliness history (ADR-025, `Version1039`): one row per room and house-local day under a unique `(room_id, day_key)` key, with the room's derived cleanliness in hundredths of a percent as the day's last timeline pass read it. Written only while the day runs, never afterwards; a room without a value has no row. An index on `(house_id, day_key)` serves the pass and the chart. A persisted fact: a past day cannot be derived again. Names no member | `RoomDay` |
 | `chorestrike_cycle_progress` | Sub-task ticks per cycle, unique `(room_task_id, cycle_key, checklist_item_id)`; the ticks of a closed cycle stay | `CycleProgress` |
 | `chorestrike_chk_progress` | Checklist progress keyed by an occurrence `(schedule_rev_id, ordinal, item_id)` — history; no writer since ADR-021 | `RoomTaskChecklistProgress` |
@@ -907,14 +912,19 @@ job runs.
 - Room/task ownership validation
 - Admin vs. member permissions
 - **Owner invariants** (enforced in `HouseService`, not the UI): a house
-  always keeps at least one owner and no owner can lose the role by their
-  own action. `updateUserRole` rejects self-demotion (403
+  always keeps at least one owner and no owner can demote themselves.
+  `updateUserRole` rejects self-demotion (403
   `CANNOT_DEMOTE_SELF`) and last-owner demotion (409
   `CANNOT_DEMOTE_LAST_OWNER`, backed by `countOwnersForHouse`);
   `removeHouseMember` rejects only the acting owner as target (403
   `CANNOT_REMOVE_OWNER`); another owner is removed with the ordinary
   departure cleanup, and the actor remains an owner (FEAT-UX-015,
-  CS-PLAN-088 D-088-19).
+  CS-PLAN-088 D-088-19). `leaveHouse` ends the caller's own membership with
+  the same cleanup (`POST /users/leave`, CS-PLAN-092 D-092-81): the member
+  comes from the session only, a child is refused (403
+  `CANNOT_LEAVE_AS_CHILD`) and so is the last owner (409
+  `CANNOT_LEAVE_LAST_OWNER`, `countOwnersForHouse`), both checked again
+  on the locked rows.
   Known gap: ownership handover requires promoting a co-owner first, and
   the former owner still cannot demote themselves afterwards (BUG-SEC-002).
 
@@ -959,12 +969,13 @@ job runs.
 2. **Grouped aggregate (single GROUP BY → PHP map)** — replace per-user
    aggregates with one grouped query; users with no rows are absent from the
    map and default to zero/empty in PHP.
-   Pattern: `CompletedTaskMapper::countByUserOnDateGrouped` (consumed by
-   `StreakFreezeService`/`StreakAtRiskService`), `getUserStatsByHouse`,
-   `getMaxRoomCompletionCountByHouse` (consumed by `checkAndAwardMedals`).
-   - Keep grouped siblings **expression-identical** to their per-user
-     counterparts (`getUserStats`, `getMaxRoomCompletionCountByUser`) — the
-     equivalence is pinned by a real-DB regression test.
+   Pattern: `TaskChecklistItemMapper::countByTaskIds` (the checklist item
+   count per task, pinned on a real database by `TaskChecklistItemCountTest`).
+   The grouped reads named here before — the streak, freeze and medal
+   aggregates of `CompletedTaskMapper` — lost their callers and were removed
+   (CR-SVC-67, `0.8.0-alpha.6`).
+   - Keep a grouped sibling **expression-identical** to a per-row
+     counterpart where both exist, pinned by a real-database test.
    - ⚠️ Aggregate expressions (`COUNT(*) AS x`, `SUM(...)`), must be wrapped
      in `$qb->createFunction(...)` — raw select strings get quoted as column
      names and fail on the real DB (mock tests cannot catch this).
@@ -1027,18 +1038,20 @@ genuine single-entity lookups.
 ### Service Idiom: Config Value Registry (CS-PLAN-049)
 
 When a service exposes many scalar IAppConfig-backed values, do **not**
-hand-mirror each key across const/getter/setter/`getAllConfig`/`updateConfig`
-(4–5 coordinated edits per key — a proven drift risk, CR-SVC-16). Instead,
-define every key exactly once in a private `REGISTRY` const (type, stored
-default string, clamp bounds, camelCase API field) and drive two generic
-helpers (`readSpec` = read→cast→clamp, `writeSpec` = cast→clamp→write) plus
-the `getAllConfig()`/`updateConfig()` loops from it. Typed public
-getters/setters stay as one-line delegates (stable API, zero consumer churn);
-dynamic-shaped keys (e.g. per-pack title thresholds with a catalog fallback)
-stay outside the registry. Pattern: `RewardConfigService` — pinned by
-table-driven per-key default/clamp specs and a `getAllConfig` shape pin
-(`tests/unit/Service/RewardConfigServiceTest.php`). Clamping on read *and*
-write is the CR-SVC-19 rule.
+hand-mirror each key across const/getter/setter (coordinated edits per key —
+a proven drift risk, CR-SVC-16). Instead, define every key exactly once in a
+private `REGISTRY` const and drive two generic helpers (`readSpec`,
+`writeSpec`) from it; typed public getters/setters stay as one-line
+delegates (stable API, zero consumer churn), and dynamic-shaped keys (e.g. the
+arcade thresholds, a typed array) stay outside the registry. A registry of
+numbers carries the type, the stored default string and the clamp bounds, and
+clamps on read *and* write (the CR-SVC-19 rule). Pattern:
+`RewardConfigService`, whose keys are boolean flags today: each carries its
+default, `readSpec` reads a stored `'1'` as on and `writeSpec` stores
+`'1'` or `'0'`; pinned by per-key default specs
+(`tests/unit/Service/RewardConfigServiceTest.php`). Its generic
+`getAllConfig()`/`updateConfig()` surface and the API field names had no
+caller and were removed (CR-SVC-67, `0.8.0-alpha.6`).
 
 ### Service Idiom: Calendar-Day & Timezone Conventions (CS-PLAN-057, ADR-009)
 
@@ -1289,9 +1302,10 @@ retired, their tables stay as history.
   cycles plus the open current cycle of every active room task. A cycle
   counts in the week its final window ends and for the assignees it had when
   it closed; an open red cycle counts as missed while it is open. The rhythm
-  continues from `streak_base` (D-091-04). An evaluation that reads several
-  weeks or members begins a `RecognitionPass` (`beginPass`) and hands it to
-  every read: the active room tasks with their definitions, completion inputs
+  continues from `streak_base` (D-091-04). `factsForWeeks` reads the weeks of
+  a period at once (the ranking over 4 or 12 weeks, D-092-80). An evaluation
+  that reads several weeks or members begins a `RecognitionPass` (`beginPass`)
+  and hands it to every read: the active room tasks with their definitions, completion inputs
   and responsible wallets, and the absences, are then read once — the closed-
   week scan of the timeline job, the medal reads and `GET /game/state` do so.
   A pass is a snapshot of one evaluation; a re-evaluation under the house lock
@@ -1542,8 +1556,10 @@ read, and only today's list is kept for the day.
   the lost insert; a lost race logs `suggestion_day_race_lost`). Every read,
   the first included, then pins the stored entries whose cycle is still the one
   that was placed (same key, same postponement count, a window that still
-  contains today, the carrying member still responsible), lets room tasks
-  created since the row join today, and with them work the list does not hold
+  contains today, the carrying member still responsible), lets the room tasks
+  the stored row does not know join today (a row stored before
+  `0.8.0-alpha.6` has no such entry: there the room tasks created after it
+  was stored join, ADR-022 decision 3), and with them work the list does not hold
   whose window ends today (a joiner nobody can take today keeps the rest of its
   window), and plans everything else from tomorrow on. A plan that stops at
   its step bound logs `suggestion_plan_truncated`. `view()` returns the
@@ -1812,6 +1828,27 @@ the room's rename dialog to the new `Common/PlaceEditDialog.vue` (188);
 `Common/AppearancePicker.vue` (145) and `Common/PlaceTile.vue` (66) and the
 grown `RoomController` (284), `FloorController` (298) and
 `styles/tokens.css` (285) stay below the guideline.
+Re-measured on 2026-12-18 with WP-H of CS-PLAN-092 (H1 to H7; `HouseSetupService`
+518 and `store/rooms.js` 355 were already so before it). The removals of
+CR-SVC-67 shrank `Db/CompletedTaskMapper` 675 → 464, `Db/RoomTaskMapper`
+519 → 425, `Db/TaskMapper` 331 → 317, `TaskService` 556 → 547,
+`RoomTaskService` 366 → 357 and `store/rewards.js` 572 → 561, and took
+`RoomService` 319 → 295 below the guideline. The splits of CR-SVC-70 and
+BUG-UX-016 grew `CommandService` 314 → 332 and `store/roomTasks.js`
+1168 → 1243. Leaving the household grew `HouseService` 578 → 602,
+`Controller/UserController.php` 367 → 411 and `store/user.js` 359 → 381;
+the selection `Tasks/TaskRow.vue` 314 → 334 and `views/TaskManager.vue`
+503 → 509; the ranking's periods `RecognitionFactsService` 307 → 320,
+`Insights/RankingPanel.vue` 540 → 591 and `TestDataService` 707 → 727,
+while `RankingService` 380 → 373 gave its exact order to the new
+`RankingOrder` (64) and took the counting of a period into short helpers
+of its own. Leaving took `views/Settings.vue` 292 → 306 and the split of
+CR-SVC-70 `RoomTaskEditService` 295 → 305 over the guideline again (both
+accepted above); the print button keeps `views/CalendarView.vue` below it
+(298). The new `PauseHistory`, `EvaluationPeriods`,
+`Tasks/TaskSelectionBar.vue`, `Settings/LeaveHouseholdSettings.vue`,
+`composables/useTaskSelection.js`, `composables/usePeriodSwitch.js`,
+`store/periodRead.js` and `styles/print.css` stay below the guideline.
 
 Dispositions: **accepted** (cohesive unit or static/data surface — splitting
 would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
@@ -1823,36 +1860,37 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 |------|-------|--------------------------|-------------|
 | `Controller/RoomTaskController.php` | 590 | Room-task route surface (selector modes, creation, lifecycle, range, the daily read of *Today*, the bonus rows, the cycle receipt of the completion); thin validate→service→serialize methods only | **named** (CS-PLAN-067 §3.5: assessed per-method, independently of service orchestration) |
 | `Controller/SchedulingController.php` | 345 | Scheduling route surface (own preferences, member availability, the live suggestion); thin methods | accepted (endpoint breadth, no logic depth) |
-| `Controller/UserController.php` | 367 | Member/profile route surface; thin methods (persistence delegated to HouseService, RF-058-04) | accepted (endpoint breadth) |
+| `Controller/UserController.php` | 411 | Member/profile route surface, leaving the household included (CS-PLAN-092 D-092-81); thin methods (persistence delegated to HouseService, RF-058-04) | accepted (endpoint breadth) |
 | `Controller/HouseController.php` | 335 | House route surface (read, settings, the catalog and arcade gates, stats, activity); every stored house payload adds the app-config arcade flag, the task categories and the bonus period; thin methods | accepted (endpoint breadth) |
 | `Controller/RoomController.php` | — | Room route surface; the manual cleanliness delta went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (269 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
 | `Service/CompletionService.php` | 647 | The three WP3 ledger aggregates — completion, undo, attribution — with the WP5 transactional takeover queue and the frozen coin multipliers; the date correction, the correction skeleton, the locks, the evidence, the recognition tail, the read model and the split are collaborators (RF-091-07) | **named** (CS-PLAN-067 §3.5 / ADR-014: one visible ordered aggregate per command; further splitting would hide the lock/order contract) |
-| `Service/RoomTaskService.php` | 366 | Room-task ownership checks, deletion, calendar-range projection of the cycles (the room stats went with CS-PLAN-091 WP-B7) | **remainder** (CR-SVC-15: range projection extraction candidate) |
+| `Service/RoomTaskService.php` | 357 | Room-task ownership checks, deletion, calendar-range projection of the cycles (the room stats went with CS-PLAN-091 WP-B7) | **remainder** (CR-SVC-15: range projection extraction candidate) |
 | `Service/RoomTaskReadService.php` | 500 | Batched read/enrichment cluster (house/room/scope/due/bonus + timezone); WP8 product; batched cycle blocks and the status derived from them; the daily rows of *Today* are `TodayRows` (RF-091-14) | accepted (read-surface breadth, one owner per D1) |
-| `Service/HouseSetupService.php` | 510 | WP3 first-run setup transaction aggregate (first-run gate, structure, a definition per room and template, invites; first windows of the seeded tasks, ADR-021) | accepted (transaction aggregate) |
-| `Service/TaskService.php` | 556 | The definition's validation set and its one update path: prepared, applied under lock, the changed fields, and the revision of every mounted room task (a rule, flex or energy edit moves its current cycle) | accepted (one validation authority; the former `createTask` candidate of CR-SVC-15 left with CS-PLAN-063) |
-| `Service/HouseService.php` | 578 | House aggregate: membership, stats with the derived house health (`RoomCleanliness`, ADR-024), timezone revision passes, ranking flag and consent-only reset, membership-keyed preference/digest cleanup | accepted (cohesive aggregate) |
+| `Service/HouseSetupService.php` | 518 | WP3 first-run setup transaction aggregate (first-run gate, structure, a definition per room and template, invites; first windows of the seeded tasks, ADR-021) | accepted (transaction aggregate) |
+| `Service/TaskService.php` | 547 | The definition's validation set and its one update path: prepared, applied under lock, the changed fields, and the revision of every mounted room task (a rule, flex or energy edit moves its current cycle) | accepted (one validation authority; the former `createTask` candidate of CR-SVC-15 left with CS-PLAN-063) |
+| `Service/HouseService.php` | 602 | House aggregate: membership with the removal and the leave sharing one departure under the lock (D-092-81), stats with the derived house health (`RoomCleanliness`, ADR-024), timezone revision passes, ranking flag and consent-only reset, membership-keyed preference/digest cleanup | accepted (cohesive aggregate) |
 | `Service/SchedulingService.php` | 355 | Scheduling preferences domain surface: availability, energy, preferred days, a child's limit | accepted (cohesive domain) |
 | `Service/TemplateService.php` | 334 | Task catalog templates, topics + level presets | accepted (catalog surface) |
 | `Service/RewardConfigService.php` | — | Static reward configuration registry — the WP4 retirement of the weekly-goal/threshold override keys dropped it BELOW the guideline (164 non-blank lines); entry retired | removed from the inventory (2026-09-27) |
 | `Service/CycleService.php` | 317 | Writers of the derived windows: completion target check, closing and reopening a cycle, postponement, the bonus seam, the cycle seam of a date correction, first date and the anchor policy of rule edits (ADR-021); projection, misses and sleep are `CycleProjection`, `CycleMisses` and `CycleSleep` (RF-091-10) | accepted (the writer of cycle rows; every method runs under the caller's lock order) |
 | `Service/WindowService.php` | 417 | The single recurrence authority: the current cycle per mode (and the open ones before it), flex and postponement with the inverse of a frozen window (BUG-UX-018), the missed fixed cycles and the first fixed rule day not done yet, the calendar range, the row's `cycle` block, the postponability rule, the wake anchor (ADR-021) and the cycles after a done one for the suggestion (`successorOf()`, ADR-022) | accepted (pure derivation; one read path for every consumer) |
-| `Service/RecognitionFactsService.php` | 307 | The one reader of what the recognitions count: stored occurrences before the cutover, closed and open cycles after it, absences neutral on read (ADR-021 §5, §12) | accepted (cohesive read model; splitting the two sources would hide the no-double-count rule) |
+| `Service/RecognitionFactsService.php` | 320 | The one reader of what the recognitions count: stored occurrences before the cutover, closed and open cycles after it, absences neutral on read (ADR-021 §5, §12); one week or the weeks of a period at once (D-092-80) | accepted (cohesive read model; splitting the two sources would hide the no-double-count rule) |
 | `Service/RecurrenceCalculator.php` | — | Pure calendar math: interval steps, fixed weekdays and month days with clamping, day-key helpers; the enumeration of stored revisions went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (148 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
 | `Service/MedalService.php` | 335 | Retained rhythm/weekly recognition, correction reconciliation and in-app weekly receipt; WP5 removes external award bells | accepted (cohesive recognition domain, one award writer) |
-| `Service/RoomService.php` | 319 | Room domain: structure mutations, the baseline of a new room in the room journal, the dependents cascade of a deleted room task | accepted (cohesive room domain) |
-| `Service/RankingService.php` | 380 | Consent-filtered exact-ratio ranking and next-Monday generations; WP5 preserves delivery settings through every in-place consent transition | accepted (cohesive ranking authority, ADR-015) |
-| `Service/TestDataService.php` | 707 | Test-only seeding/reset tooling, including the WP5 digest table inventory and the seeded cleanliness history | accepted (test tooling, explicitly classified) |
+| `Service/RoomService.php` | — | Room domain: structure mutations, the baseline of a new room in the room journal, the dependents cascade of a deleted room task; the removals of CR-SVC-67 (CS-PLAN-092 WP-H) took it BELOW the guideline (295 non-blank lines); entry retired | removed from the inventory (2026-12-18) |
+| `Service/RankingService.php` | 373 | Consent-filtered ranking over the current week or 4 or 12 weeks, each member counted from the effective Monday (D-092-80), and next-Monday generations; WP5 preserves delivery settings through every in-place consent transition; the exact order is `RankingOrder` | accepted (cohesive ranking authority, ADR-015) |
+| `Service/TestDataService.php` | 727 | Test-only seeding/reset tooling, including the WP5 digest table inventory, the seeded cleanliness history and the opt-in ranking consents | accepted (test tooling, explicitly classified) |
 | `Service/DigestService.php` | 334 | WP5 five-minute pass with one suggestion per house, current-source/visibility relevance, house-first claim, commit-before-notify and outcome bookkeeping | accepted (one visible at-most-once delivery choreography; scheduling and persistence remain in their existing owners) |
 | `Service/RewardRequestService.php` | 974 | WP7 C4 request lifecycle: one ordered lock/authorization/receipt/effect/queue sequence per command, the role/departure/erasure hooks and the viewer-safe serialization |
 | `Service/RewardService.php` | 409 | WP7 catalog owner: item CRUD with strict terms, the household-gate command and the scope matrix |
 | `Service/PauseService.php` | 683 | Revisioned pause lifecycle with the ADR-020 deletion, viewer projection, departure and WP5 transactional decision queue writes | accepted (one ordered lock/revision/queue sequence per command) |
 | `Db/RoomTask.php` | — | Central entity: domain accessors, the stored inputs of the derived window, JSON serialization; the ideal-date helpers of the legacy recurrence engine went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (279 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
-| `Db/RoomTaskMapper.php` | 519 | SQL primitives for the central instance table (house/room/scope/daily/locks) | accepted (SQL primitive collection) |
-| `Db/CompletedTaskMapper.php` | 675 | Ledger SQL: stats aggregates, occurrence lookups of old rows, cycle anchors, the neighbours and the history of one room task, weekly windows, completion revisions, the erasure of a wallet from the frozen coin factors | accepted (SQL primitive collection) |
-| `Service/CommandService.php` | 314 | The command log: execute-or-replay under the house lock, the under-lock authorization guard, the keyed payload hash, the audit record | accepted (the one receipt authority; half of the file is its contract in docblocks) |
+| `Service/RoomTaskEditService.php` | 305 | The one form's save under one lock (`room_task.edit`): the scope question, the definition and its split, the window and the sleep of the room task, with the window change a method of its own (CR-SVC-70) | accepted (one ordered save sequence) |
+| `Db/RoomTaskMapper.php` | 425 | SQL primitives for the central instance table: the locks, the reads by house, room and scope, the batch of active ids, the tombstones and the erasure of a takeover | accepted (SQL primitive collection) |
+| `Db/CompletedTaskMapper.php` | 464 | Ledger SQL: the activity reads, the valid completions of old stored occurrences, cycle anchors, the neighbours and the history of one room task, the undo windows, completion revisions, the erasure of a wallet from the frozen coin factors | accepted (SQL primitive collection) |
+| `Service/CommandService.php` | 332 | The command log: execute-or-replay under the house lock (the key check, the replay and the receipt write as methods of their own, CR-SVC-70), the under-lock authorization guard, the keyed payload hash, the audit record | accepted (the one receipt authority; half of the file is its contract in docblocks) |
 | `Db/OccurrenceMapper.php` | — | The one read of the retained stored occurrences (a house's planned days, half-open day bounds, RF-090-57); every other primitive went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (59 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
-| `Db/TaskMapper.php` | 331 | SQL primitives for the definitions: visibility-scoped reads, the named-argument insert and the copy a split takes (CS-PLAN-091 WP-B6) | accepted (SQL primitive collection) |
+| `Db/TaskMapper.php` | 317 | SQL primitives for the definitions: visibility-scoped reads, the batch read in chunks of 500 ids, the named-argument insert and the copy a split takes (CS-PLAN-091 WP-B6) | accepted (SQL primitive collection) |
 | `Service/FloorService.php` | 334 | Floor domain: structure mutations and their ordering | accepted (cohesive domain) |
 
 #### Frontend (`src/`)
@@ -1860,8 +1898,8 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | File | Lines | Cohesive responsibility | Disposition |
 |------|-------|--------------------------|-------------|
 | `components/Settings/StructureSettings.vue` | 542 | Floors and rooms, the single surface that edits the house structure, with its dialogs (a floor or room is edited in `Common/PlaceEditDialog.vue`); one category of Settings since the split per category (CS-PLAN-090 WP-D; `Settings.vue` itself has a row below, was 1,238) | accepted (one cohesive editing surface; template and CSS dominant) |
-| `views/Settings.vue` | — | The Settings page: the areas *Personal* and *Household* and their categories, each a component of its own — the *Danger Zone* category went with the house reset (CS-PLAN-092 WP-B), which took it BELOW the guideline (292 non-blank lines); entry retired | removed from the inventory (2026-12-09) |
-| `components/Insights/RankingPanel.vue` | 540 | The consent-filtered ranking with its medals as a section of Insights (the Leaderboard page it was, CS-PLAN-090 WP-E), with a loading and an error state of its own | accepted (presentational; CSS dominant) |
+| `views/Settings.vue` | 306 | The Settings page: the areas *Personal* and *Household* and their categories, each a component of its own; the *Danger Zone* category went with the house reset (CS-PLAN-092 WP-B), and *Leave household* joined (WP-H, FEAT-UX-015), which took it back over the guideline | accepted (a composition of categories; each category is its own component) |
+| `components/Insights/RankingPanel.vue` | 591 | The consent-filtered ranking with its medals as a section of Insights (the Leaderboard page it was, CS-PLAN-090 WP-E), with a loading and an error state of its own and the period switch of Insights (D-092-80) | accepted (presentational; CSS dominant) |
 | `components/Setup/SetupWizard.vue` | 872 | WP3 setup journey step machine | accepted (cohesive step machine; step extraction only with a reviewed UI contract) |
 | `views/TodayView.vue` | 558 | The landing page (CS-PLAN-090 WP-B): composes status line, the bonus-days banner, overdue block, due and possible rows and the bonus section (CS-PLAN-091 WP-B4/WP-B5; its length is the GUI review's of WP-B6, D-091-74); the rows, the status line, the section rules (`utils/todaySections.js`) and the completion flow (`useTaskCompletion`) are extracted units (was 1,084) | accepted (composition root; template and CSS dominant) |
 | `components/Tasks/TaskForm.vue` | 319 | The one form for a new and an existing task (CS-PLAN-091 WP-B6): the fields' composition, the save with the scope question, the delete with its confirmation; the state is `useTaskFormState`, the model `utils/taskFormModel.js`, the field groups are components | accepted (one form contract; template dominant) |
@@ -1872,7 +1910,7 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `components/Profile/TitlePicker.vue` | — | Title pack/tier picker — retired with the CS-PLAN-070 WP4 single-series cutover | removed from the inventory (2026-09-27; archived under the gitignored `archive/`) |
 | `components/Minigames/SnakeGame.vue`, `SnakeLeaderboard.vue` | — | Single-game Snake and its board — replaced by the shared game shell (CS-PLAN-086 WP-A) | removed from the inventory (2026-10-17; archived under the gitignored `archive/`) |
 | `components/Minigames/GameShell.vue` | 579 | Shared frame of every arcade game: loop, shell-bound input (directions, taps, a paddle's held keys and pointer), responsive canvas or a game's DOM board, overlays, live region with a game's own end copy, result save, the event effects (sounds through `useGameEffects`, the board's `effectsLayer`, the overlay's Sound/Effects switches; WP-G); the score header lives in `GameShellHeader.vue` | accepted (one frame for all games; ~45 lines scoped CSS) |
-| `views/TaskManager.vue` | 503 | The one task list (CS-PLAN-090 WP-C): composes filter bar, stats bar, grouping switch, the list by due date or the grouped list, and the one form for a new task; the grouping and filter rules (`utils/taskGrouping.js`, `utils/taskFilters.js`), the grouped list and the pager are extracted units | accepted (composition root) |
+| `views/TaskManager.vue` | 509 | The one task list (CS-PLAN-090 WP-C): composes filter bar, stats bar, grouping switch, the list by due date or the grouped list, and the one form for a new task, and provides the selection of several tasks (D-092-78); the grouping and filter rules (`utils/taskGrouping.js`, `utils/taskFilters.js`), the grouped list and the pager are extracted units | accepted (composition root) |
 | `views/CalendarView.vue` | — | Calendar composition; its header controls moved to `Tasks/CalendarControls.vue` (CS-PLAN-090 WP-D), which took it BELOW the guideline (244 non-blank lines); entry retired | removed from the inventory (2026-11-15) |
 | `views/AbsenceView.vue` | 352 | The Absence page (CS-PLAN-090 WP-A): every absence with its delete action; the range form and the owner panel are `Absence/AbsenceRangeForm.vue` and `Absence/AbsenceOwnerPanel.vue` | accepted (composition root; template and CSS dominant) |
 | `views/Rewards.vue` | 510 | The reward catalog (CS-PLAN-070 WP8): both gates, the list and the request dialog with its frozen terms; the wallet banner is `Rewards/RewardWalletBanner.vue` (CS-PLAN-090) | accepted (one page contract; template and CSS dominant) |
@@ -1882,13 +1920,13 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `components/Tasks/TaskFilterBar.vue` | 321 | The filters of the task list: scope buttons with the people filter, the floor/room quick filter and the collapsible panel of detail filters (CS-PLAN-084 WP-D, CS-PLAN-091 WP-B6) | accepted (one form surface) |
 | `components/Settings/NotificationPreferences.vue` | 323 | The personal notification and feedback settings (digests and their time, quiet hours, sound, animation, catalog and arcade visibility) | accepted (one form contract) |
 | `services/api.js` | 312 | The shared API client: one URL prefix, envelope unwrap, ApiError normalization and the named endpoint helpers | accepted (one client surface) |
-| `store/rewards.js` | 572 | Catalog and request state with the WP8 command receipts | accepted (cohesive store) |
-| `store/user.js` | 359 | The current user, the house members with their coin factor and the own wallet | accepted (cohesive store) |
+| `store/rewards.js` | 561 | Catalog and request state with the WP8 command receipts | accepted (cohesive store) |
+| `store/user.js` | 381 | The current user, the house members with their coin factor, the own wallet and leaving the household | accepted (cohesive store) |
 | `views/InsightsView.vue` | 512 | Insights composition root (CS-PLAN-090 WP-E: key figures, the chart and the statistics sections of CS-PLAN-092 WP-S and WP-D, fairness bars, the ranking section and the activity list; the correction review is `Insights/CorrectionReview.vue`) + the WP3 §3.6 history-correction session (feed action, reused dialog, 409 draft retention) | accepted (composition root) |
-| `store/roomTasks.js` | 1168 | Canonical instance store: projections (the bonus rows and the load of *Today* included), generations, reconciliation (CS-PLAN-066 D3 one-owner rule); WP1 receipt contract + pending-command cache; WP3 completion correction actions | accepted (D3: splitting would duplicate cache/reconciliation ownership) |
+| `store/roomTasks.js` | 1243 | Canonical instance store: projections (the bonus rows and the load of *Today* included), generations, reconciliation (CS-PLAN-066 D3 one-owner rule) with the reads in flight that a creation supersedes (BUG-UX-016); WP1 receipt contract + pending-command cache; WP3 completion correction actions | accepted (D3: splitting would duplicate cache/reconciliation ownership) |
 | `store/house.js` | 409 | House state: the house payload with its gates and bonus period, insights, the activity feed, the bonus-days receipt | accepted (cohesive store) |
-| `store/rooms.js` | 353 | Floor/room state (WP3 journal receipt flows) | accepted (cohesive store) |
-| `components/Tasks/TaskRow.vue` | 314 | The one task row of *Today* and the task list: hold-to-complete, the due line and the expandable details; the due day of CS-PLAN-092 WP-A took it over the guideline | accepted (one row surface; template and CSS dominant) |
+| `store/rooms.js` | 355 | Floor/room state (WP3 journal receipt flows) | accepted (cohesive store) |
+| `components/Tasks/TaskRow.vue` | 334 | The one task row of *Today* and the task list: hold-to-complete or, while the list selects, a box (D-092-78), the due line and the expandable details; the due day of CS-PLAN-092 WP-A took it over the guideline | accepted (one row surface; template and CSS dominant) |
 | `utils/taskDisplay.js` | 308 | Pure display helpers of the task row (CS-PLAN-067 §3.4): assignment, priority, frequency, energy and due-day presentation; the due-day labels of CS-PLAN-092 WP-A took it over the guideline | accepted (pure functions of one surface) |
 | `utils/icons.js` | 611 | Static icon registry | accepted (static data table — not split to meet a physical target) |
 

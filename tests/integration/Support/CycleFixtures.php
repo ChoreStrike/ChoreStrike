@@ -21,11 +21,11 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
  * `HELPER`.
  */
 trait CycleFixtures {
-	/** Today in UTC, the zone of a fixture house. */
+	/** Today in UTC, the zone of a fixture house, pinned for the test ({@see PinnedDay}). */
 	protected string $today;
 
 	protected function initToday(): void {
-		$this->today = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+		$this->today = PinnedDay::today();
 	}
 
 	/**

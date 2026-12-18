@@ -159,3 +159,83 @@ postcheck runs is covered by the integration suites above. The final review runs
 None: the plan stays in `active/`, WP-H starts next. The review commit carries the package
 of WP-S with the fixes, the WP-H amendment with its Standard A and the record of the
 operator's GUI review. No merge or push.
+
+## Full (interim) - CS-PLAN-092 WP-H
+
+**Outcome:** `PASS-WITH-FIXES`. The plan stays in `active/`.
+
+### Scope and capture
+
+- Tier: Full, interim, owning plan
+  `docs/plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md`. Four read-only
+  reviewers in parallel: correctness, architecture, security and data flow, performance and
+  code quality. All four returned a valid result.
+- Base HEAD `f90bd043` on `feat/alpha6-round` in its pinned worktree, nothing staged;
+  fingerprint `50e259bf4170e9d3` of the uncommitted diff with the untracked files before the
+  fixes: 130 changed and 21 new paths.
+- WP-H of the plan, H0 to H7, as the operator accepted H4 to H7 in the GUI review of
+  2026-12-18: the contracts (ADR-015 amendment, concepts, API reference), the dependency
+  and release-test slice (`PinnedDay`, exact query budgets, the schema check of the
+  preservation proof), BUG-UX-016, BUG-UX-019, CR-SVC-71, the clean-up of CR-SVC-66, -67
+  and -70, leaving the household (`POST /users/leave`), several tasks put to sleep at once,
+  the printable week and the ranking over 1, 4 or 12 weeks with one period switch for
+  Insights (RF-092-05); with their unit, component, integration and browser tests, `l10n/`
+  and the documents.
+
+### Findings
+
+32 findings in four reports; 28 entries below, after two duplicates across tracks (F1, F3) and two pairs on the same text (F19, F28). The security and data-flow track reported three.
+
+| ID | Severity | Area | Issue | Resolution |
+|---|---|---|---|---|
+| F1 | major | `RankingService::consent()`, `MemberPreference` | A consent stored UTC's day of the midnight of the house-local Monday: east of UTC the Sunday before. The consent took effect a day early (ADR-015 decision 2) and `countsFrom` named a Sunday; no week before a consent was counted. Older than WP-H, made visible by it | Operator: fix in WP-H (D-092-90). New consents store the house-local Monday; `effectiveMondayKey()` reads every stored day as the Monday after it, so old rows read right without a rewrite. Unit tests in Berlin and New York, an integration test that stores and reads the Monday, also from a row stored the old way (it fails on the old code with the Sunday) |
+| F2 | major | `TaskSelectionBar.vue`, acceptance criterion | The criterion said a refused task is *named* in the result; D-092-78 and the code count it | Operator: count, as accepted in the GUI review (D-092-92); the criterion and the concepts say so |
+| F3 | major | `WorkShareMapper`, `CompletedTaskMapper::findValidByIds()`, `OccurrenceMemberMapper` | Twelve weeks of facts went into one `IN` list each; a busy household passes 1000 ids, which Nextcloud logs as an error | One statement per 500 ids, like the reads beside them; `RecognitionBatchReadTest` |
+| F4 | minor | `RankingPeriodTest`, `testing.md`, D-092-89 | The budget of 13 holds only while the cutover lies more than a year back; the production household reads its stored occurrences too | A case with the cutover inside the 12 weeks: 14 and 17 statements; the condition in the docs |
+| F5 | minor | `RankingService::ratioFacts()`, ADR-015 | A cycle counts while its definition is public, so a reclassified task changes up to 12 weeks; ADR-015 and the API reference promised the flag frozen at agreement | Operator: the rule stays and is written down (D-092-91): ADR-015 amendment, the API reference |
+| F6 | minor | `security.md`, ADR-010 | Removal was listed as owner-only and `isHouseOwner` as a live check | The leave rule in both; the stale reference gone |
+| F7 | minor | `store/ranking.js` | A consent or withdrawal read again the period of the last answer, not the one the switch showed | The panel passes its period; store and panel tests |
+| F8 | minor | `store/tasks.js` | `reset()` zeroed the count of reads in flight, so a creation after a reset could miss the reread (BUG-UX-016 again) | The count balances itself; tests of the reread, also across a reset (the latter fails on the old code) |
+| F9 | minor | `RankingPeriodTest` | The fixture took its Monday from the clock and the service read the clock again | The pinned day of TECH-TEST-017, its noon passed to every read |
+| F10 | minor | `taskCycle.js` | A row without a target was counted as refused without a log line | A `warn` with the room task; test |
+| F11 | minor | `HouseServiceLoggingTest` | No test of `house.member.left` | The leave, a child's refusal and a refusal under the lock in the audit tests |
+| F12 | minor | `architecture.md` inventory | `CalendarView.vue` 301, `Settings.vue` 306 and `RoomTaskEditService` 305 were over the guideline without a row | The screen rule of the print heading moved to `print.css` (`CalendarView.vue` 298); the other two accepted with rows |
+| F13 | minor | `RankingService` | `ratioFacts()` and `getRankingView()` over 30 lines | The consented part, the wallet map and the counting are methods of their own |
+| F14 | minor | `architecture.md` | The `n` entry of `suggestion_days` and the join rule of BUG-UX-019 were missing | Added as ADR-022 decision 3 has them |
+| F15 | minor | `architecture.md` | The owner invariants did not name the leave | Added, with its two refusals |
+| F16 | minor | `simplified-core.md` | "No handing a task to someone else without their agreement" contradicted the right to assign | It names the Task Pass that was closed |
+| F17 | minor | `simplified-core.md`, `ui-use-cases.md` | *Named in the result* and *Wake* | *Counted* and *Wake up* |
+| F18 | nit | `CalendarView.vue` | The print heading glued three texts together | One text per case with placeholders |
+| F19 | nit | `TaskSelectionBar.vue` | The result glued two texts together and had no singular | One text per case, a singular for one refused task |
+| F20 | nit | `useTaskSelection.js` | A refused task whose row left the list stayed selected without a box | It leaves the selection; test |
+| F21 | nit | `store/user.js` | The expected 403 after leaving was logged at `error` | `warn` for a missing membership; test |
+| F22 | nit | `CommandService::writeReceipt()` | The docblock did not name the database exception it rethrows | Added |
+| F23 | nit | `RecognitionFactsService::beginPass()` | "Five queries" | Six statements, the definitions one per 500 ids |
+| F24 | nit | `architecture.md` | `TestDataService` 725 | 727 |
+| F25 | nit | `architecture.md` | The rows of the two mappers named removed reads | Rewritten after the removals |
+| F26 | nit | `PauseHistory`, `PauseProjectionService` | The two depended on each other; `canGovern()` public without a caller | The boundary and the precedence live in `PauseHistory`; `canGovern()` private |
+| F27 | nit | `docs/api/README.md` | The ratio was described over agreed occurrences only | Stored occurrences before the cutover, cycles from it on |
+| F28 | nit | ADR-006, `architecture.md` | `isHouseOwner()` named as live; the registry idiom described clamps the example no longer has | A retirement note; the idiom as `RewardConfigService` has it |
+
+Also found before the review, in the preview of the printed week: the week printed in a frame
+520 px wide with the range twice; fixed with the browser test checking the width.
+
+Open after the review: none.
+
+### Decisions
+
+D-092-90 (the effective Monday), D-092-91 (the visibility of a cycle) and D-092-92 (refused
+tasks are counted), each the recommended option of the operator's answer.
+
+### Gates
+
+- Jest `npm test`: 200 suites, 2875 tests; `npm run lint`, Stylelint, the build and `l10n:check-keys` (1493 keys) clean.
+- PHP: php-cs-fixer 0 of 575 files; PHPUnit unit 2043 tests; integration `--fail-on-skipped` 805 tests on the canonical stack and in the matrix on MariaDB, PostgreSQL and SQLite.
+- Browser gate `npm run test:e2e:gate` on the fixed state: PASSED, 5 projects, 53 required specs, 373 tests, nothing skipped, failed or flaky.
+- `backlog:check`, `docs:encoding`, `agents:check`, `git diff --check` and LF endings green.
+- Proof P4 (populated upgrade) stays with the final review, as planned.
+
+### Transition
+
+None: the plan stays in `active/`; the runtime promotion and WP-G follow. The review commit
+carries WP-H with the fixes and the record of the operator's GUI review. No merge or push.

@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Service;
 
-use OCA\ChoreStrike\Db\Pause;
 use OCA\ChoreStrike\Db\RoomTask;
 use OCA\ChoreStrike\Db\Task;
 
@@ -29,14 +28,14 @@ class RecognitionPass {
 	private array $weeks = [];
 
 	/**
-	 * @param Pause[] $absences Recognized absences of the house
+	 * @param PauseHistory $absences The absence revisions of the house, prepared once
 	 * @param RoomTask[] $roomTasks Active room tasks of the house
 	 * @param array<int, Task> $tasks Their definitions by id
 	 * @param array<int, CycleHistory> $histories Their completion inputs by room task id
 	 * @param array<int, list<int>> $responsible Wallet ids of their assignees by room task id
 	 */
 	public function __construct(
-		public readonly array $absences,
+		public readonly PauseHistory $absences,
 		public readonly array $roomTasks,
 		public readonly array $tasks,
 		public readonly array $histories,

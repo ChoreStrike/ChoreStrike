@@ -298,18 +298,6 @@ export const useRewardsStore = defineStore('rewards', {
 			return detail
 		},
 
-		/**
-		 * Clear the selected detail (e.g. leaving the detail route).
-		 */
-		clearDetail() {
-			this.detail.seq++
-			this.detail.request = null
-			this.detail.audit = []
-			this.detail.error = null
-			this.detail.unavailable = false
-			this.detail.touched = false
-		},
-
 		// ---------------------------------------------------------------
 		// Commands
 		// ---------------------------------------------------------------

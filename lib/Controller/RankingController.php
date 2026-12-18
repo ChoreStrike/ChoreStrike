@@ -52,20 +52,26 @@ class RankingController extends Controller {
 	}
 
 	/**
-	 * The consent-filtered ranking for the current house week: house flag
-	 * state, the caller's own consent state, visible entries (effective
-	 * consents only) and pending consents (C5l). No Coins, speed,
-	 * contribution or private-task data.
+	 * The consent-filtered ranking for the current house week or a period
+	 * that ends with it (D-092-80): house flag state, the caller's own
+	 * consent state, visible entries (effective consents only) and pending
+	 * consents (C5l). No Coins, speed, contribution or private-task data.
 	 *
 	 * @NoAdminRequired
+	 * @param int $weeks The period: 1, 4 or 12
 	 */
-	public function index(): JSONResponse {
+	public function index(int $weeks = 1): JSONResponse {
+		if (!in_array($weeks, RankingService::PERIODS, true)) {
+			return ControllerErrorFormatter::validation(new \InvalidArgumentException(
+				$this->l->t('The period must be %1$s, %2$s or %3$s weeks', RankingService::PERIODS)
+			));
+		}
 		try {
 			$instanceId = $this->houseService->getInstanceId();
 			$house = $this->houseService->getOrCreateHouse($instanceId);
 			$houseUser = $this->authService->assertHouseMember($house->getId());
 
-			$view = $this->rankingService->getRankingView((int)$house->getId(), $houseUser);
+			$view = $this->rankingService->getRankingView((int)$house->getId(), $houseUser, $weeks);
 
 			return new JSONResponse([
 				'success' => true,

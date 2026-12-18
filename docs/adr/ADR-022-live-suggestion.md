@@ -94,13 +94,16 @@ absences (`PauseProjectionService`) and today's valid completions.
   deleted, was handed to someone else (the member who carries it is no longer
   an assignee or left the house), no longer contains today because an edit
   moved its window, or is no longer visible to the viewer. An undo brings an entry
-  back. An entry **joins** when its room task was created after the day was
-  stored and its window contains today, and when the list does not hold it
+  back. An entry **joins** when the day's first read did not know its room task
+  and its window contains today, and when the list does not hold it
   and its window ends today: work that was handed over or edited onto today
   has no later day to move to, and without this rule nobody would be told
   about it before it is overdue. A joiner is placed on today, as overload
   when today has no room for it; when nobody can take it today (absent, or
-  done today), it keeps the rest of its window from tomorrow on. A stored row
+  done today), it keeps the rest of its window from tomorrow on. The stored row
+  names the room tasks its read knew, so a task created in the very second of
+  that read still joins (BUG-UX-019, `0.8.0-alpha.6`); a row stored before
+  that release falls back to the moment it was stored. A stored row
   that holds no list reads as an empty list. Every other change — an edit, a new absence,
   a changed budget — moves work only from tomorrow on.
 - Days after today are always computed live.

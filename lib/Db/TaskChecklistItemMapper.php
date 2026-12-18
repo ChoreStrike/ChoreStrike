@@ -99,35 +99,6 @@ class TaskChecklistItemMapper extends QBMapper {
 	}
 
 	/**
-	 * Delete all checklist items for a task
-	 *
-	 * @param int $taskId
-	 */
-	public function deleteByTaskId(int $taskId): void {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->delete($this->getTableName())
-			->where($qb->expr()->eq('task_id', $qb->createNamedParameter($taskId, IQueryBuilder::PARAM_INT)))
-			->executeStatement();
-	}
-
-	/**
-	 * Count checklist items for a task
-	 *
-	 * @param int $taskId
-	 */
-	public function countByTaskId(int $taskId): int {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->select($qb->func()->count('*'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('task_id', $qb->createNamedParameter($taskId, IQueryBuilder::PARAM_INT)));
-
-		$result = $qb->executeQuery();
-		return (int)$result->fetchOne();
-	}
-
-	/**
 	 * Checklist item counts for a batch of task definitions in one grouped
 	 * query (BUG-UX-003: My Day offers the toggle only where items exist).
 	 * Tasks without items are absent from the map.

@@ -61,6 +61,8 @@ const mockWithdrawConsent = jest.fn().mockResolvedValue()
 
 const rankingState = {
 	rankingEnabled: true,
+	weeks: 1,
+	from: '2026-09-21',
 	week: { weekKey: '2026-09-21', weekStart: '', weekEnd: '', provisional: true },
 	me: { state: 'none', generation: null, effectiveMonday: null },
 	entries: [],
@@ -78,6 +80,8 @@ jest.mock('../../../src/store/game.js', () => ({
 jest.mock('../../../src/store/ranking.js', () => ({
 	useRankingStore: () => ({
 		rankingEnabled: rankingState.rankingEnabled,
+		weeks: rankingState.weeks,
+		from: rankingState.from,
 		week: rankingState.week,
 		me: rankingState.me,
 		entries: rankingState.entries,
@@ -118,6 +122,8 @@ describe('RankingPanel (consent-filtered ranking, a section of Insights)', () =>
 		setActivePinia(pinia)
 		jest.clearAllMocks()
 		rankingState.rankingEnabled = true
+		rankingState.weeks = 1
+		rankingState.from = '2026-09-21'
 		rankingState.week = { weekKey: '2026-09-21', weekStart: '', weekEnd: '', provisional: true }
 		rankingState.me = { state: 'none', generation: null, effectiveMonday: null }
 		rankingState.entries = []
@@ -238,6 +244,76 @@ describe('RankingPanel (consent-filtered ranking, a section of Insights)', () =>
 
 		expect(wrapper.find('.current-user').exists()).toBe(true)
 		expect(wrapper.find('.you-badge').exists()).toBe(true)
+	})
+
+	// FEAT-UX-060 (D-092-80): the period switch of the other sections of Insights.
+	describe('the period', () => {
+		it('offers the current week and the last 4 and 12 weeks and reads the one chosen', async () => {
+			const wrapper = await mountView()
+
+			expect(mockFetchRanking).toHaveBeenCalledWith(1)
+			expect(wrapper.findAll('[data-testid^="ranking-weeks-"]').map((button) => button.text())).toEqual(['Current week', 'Last 4 weeks', 'Last 12 weeks'])
+			expect(wrapper.get('[data-testid="ranking-weeks-1"]').attributes('aria-pressed')).toBe('true')
+			expect(wrapper.get('[data-testid="ranking-period"]').text()).toBe('Current week')
+
+			await wrapper.get('[data-testid="ranking-weeks-12"]').trigger('click')
+			await flushPromises()
+
+			expect(mockFetchRanking).toHaveBeenLastCalledWith(12)
+			expect(wrapper.get('[data-testid="ranking-weeks-12"]').attributes('aria-pressed')).toBe('true')
+		})
+
+		it.each([
+			['ranking-consent-button', { state: 'none', generation: null, effectiveMonday: null }, mockGiveConsent],
+			['ranking-withdraw-button', { state: 'effective', generation: 1, effectiveMonday: '2026-09-14' }, mockWithdrawConsent],
+		])('reads the chosen period again after %s, also before its answer arrived', async (button, me, action) => {
+			// The mocked read never applies its answer: the store keeps the current week.
+			rankingState.me = me
+			const wrapper = await mountView()
+
+			await wrapper.get('[data-testid="ranking-weeks-12"]').trigger('click')
+			await wrapper.get(`[data-testid="${button}"]`).trigger('click')
+
+			expect(action).toHaveBeenCalledWith(12)
+		})
+
+		it('starts on the period of the kept answer and names its first Monday', async () => {
+			rankingState.weeks = 4
+			rankingState.from = '2026-08-31'
+			const wrapper = await mountView()
+
+			expect(mockFetchRanking).toHaveBeenCalledWith(4)
+			expect(wrapper.get('[data-testid="ranking-weeks-4"]').attributes('aria-pressed')).toBe('true')
+			expect(wrapper.get('[data-testid="ranking-period"]').text()).toMatch(/^Last 4 weeks, since \S/)
+		})
+
+		it('says since when an entry counts when the member joined inside the period', async () => {
+			rankingState.weeks = 12
+			rankingState.from = '2026-07-06'
+			rankingState.entries = [
+				{ houseUserId: 2, displayName: 'Alice', eligible: 9, onTime: 8, neutral: false, rank: 1, tied: false, isMe: false, countsFrom: null },
+				{ houseUserId: 3, displayName: 'Bob', eligible: 3, onTime: 2, neutral: false, rank: 2, tied: false, isMe: false, countsFrom: '2026-09-14' },
+			]
+			const wrapper = await mountView()
+
+			const notes = wrapper.findAll('[data-testid="leaderboard-entry"]').map((row) => row.find('[data-testid="ranking-counts-from"]'))
+			expect(notes[0].exists()).toBe(false)
+			expect(notes[1].text()).toMatch(/^counted since \S/)
+		})
+
+		it('shows the error state when a period cannot be read, and its retry reads that period', async () => {
+			const wrapper = await mountView()
+			mockFetchRanking.mockRejectedValueOnce(new Error('down'))
+
+			await wrapper.get('[data-testid="ranking-weeks-4"]').trigger('click')
+			await flushPromises()
+			expect(wrapper.find('[data-testid="ranking-error"]').exists()).toBe(true)
+
+			await wrapper.get('[data-testid="error-retry"]').trigger('click')
+			await flushPromises()
+			expect(mockFetchRanking).toHaveBeenLastCalledWith(4)
+			expect(wrapper.find('[data-testid="ranking-error"]').exists()).toBe(false)
+		})
 	})
 
 	it('labels the week provisional while days are open', async () => {

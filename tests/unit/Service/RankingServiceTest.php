@@ -21,6 +21,7 @@ use OCA\ChoreStrike\Service\CalendarService;
 use OCA\ChoreStrike\Service\RankingService;
 use OCA\ChoreStrike\Service\RecognitionFact;
 use OCA\ChoreStrike\Service\RecognitionFactsService;
+use OCA\ChoreStrike\Service\RecurrenceCalculator;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -116,7 +117,7 @@ class RankingServiceTest extends TestCase {
 				$public[$id] = true;
 			}
 		}
-		$this->facts->method('factsForWeek')->willReturn($facts);
+		$this->facts->method('factsForWeeks')->willReturn($facts);
 		$this->facts->method('publicRoomTaskIds')->willReturn($public);
 	}
 
@@ -124,7 +125,7 @@ class RankingServiceTest extends TestCase {
 		$this->house(false);
 		$viewer = $this->member(1, 'Alice');
 
-		$view = $this->service->getRankingView(1, $viewer, new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $viewer, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertFalse($view['rankingEnabled']);
 		$this->assertSame([], $view['entries']);
@@ -138,7 +139,7 @@ class RankingServiceTest extends TestCase {
 		$this->prefMapper->method('findByHouseId')->willReturn([]);
 		$this->seedWeek([], [], []);
 
-		$view = $this->service->getRankingView(1, $viewer, new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $viewer, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertSame('2026-09-21', $view['week']['weekKey']);
 		$this->assertTrue($view['week']['provisional']);
@@ -153,7 +154,7 @@ class RankingServiceTest extends TestCase {
 		$this->prefMapper->method('findByHouseId')->willReturn([1 => $this->pref(1, '2026-09-14')]);
 		$this->seedWeek([], [], []);
 
-		$view = $this->service->getRankingView(1, $alice, new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $alice, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertCount(1, $view['entries']);
 		$this->assertSame('Alice', $view['entries'][0]['displayName']);
@@ -172,7 +173,7 @@ class RankingServiceTest extends TestCase {
 		$this->prefMapper->method('findByHouseId')->willReturn([1 => $this->pref(1, '2026-09-28', 4)]);
 		$this->seedWeek([], [], []);
 
-		$view = $this->service->getRankingView(1, $alice, new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $alice, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertSame([], $view['entries']);
 		$this->assertCount(1, $view['pending']);
@@ -204,7 +205,7 @@ class RankingServiceTest extends TestCase {
 			[51 => [901], 52 => [901]]
 		);
 
-		$view = $this->service->getRankingView(1, $alice, new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $alice, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertCount(1, $view['entries']);
 		$this->assertSame(1, $view['entries'][0]['eligible']);
@@ -229,7 +230,7 @@ class RankingServiceTest extends TestCase {
 		$fact = static fn (string $state, array $workers, array $neutralFor): RecognitionFact => new RecognitionFact(
 			'2026-09-22', '2026-09-21', $state, [901], $workers, $neutralFor, false, false, 7
 		);
-		$this->facts->method('factsForWeek')->willReturn([
+		$this->facts->method('factsForWeeks')->willReturn([
 			$fact(RecognitionFact::MISSED, [], [901 => true]),
 			$fact(RecognitionFact::KEPT, [901 => true], [901 => true]),
 			$fact(RecognitionFact::KEPT, [902 => true], []),
@@ -237,7 +238,7 @@ class RankingServiceTest extends TestCase {
 		]);
 		$this->facts->method('publicRoomTaskIds')->willReturn([7 => true]);
 
-		$view = $this->service->getRankingView(1, $alice, new \DateTime('2026-09-29 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $alice, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		$this->assertSame(3, $view['entries'][0]['eligible'], 'the missed work inside the absence is left out');
 		$this->assertSame(1, $view['entries'][0]['onTime'], 'only work kept on time with an own share');
@@ -302,7 +303,7 @@ class RankingServiceTest extends TestCase {
 		}
 		$this->seedWeek($rows, $completions, $shares);
 
-		$view = $this->service->getRankingView(1, $members[2], new \DateTime('2026-09-23 12:00:00 UTC'));
+		$view = $this->service->getRankingView(1, $members[2], 1, new \DateTime('2026-09-23 12:00:00 UTC'));
 
 		// 2/3 > 3/5 > 1/2 = 4/8 > 2/4: competition ranks 1, 2, 3, 3, 5.
 		$this->assertSame(
@@ -315,6 +316,99 @@ class RankingServiceTest extends TestCase {
 		$this->assertTrue($tied[5], 'the second member of the tied rank carries the tie flag');
 		$this->assertFalse($tied[4]);
 		$this->assertFalse($tied[1]);
+	}
+
+	/**
+	 * A public fact of a week for one wallet: kept on time by it, or missed.
+	 */
+	private static function weekFact(string $weekStart, int $walletId, bool $kept): RecognitionFact {
+		return new RecognitionFact(
+			RecurrenceCalculator::offsetDays($weekStart, 2),
+			$weekStart,
+			$kept ? RecognitionFact::KEPT : RecognitionFact::MISSED,
+			[$walletId],
+			$kept ? [$walletId => true] : [],
+			[],
+			false,
+			false,
+			7,
+		);
+	}
+
+	/**
+	 * FEAT-UX-060 (D-092-80, ADR-015 as amended): over 4 weeks a member
+	 * whose consent was effective before the period counts every week; a
+	 * member whose current generation began inside it (a first consent, or
+	 * a new one after a withdrawal) counts from that Monday on, and the
+	 * entry names it. The facts of all weeks are read at once.
+	 */
+	public function testGetRankingView_APeriod_CountsEachMemberFromTheConsentOn(): void {
+		$this->house();
+		$alice = $this->member(1, 'Alice');
+		$bob = $this->member(2, 'Bob');
+		$this->houseUserMapper->method('findByHouseId')->willReturn([$alice, $bob]);
+		$this->prefMapper->method('findByHouseId')->willReturn([
+			1 => $this->pref(1, '2026-06-01'),
+			// Bob withdrew and consented again: generation 5 from 14 September.
+			2 => $this->pref(2, '2026-09-14', 5),
+		]);
+		$facts = [];
+		foreach (['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21'] as $index => $weekStart) {
+			$facts[] = self::weekFact($weekStart, 901, true);
+			// Bob kept the two weeks before his consent and missed one after it.
+			$facts[] = self::weekFact($weekStart, 902, $index !== 3);
+		}
+		$this->facts->expects($this->once())
+			->method('factsForWeeks')
+			->with($this->anything(), '2026-08-31', '2026-09-21')
+			->willReturn($facts);
+		$this->facts->method('publicRoomTaskIds')->willReturn([7 => true]);
+
+		$view = $this->service->getRankingView(1, $alice, 4, new \DateTime('2026-09-23 12:00:00 UTC'));
+
+		$this->assertSame(4, $view['weeks']);
+		$this->assertSame('2026-08-31', $view['from']);
+		$this->assertSame('2026-09-21', $view['week']['weekKey']);
+		$entries = array_column($view['entries'], null, 'displayName');
+		$this->assertSame([4, 4, null], [$entries['Alice']['onTime'], $entries['Alice']['eligible'], $entries['Alice']['countsFrom']]);
+		$this->assertSame([1, 2, '2026-09-14'], [$entries['Bob']['onTime'], $entries['Bob']['eligible'], $entries['Bob']['countsFrom']]);
+		$this->assertSame([1, 2], [$entries['Alice']['rank'], $entries['Bob']['rank']]);
+	}
+
+	/** The current week alone names no first week: every effective consent covers it. */
+	public function testGetRankingView_TheCurrentWeek_NamesNoFirstWeek(): void {
+		$this->house();
+		$alice = $this->member(1, 'Alice');
+		$this->houseUserMapper->method('findByHouseId')->willReturn([$alice]);
+		$this->prefMapper->method('findByHouseId')->willReturn([1 => $this->pref(1, '2026-09-21')]);
+		$this->facts->expects($this->once())
+			->method('factsForWeeks')
+			->with($this->anything(), '2026-09-21', '2026-09-21')
+			->willReturn([self::weekFact('2026-09-21', 901, true)]);
+		$this->facts->method('publicRoomTaskIds')->willReturn([7 => true]);
+
+		$view = $this->service->getRankingView(1, $alice, 1, new \DateTime('2026-09-23 12:00:00 UTC'));
+
+		$this->assertSame(['2026-09-21', 1, 1, null], [$view['from'], $view['entries'][0]['onTime'], $view['entries'][0]['eligible'], $view['entries'][0]['countsFrom']]);
+	}
+
+	public function testGetRankingView_AnotherPeriod_IsRefusedBeforeAnyRead(): void {
+		$this->houseMapper->expects($this->never())->method('find');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service->getRankingView(1, $this->member(1, 'Alice'), 2);
+	}
+
+	/** The week's key is the house-local Monday, also where midnight is not UTC's. */
+	public function testGetRankingView_TheWeekKey_IsTheHouseLocalMonday(): void {
+		$this->house()->setTimezone('Europe/Berlin');
+		$this->prefMapper->method('findByHouseId')->willReturn([]);
+
+		// Monday 00:30 in Berlin is Sunday 22:30 UTC.
+		$view = $this->service->getRankingView(1, $this->member(1, 'Alice'), 12, new \DateTime('2026-09-20 22:30:00 UTC'));
+
+		$this->assertSame('2026-09-21', $view['week']['weekKey']);
+		$this->assertSame('2026-07-06', $view['from']);
 	}
 
 	public function testConsent_CreatesFreshGeneration_EffectiveNextMonday(): void {
@@ -348,6 +442,27 @@ class RankingServiceTest extends TestCase {
 		$this->assertSame('pending', $state['state']);
 		$this->assertSame(3, $state['generation']);
 		$this->assertSame('2026-09-28', $state['effectiveMonday']);
+	}
+
+	/** East of UTC the row keeps the house-local Monday, not UTC's day of its midnight (D-092-90). */
+	public function testConsent_EastOfUtc_StoresTheHouseLocalMonday(): void {
+		$house = $this->house();
+		$house->setTimezone('Europe/Berlin');
+		$actor = $this->member(3, 'Carol');
+		$this->houseMapper->method('findForUpdate')->willReturn($house);
+		$this->houseMapper->method('update')->willReturnArgument(0);
+		$this->houseUserMapper->method('findForUpdate')->willReturn($actor);
+		$created = null;
+		$this->prefMapper->method('insertOrGet')->willReturnCallback(static function (MemberPreference $pref) use (&$created): MemberPreference {
+			$created = clone $pref;
+			return $pref;
+		});
+
+		$state = $this->service->consent(1, $actor, new \DateTime('2026-09-23 12:00:00 UTC'));
+
+		$this->assertSame('2026-09-28', $state['effectiveMonday']);
+		$this->assertSame('2026-09-28', $created->getRankingEffectiveMonday()->format('Y-m-d'));
+		$this->assertSame('Europe/Berlin', $created->getRankingSavedZone());
 	}
 
 	/**

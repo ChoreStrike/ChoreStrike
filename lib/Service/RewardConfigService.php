@@ -33,14 +33,11 @@ class RewardConfigService {
 
 	/**
 	 * Single source of truth for every config flag (CR-SVC-16): IAppConfig
-	 * key => spec with `default` (stored string) and the camelCase
-	 * `apiField` used by getAllConfig()/updateConfig().
-	 *
-	 * Insertion order is the public getAllConfig() field order.
+	 * key => spec with its `default` (stored string).
 	 */
 	private const REGISTRY = [
-		self::KEY_TITLES_ENABLED => ['default' => '1', 'apiField' => 'titlesEnabled'],
-		self::KEY_ARCADE_GATE_ENABLED => ['default' => '1', 'apiField' => 'arcadeGateEnabled'],
+		self::KEY_TITLES_ENABLED => ['default' => '1'],
+		self::KEY_ARCADE_GATE_ENABLED => ['default' => '1'],
 	];
 
 	private IAppConfig $config;
@@ -58,10 +55,8 @@ class RewardConfigService {
 
 	/**
 	 * Write a flag as a stored string.
-	 *
-	 * @param mixed $value Raw input value (client payload or typed setter arg)
 	 */
-	private function writeSpec(string $key, $value): void {
+	private function writeSpec(string $key, bool $value): void {
 		$this->config->setValueString(self::APP_NAME, $key, $value ? '1' : '0');
 	}
 
@@ -82,13 +77,6 @@ class RewardConfigService {
 	 */
 	public function getArcadeGateEnabled(): bool {
 		return $this->readSpec(self::KEY_ARCADE_GATE_ENABLED);
-	}
-
-	/**
-	 * Set whether the role-title system is enabled.
-	 */
-	public function setTitlesEnabled(bool $enabled): void {
-		$this->writeSpec(self::KEY_TITLES_ENABLED, $enabled);
 	}
 
 	/**
@@ -134,32 +122,5 @@ class RewardConfigService {
 	 */
 	public function resetArcadeThresholds(): void {
 		$this->config->deleteKey(self::APP_NAME, self::KEY_ARCADE_THRESHOLDS);
-	}
-
-	/**
-	 * Get all config values as array (registry order).
-	 */
-	public function getAllConfig(): array {
-		$result = [];
-		foreach (self::REGISTRY as $key => $spec) {
-			$result[$spec['apiField']] = $this->readSpec($key);
-		}
-		return $result;
-	}
-
-	/**
-	 * Update multiple config values at once.
-	 *
-	 * Explicit `null` values are skipped (isset semantics) and unknown fields
-	 * are ignored.
-	 *
-	 * @param array $values Key-value pairs to update
-	 */
-	public function updateConfig(array $values): void {
-		foreach (self::REGISTRY as $key => $spec) {
-			if (isset($values[$spec['apiField']])) {
-				$this->writeSpec($key, $values[$spec['apiField']]);
-			}
-		}
 	}
 }

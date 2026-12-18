@@ -132,11 +132,15 @@ export class DatabaseManager {
 
 	/**
 	 * Seed database with a specific profile
+	 *
+	 * @param profile - The profile to seed.
+	 * @param evidence - Opt-in evidence of the family profile, e.g. `{ rankingEvidence: '1' }`.
 	 */
-	async seed(profile: DatabaseProfile): Promise<SeededData> {
+	async seed(profile: DatabaseProfile, evidence: Record<string, '1'> = {}): Promise<SeededData> {
 		this.assertResetOwner()
 		const { url } = assertTestTarget(this.baseURL)
-		const response = await this.post(`${url}/apps/chorestrike/api/v1/test/seed/${profile}`)
+		const query = Object.entries(evidence).map(([name, value]) => `${encodeURIComponent(name)}=${value}`).join('&')
+		const response = await this.post(`${url}/apps/chorestrike/api/v1/test/seed/${profile}${query === '' ? '' : `?${query}`}`)
 
 		if (!response.ok) {
 			throw new Error(`Failed to seed database with profile '${profile}': HTTP ${response.status}`)

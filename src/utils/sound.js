@@ -5,10 +5,8 @@
 
 import { logger } from './logger.js'
 
-let muted = false
 // CS-PLAN-070 WP6 (C5g): sounds are a PERSONAL OPT-IN (default off).
-// The preference store syncs this module gate; `muted` stays as the
-// additional local kill-switch.
+// The preference store syncs this module gate.
 let soundEnabled = false
 let audioContext = null
 let noise = null
@@ -77,12 +75,12 @@ function getContext() {
 
 /**
  * Play a synthesised sound effect. No-op unless the personal opt-in is
- * set (`setSoundEnabled`) and the module is not muted.
+ * set (`setSoundEnabled`).
  *
  * @param {string} name Sound name (one of SOUND_NAMES)
  */
 export function playSound(name) {
-	if (!soundEnabled || muted) {
+	if (!soundEnabled) {
 		return
 	}
 
@@ -189,24 +187,6 @@ export function unlockAudio() {
 }
 
 /**
- * Set the global mute state.
- *
- * @param {boolean} value True to mute, false to unmute
- */
-export function setMuted(value) {
-	muted = value
-}
-
-/**
- * Get the current mute state.
- *
- * @return {boolean}
- */
-export function isMuted() {
-	return muted
-}
-
-/**
  * Sync the personal sound opt-in (C5g, default off). Called through
  * `syncEffectGates()` on every celebration and arcade effect, so a
  * mid-session preference change applies to the next effect.
@@ -216,17 +196,3 @@ export function isMuted() {
 export function setSoundEnabled(value) {
 	soundEnabled = value === true
 }
-
-/**
- * Get the current opt-in state.
- *
- * @return {boolean}
- */
-export function isSoundEnabled() {
-	return soundEnabled
-}
-
-/**
- * Preload is a no-op for synthesised sounds.
- */
-export function preloadSounds() {}

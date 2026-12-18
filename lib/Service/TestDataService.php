@@ -175,6 +175,7 @@ class TestDataService {
 		ArcadeStartPointStore $arcadeStartPoints,
 		ColorSchemeService $colorSchemes,
 		private RoomDayMapper $roomDays,
+		private RankingService $ranking,
 	) {
 		$this->db = $db;
 		$this->config = $config;
@@ -414,9 +415,11 @@ class TestDataService {
 	 * - 12 Tasks with various categories
 	 * - 12 RoomTasks with assignments
 	 *
+	 * @param bool $closedWeekEvidence Also a completed past week of linked work
+	 * @param bool $rankingEvidence Also the ranking on, with consents of mom and dad
 	 * @return array Seeded data with IDs
 	 */
-	public function seedFamily(bool $closedWeekEvidence = false): array {
+	public function seedFamily(bool $closedWeekEvidence = false, bool $rankingEvidence = false): array {
 		$this->assertTestMode();
 		$this->reset();
 
@@ -431,6 +434,7 @@ class TestDataService {
 		// Derived windows own everything this profile seeds, including the
 		// overdue example and the closed week before it (ADR-021).
 		$house->setCyclesFrom(new \DateTime('monday last week -7 days', new \DateTimeZone('UTC')));
+		$house->setRankingEnabled($rankingEvidence);
 		$house = $this->houseMapper->insert($house);
 
 		// Create floors
@@ -628,6 +632,9 @@ class TestDataService {
 		if ($closedWeekEvidence) {
 			$this->seedClosedWeeklyGoal($house, $users['mom'], $roomTasks[0]);
 		}
+		if ($rankingEvidence) {
+			$this->seedRankingConsents($house, $users);
+		}
 		$this->seedCleanlinessHistory($house, $roomTasks);
 
 		return [
@@ -666,6 +673,20 @@ class TestDataService {
 				$this->roomDays->store((int)$house->getId(), $roomId, $day, $value, new \DateTime($day . ' 23:00:00'));
 			}
 		}
+	}
+
+	/**
+	 * Seed the ranking over a period (FEAT-UX-060, D-092-80): `mom`'s consent
+	 * became effective 20 weeks ago, before the longest period, and `dad`'s two
+	 * weeks ago, so his counted weeks begin inside the last 4 weeks. Both
+	 * consents go through the real consent path, given the week before.
+	 *
+	 * @param array<string, HouseUser> $users
+	 */
+	private function seedRankingConsents(House $house, array $users): void {
+		$monday = new \DateTime('monday this week 12:00:00', $this->calendarService->getTimeZone($house));
+		$this->ranking->consent((int)$house->getId(), $users['mom'], (clone $monday)->modify('-21 weeks'));
+		$this->ranking->consent((int)$house->getId(), $users['dad'], (clone $monday)->modify('-3 weeks'));
 	}
 
 	/** Seed linked past-week work for notification and retention E2E. */

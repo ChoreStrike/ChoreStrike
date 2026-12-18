@@ -9,12 +9,9 @@ use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\Room;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Db\RoomTask;
 use OCA\ChoreStrike\Db\RoomTaskChecklistProgressMapper;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
-use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
-use OCA\ChoreStrike\Db\TaskMapper;
 use OCA\ChoreStrike\Exception\NotFoundException;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
@@ -33,7 +30,6 @@ class RoomServiceTest extends TestCase {
 	private RoomService $service;
 	private RoomMapper $roomMapper;
 	private RoomTaskMapper $roomTaskMapper;
-	private TaskMapper $taskMapper;
 	private FloorMapper $floorMapper;
 	private \OCA\ChoreStrike\Db\HouseMapper $houseMapper;
 	private TaskAssigneeMapper $taskAssigneeMapper;
@@ -46,7 +42,6 @@ class RoomServiceTest extends TestCase {
 	protected function setUp(): void {
 		$this->roomMapper = $this->createMock(RoomMapper::class);
 		$this->roomTaskMapper = $this->createMock(RoomTaskMapper::class);
-		$this->taskMapper = $this->createMock(TaskMapper::class);
 		$this->floorMapper = $this->createMock(FloorMapper::class);
 		$this->taskAssigneeMapper = $this->createMock(TaskAssigneeMapper::class);
 		$this->checklistProgressMapper = $this->createMock(RoomTaskChecklistProgressMapper::class);
@@ -66,7 +61,6 @@ class RoomServiceTest extends TestCase {
 		$this->service = new RoomService(
 			$this->roomMapper,
 			$this->roomTaskMapper,
-			$this->taskMapper,
 			$this->floorMapper,
 			$this->houseMapper,
 			$this->taskAssigneeMapper,
@@ -623,50 +617,6 @@ class RoomServiceTest extends TestCase {
 		$this->expectExceptionMessage('Room not found');
 
 		$this->service->deleteRoom(1);
-	}
-
-	/**
-	 * GetRoomTask_WithData_ReturnsRoomTaskDetails
-	 */
-	public function testGetRoomTask_WithData_ReturnsRoomTaskDetails(): void {
-		$roomTaskId = 1;
-
-		$task = new Task();
-		$task->setId(1);
-		$task->setName('Test Task');
-
-		$room = new Room();
-		$room->setId(1);
-		$room->setName('Test Room');
-
-		$roomTask = new RoomTask();
-		$roomTask->setId($roomTaskId);
-		$roomTask->setTaskId(1);
-		$roomTask->setRoomId(1);
-
-		$this->roomTaskMapper
-			->expects($this->once())
-			->method('find')
-			->with($roomTaskId)
-			->willReturn($roomTask);
-
-		$this->taskMapper
-			->expects($this->once())
-			->method('find')
-			->with(1)
-			->willReturn($task);
-
-		$this->roomMapper
-			->expects($this->once())
-			->method('find')
-			->with(1)
-			->willReturn($room);
-
-		$result = $this->service->getRoomTask($roomTaskId);
-
-		$this->assertSame($roomTask, $result['roomTask']);
-		$this->assertSame($task, $result['task']);
-		$this->assertSame($room, $result['room']);
 	}
 
 	/**

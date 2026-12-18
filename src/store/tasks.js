@@ -16,11 +16,11 @@ export const useTasksStore = defineStore('tasks', {
 		// accepted definition mutation invalidates pre-mutation reads and
 		// reset() discards in-flight results.
 		requestSeq: 0,
+		// Reads in flight: a write that supersedes one reads again (BUG-UX-016).
+		readsInFlight: 0,
 	}),
 
 	getters: {
-		activeTasks: (state) => state.tasks,
-
 		// The definitions by id: every room task has one of its own (D-091-88), so a list never searches per row.
 		tasksById: (state) => new Map(state.tasks.map((task) => [task.id, task])),
 
@@ -35,6 +35,7 @@ export const useTasksStore = defineStore('tasks', {
 		 */
 		async fetchTasks() {
 			const seq = ++this.requestSeq
+			this.readsInFlight++
 			this.loading = true
 			this.error = null
 
@@ -53,7 +54,8 @@ export const useTasksStore = defineStore('tasks', {
 				logger.error('Failed to fetch tasks', error, { store: 'tasks', action: 'fetchTasks' })
 				throw error
 			} finally {
-				this.loading = false
+				this.readsInFlight = Math.max(0, this.readsInFlight - 1)
+				this.loading = this.readsInFlight > 0
 			}
 		},
 
@@ -63,19 +65,26 @@ export const useTasksStore = defineStore('tasks', {
 
 		/**
 		 * Put the definition a save or a creation answered into the cache;
-		 * it invalidates every definition read that started before it.
+		 * it invalidates every definition read that started before it. Such a
+		 * read is dropped when it lands, so the list is read again: a dropped
+		 * first read would leave it holding this definition alone (BUG-UX-016).
 		 * @param {object} task The definition as the server holds it now.
 		 */
 		upsertTask(task) {
 			if (!task?.id) {
 				return
 			}
+			const superseded = this.readsInFlight > 0
 			this.requestSeq++
 			const index = this.tasks.findIndex((entry) => entry.id === task.id)
 			if (index >= 0) {
 				this.tasks[index] = task
 			} else {
 				this.tasks.push(task)
+			}
+			if (superseded) {
+				// The read logs its own failure; the write stands.
+				this.fetchTasks().catch(() => {})
 			}
 		},
 
@@ -90,6 +99,8 @@ export const useTasksStore = defineStore('tasks', {
 		 * Reset store state
 		 */
 		reset() {
+			// A read still on its way stays counted until it lands: its answer
+			// is dropped, and a creation meanwhile still reads again.
 			this.requestSeq++
 			this.tasks = []
 			this.loading = false

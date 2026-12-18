@@ -274,40 +274,4 @@ class Task extends Entity implements JsonSerializable {
 	public function energy(): int {
 		return max(1, (int)$this->energyCost);
 	}
-
-	/**
-	 * Get estimated time as range string (e.g., "10-15 min" or "15 min")
-	 */
-	public function getEstimatedTimeRange(): string {
-		if ($this->estimatedMinutesMin !== null && $this->estimatedMinutesMax !== null) {
-			return "{$this->estimatedMinutesMin}-{$this->estimatedMinutesMax} min";
-		}
-		return "{$this->estimatedMinutes} min";
-	}
-
-	/**
-	 * Get priority as string
-	 */
-	public function getPriorityLabel(): string {
-		return match($this->priority) {
-			1 => 'low',
-			2 => 'medium',
-			3 => 'high',
-			default => 'medium'
-		};
-	}
-
-	/**
-	 * Get frequency as human readable string
-	 */
-	public function getFrequencyLabel(): string {
-		return match($this->frequencyType) {
-			'daily' => 'Daily',
-			'weekly' => $this->frequencyValue === 1 ? 'Weekly' : "Every {$this->frequencyValue} weeks",
-			'monthly' => $this->frequencyValue === 1 ? 'Monthly' : "Every {$this->frequencyValue} months",
-			'custom' => 'Custom',
-			default => 'Weekly'
-		};
-	}
-
 }

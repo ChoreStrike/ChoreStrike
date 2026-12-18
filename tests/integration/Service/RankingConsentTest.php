@@ -11,9 +11,13 @@ namespace OCA\ChoreStrike\Tests\Integration\Service;
 
 use OCA\ChoreStrike\Controller\RankingController;
 use OCA\ChoreStrike\Db\MemberPreferenceMapper;
+use OCA\ChoreStrike\Service\AppLogger;
+use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\HouseService;
+use OCA\ChoreStrike\Service\RankingService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
+use OCP\IRequest;
 
 /**
  * Integration tests for the ranking consent lifecycle against the real
@@ -34,48 +38,39 @@ class RankingConsentTest extends IntegrationTestCase {
 		$this->prefMapper = \OC::$server->get(MemberPreferenceMapper::class);
 	}
 
-	private function rankingIndex(string $userId, int $houseId): array {
-		/** @var RankingController $controller */
-		$controller = $this->getController(RankingController::class, $userId);
-		// Bind the fixture house instead of the controller's instance house.
-		$prop = new \ReflectionProperty(RankingController::class, 'houseService');
-		$prop->setAccessible(true);
-		$mock = $this->createMock(HouseService::class);
-		$mock->method('getInstanceId')->willReturn('instance-1');
-		$house = \OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId);
-		$mock->method('getOrCreateHouse')->willReturn($house);
-		$prop->setValue($controller, $mock);
+	/**
+	 * A controller of its own bound to the fixture house instead of the
+	 * instance house. The container shares its controller between tests, so
+	 * a binding there would outlive this test.
+	 */
+	private function controllerFor(string $userId, int $houseId): RankingController {
+		$this->actingAs($userId);
+		$houseService = $this->createMock(HouseService::class);
+		$houseService->method('getInstanceId')->willReturn('instance-1');
+		$houseService->method('getOrCreateHouse')->willReturn(\OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId));
+		return new RankingController(
+			$this->createMock(IRequest::class),
+			\OC::$server->get(RankingService::class),
+			$houseService,
+			\OC::$server->get(AuthorizationService::class),
+			\OC::$server->getL10N('chorestrike'),
+			\OC::$server->get(AppLogger::class),
+		);
+	}
 
-		$response = $controller->index();
+	private function rankingIndex(string $userId, int $houseId): array {
+		$response = $this->controllerFor($userId, $houseId)->index();
 		self::assertSame(200, $response->getStatus(), json_encode($response->getData()));
 		return $response->getData()['data'];
 	}
 
 	private function giveConsent(string $userId, int $houseId): void {
-		/** @var RankingController $controller */
-		$controller = $this->getController(RankingController::class, $userId);
-		$prop = new \ReflectionProperty(RankingController::class, 'houseService');
-		$prop->setAccessible(true);
-		$mock = $this->createMock(HouseService::class);
-		$mock->method('getInstanceId')->willReturn('instance-1');
-		$mock->method('getOrCreateHouse')->willReturn(\OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId));
-		$prop->setValue($controller, $mock);
-
-		$response = $controller->consent();
+		$response = $this->controllerFor($userId, $houseId)->consent();
 		self::assertSame(200, $response->getStatus(), json_encode($response->getData()));
 	}
 
 	private function withdraw(string $userId, int $houseId): void {
-		/** @var RankingController $controller */
-		$controller = $this->getController(RankingController::class, $userId);
-		$prop = new \ReflectionProperty(RankingController::class, 'houseService');
-		$prop->setAccessible(true);
-		$mock = $this->createMock(HouseService::class);
-		$mock->method('getInstanceId')->willReturn('instance-1');
-		$mock->method('getOrCreateHouse')->willReturn(\OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId));
-		$prop->setValue($controller, $mock);
-
-		$response = $controller->withdraw();
+		$response = $this->controllerFor($userId, $houseId)->withdraw();
 		self::assertSame(200, $response->getStatus(), json_encode($response->getData()));
 	}
 

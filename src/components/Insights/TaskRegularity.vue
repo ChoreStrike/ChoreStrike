@@ -74,6 +74,7 @@ import { computed, onMounted, ref } from 'vue'
 import ErrorState from '../Common/ErrorState.vue'
 import SegmentedSwitch from '../Common/SegmentedSwitch.vue'
 import RegularityRow from './RegularityRow.vue'
+import { EVALUATION_PERIODS, usePeriodSwitch } from '../../composables/usePeriodSwitch.js'
 import { useHouseStore } from '../../store/house.js'
 import { useRegularityStore } from '../../store/regularity.js'
 import { formatDayKey } from '../../utils/dateKeys.js'
@@ -83,27 +84,15 @@ import { categoryName } from '../../utils/taskCategories.js'
 
 /** How many tasks show before *Show all*: the least regular ones come first. */
 const COLLAPSED = 5
-const PERIODS = [4, 12]
 
 const store = useRegularityStore()
 const houseStore = useHouseStore()
-// The store keeps the last answer: coming back starts on the period it shows.
-const weeks = ref(PERIODS.includes(store.view?.weeks) ? store.view.weeks : PERIODS[0])
+// The list of the old period stays until the answer of the new one is there.
+const { weeks, periodOptions, choosePeriod } = usePeriodSwitch(EVALUATION_PERIODS, store.view?.weeks, (count) => store.fetch(count))
 const showAll = ref(false)
-
-const periodOptions = computed(() => PERIODS.map((count) => ({ value: String(count), label: t('chorestrike', 'Last {n} weeks', { n: count }) })))
 const shownTasks = computed(() => (showAll.value ? store.view.tasks : store.view.tasks.slice(0, COLLAPSED)))
 
 onMounted(() => store.fetch(weeks.value))
-
-/**
- * Takes a period and reads it; the list of the old one stays until the answer is there.
- * @param {string} value A period of the switch.
- */
-function choosePeriod(value) {
-	weeks.value = Number(value)
-	store.fetch(weeks.value)
-}
 
 /**
  * The household's name of a category.

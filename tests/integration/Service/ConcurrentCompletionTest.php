@@ -128,7 +128,7 @@ class ConcurrentCompletionTest extends IntegrationTestCase {
 				self::assertSame(500, $locked->getContributionMinor(), 'lock must build on the winner\'s committed state, not a stale pre-lock value');
 
 				// T2 continues its completion on top of the winner state.
-				$locked->addContributionMinor(300);
+				$locked->setContributionMinor($locked->getContributionMinor() + 300);
 				$mapper->update($locked);
 				$this->db->commit();
 			} catch (\Throwable $e) {

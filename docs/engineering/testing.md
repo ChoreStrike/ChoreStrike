@@ -686,6 +686,17 @@ version cannot be updated to; before the release's version bump pass
 and is recorded as `versionStamped` in the summary. A release qualification
 runs unstamped.
 
+After the fresh install of P1, the Nextcloud upgrade of P2 and the app update
+of P4 the runner reads Nextcloud's own schema comparison
+(`occ db:schema:check -v`, logged as `schema-check-<stage>.log`) and fails on
+any line that names a ChoreStrike table (TECH-TEST-016). Core tables may
+differ; they are not the app's. The one named exception is a line that differs
+only in its column comment on SQLite: SQLite keeps no column comments, so the
+comparison reports them on a fresh install and an upgraded one alike. A
+difference of type, default, length or index fails on every provider, and a
+real one is fixed by a new ordered step, never by an edited applied one. The
+filter has its own case in `-SelfTest`.
+
 A new migration step that arrives before the release's version bump is not
 applied to kept canonical volumes, because Nextcloud sees no app update. Until
 the bump, staged matrix projects (fresh installs) carry it; on the canonical
@@ -1639,6 +1650,57 @@ fixtures or lock choreography elsewhere:
   for a child as well, with an unknown value and a child's write refused.
   Proof P4 reads the floors and rooms of `0.8.0-alpha.5` as automatic and
   chooses, resets and refuses on the upgraded household.
+- Leaving the household (CS-PLAN-092 WP-H, D-092-81): `HouseServiceTest` pins
+  who leaves (a member, an owner beside another owner), who is refused before
+  any write (a child, the only owner, a non-member) and the refusal under the
+  lock when the other owner left first; `UserControllerTest` that the route
+  takes the house only and maps each refusal, `RouteMatrixTest` the 95th
+  route. `tests/integration/Service/HouseLeaveIntegrationTest.php` runs it on
+  the real database: the cleanup equals a removal's table by table, the wallet
+  and the recorded work stay, open reward requests are cancelled with the
+  member as actor, the refusals write nothing, and two owners leaving at once
+  leave one owner behind. `LeaveHouseholdSettings.spec.js`, `Settings.spec.js`
+  and `user.spec.js` pin the action and its confirmation; `settings.spec.ts`
+  leaves as an adult in the browser and finds no way out as a child.
+- Several tasks put to sleep (CS-PLAN-092 WP-H, D-092-78): `taskCycle.spec.js`
+  pins `setSleepingMany()` (one command after another, one reread at the end,
+  a refused task kept and counted), `TaskSelectionBar.spec.js`,
+  `TaskRow.spec.js` and `TaskManager.spec.js` the bar, its dialog with
+  the wake days the server takes, the one result text in the singular and
+  the plural, a selected task whose row left the list, the box of a row and
+  that a child sees no selection; `tasks.spec.js` the reread of the
+  definitions after a creation overtook a read, also across a reset. `mobile-core.spec.ts` and
+  `release-task-lifecycle.spec.ts` put two tasks to sleep until a day and
+  wake them in the browser, on the desktop and both phone projects.
+- The printable week (CS-PLAN-092 WP-H, D-092-79): `CalendarView.spec.js`
+  pins the *Print* button of the week only, the browser's dialog without a
+  read and the heading; `calendar.spec.ts` emulates print media on
+  Chromium, Firefox and WebKit and finds the days under the heading, dark on
+  white, without navigation, filter or buttons.
+- The ranking's periods (CS-PLAN-092 WP-H, D-092-80): `RankingServiceTest`
+  pins the period (each member counted from the effective Monday, a new
+  consent starting anew, the first counted week named inside the period),
+  the refused period, the house-local week key and the house-local Monday a
+  consent stores east of UTC; `MemberPreferenceTest` reads the Sunday that
+  consents stored there before `0.8.0-alpha.6` as the Monday after, effective
+  at its midnight (D-092-90); `RankingControllerTest` the current week
+  without a parameter and the 400 before any read.
+  `tests/integration/Service/RankingPeriodTest.php` runs, on the clock of a
+  pinned day, a household with a consent that became effective inside the
+  period over 12, 4 and 1 weeks; 13 statements for 4 and for 12 weeks while
+  the cutover lies more than a year back, and 14 and 17 for a household that
+  switched inside the 12 weeks (the stored occurrences before it: one read
+  for every period within a year of the cutover, three more where it finds
+  some); a consent in Berlin stored and read as the Monday, also from a row
+  stored the old way; and the route for a member, another period and a
+  non-member. `tests/integration/Db/RecognitionBatchReadTest.php` pins
+  the three batch reads of the facts at one statement per 500 ids.
+  `ranking.spec.js`, `RankingPanel.spec.js` and `usePeriodSwitch.spec.js`
+  pin the store (the latest read wins, a consent reads again the period the
+  switch shows), the panel's switch and note and the one source of the
+  periods;
+  `ranking-consent.spec.ts` switches the periods in the browser on the family
+  seed with `rankingEvidence=1` (Mom joined 20 weeks back, Dad 2).
 - The derived cleanliness (CS-PLAN-092 WP-B, ADR-024):
   `tests/unit/Service/CleanlinessServiceTest.php` pins the curve on frozen
   days for every rule kind (after completion, fixed weekdays, a clamped month

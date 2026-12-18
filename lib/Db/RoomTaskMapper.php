@@ -262,21 +262,6 @@ class RoomTaskMapper extends QBMapper {
 	}
 
 	/**
-	 * Deactivate task
-	 *
-	 * @param int $roomTaskId The room task ID
-	 */
-	public function deactivate(int $roomTaskId): void {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->update($this->getTableName())
-			->set('is_active', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL))
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($roomTaskId, IQueryBuilder::PARAM_INT)));
-
-		$qb->executeStatement();
-	}
-
-	/**
 	 * Check if room already has a LIVE (non-tombstoned) link to this task.
 	 *
 	 * Tombstoned links (`deleted_token != 0`) must not block re-creating
@@ -299,36 +284,6 @@ class RoomTaskMapper extends QBMapper {
 
 		$result = $qb->executeQuery();
 		return $result->fetchOne() !== false;
-	}
-
-	/**
-	 * Find active room tasks whose next_due falls on a calendar day — across
-	 * ALL houses (FEAT-NOTIFY-001).
-	 *
-	 * Job-only query (D4): background jobs are instance-global (like
-	 * findAllForJobs()), so this method deliberately has NO house scope.
-	 * Do not reuse it for house-facing API endpoints (the occurrence
-	 * authority drives those reads since CS-PLAN-072 WP1).
-	 *
-	 * Same [start, end) range-comparison pattern as the legacy daily reads
-	 * (never DATE(next_due) = :day — see BUG-API-DAILY-001).
-	 *
-	 * @param \DateTimeInterface $start Inclusive day start
-	 * @param \DateTimeInterface $end Exclusive next-day start
-	 * @return RoomTask[] Active room tasks due within the day window
-	 */
-	public function findDueOnDate(\DateTimeInterface $start, \DateTimeInterface $end): array {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->select('*')
-			->from($this->getTableName())
-			->andWhere($qb->expr()->gte('next_due', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('next_due', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->eq('is_active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->orderBy('next_due', 'ASC')
-			->addOrderBy('created_at', 'ASC');
-
-		return $this->findEntities($qb);
 	}
 
 	/**
@@ -489,65 +444,6 @@ class RoomTaskMapper extends QBMapper {
 		$qb->innerJoin($roomTaskAlias, 'chorestrike_rooms', 'r', $qb->expr()->eq("{$roomTaskAlias}.room_id", 'r.id'))
 			->innerJoin('r', 'chorestrike_floors', 'f', $qb->expr()->eq('r.floor_id', 'f.id'))
 			->where($qb->expr()->eq('f.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)));
-	}
-
-	/**
-	 * Find active room tasks whose next_due falls within a date range for a house.
-	 *
-	 * Entity-returning sibling of findActiveDueIdsBetweenByHouse for the
-	 * calendar range endpoint. Reuses applyHouseScope for house isolation.
-	 *
-	 * @param int $houseId The house ID
-	 * @param \DateTimeInterface $start Inclusive range start
-	 * @param \DateTimeInterface $end Inclusive range end
-	 * @return RoomTask[] Active room tasks due in [start, end]
-	 */
-	public function findActiveDueBetweenByHouse(int $houseId, \DateTimeInterface $start, \DateTimeInterface $end): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('rt.*')
-			->from($this->getTableName(), 'rt');
-		$this->applyHouseScope($qb, 'rt', $houseId);
-		$qb->andWhere($qb->expr()->eq('rt.is_active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->andWhere($qb->expr()->gte('rt.next_due', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lte('rt.next_due', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->orderBy('rt.next_due', 'ASC')
-			->addOrderBy('rt.created_at', 'ASC');
-
-		return $this->findEntities($qb);
-	}
-
-	/**
-	 * Find IDs of active room tasks whose next_due falls within a date range for a house.
-	 *
-	 * Used by the weekly household goal to determine the "still-open" part of
-	 * the denominator (tasks on the radar this week). Joins through rooms →
-	 * floors to scope by house because chorestrike_room_tasks has no
-	 * denormalized house_id column.
-	 *
-	 * Returns IDs (not entities) so HouseService can union them with the
-	 * completed-this-week ID set without re-fetching rows.
-	 *
-	 * @param int $houseId The house ID
-	 * @param \DateTimeInterface $start Inclusive range start
-	 * @param \DateTimeInterface $end Exclusive range end
-	 * @return int[] List of room task IDs
-	 */
-	public function findActiveDueIdsBetweenByHouse(int $houseId, \DateTimeInterface $start, \DateTimeInterface $end): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('rt.id')
-			->from($this->getTableName(), 'rt');
-		$this->applyHouseScope($qb, 'rt', $houseId);
-		$qb->andWhere($qb->expr()->eq('rt.is_active', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->andWhere($qb->expr()->gte('rt.next_due', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('rt.next_due', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)));
-
-		$result = $qb->executeQuery();
-		$ids = [];
-		while ($row = $result->fetch()) {
-			$ids[] = (int)$row['id'];
-		}
-		$result->closeCursor();
-		return $ids;
 	}
 
 	/**

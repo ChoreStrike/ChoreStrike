@@ -294,7 +294,7 @@ class PreferenceService {
 			'ranking' => [
 				'state' => $state,
 				'generation' => $state === 'none' ? null : $pref->getRankingConsentGeneration(),
-				'effectiveMonday' => $state === 'none' ? null : $pref->getRankingEffectiveMonday()?->format('Y-m-d'),
+				'effectiveMonday' => $state === 'none' ? null : $pref->effectiveMondayKey(),
 			],
 		];
 	}

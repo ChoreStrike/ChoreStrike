@@ -167,6 +167,15 @@
 	--cs-place-pink-fg: #7E2757;
 	--cs-place-grey-bg: #E6E8EA;
 	--cs-place-grey-fg: #494D53;
+
+	/* === Paper =========================================================
+	 * The printable week (styles/print.css, FEAT-UX-027): dark on white
+	 * whatever the theme, so no dark block overrides these.
+	 */
+	--cs-print-ink: #000;
+	--cs-print-paper: #FFF;
+	--cs-print-rule: #888;
+	--cs-print-fill: #777;
 }
 
 /* === View layout =====================================================

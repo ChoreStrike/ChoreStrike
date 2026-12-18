@@ -13,7 +13,8 @@
 > 2026-12-08 for `0.8.0-alpha.6` ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)).
 > Owning item: [CONCEPT-002](../backlog/archive/2026-12.md#delivered-simplified-core-releases-b-and-c-cs-plan-091-closed-12-03),
 > archived 2026-12-03 with CS-PLAN-091; the `0.8.0-alpha.6` additions belong to FEAT-UX-071 and
-> FEAT-UX-072.
+> FEAT-UX-072, and those of its fold-ins (leaving, several tasks asleep at once, the printable
+> week, the ranking's periods; operator 2026-12-18) to FEAT-UX-015, -029, -027 and -060.
 
 ## Why
 
@@ -104,14 +105,25 @@ and overdue work scales towards 0 instead of making a room dirty at once.
 | Enter or delete an own absence | yes | yes | yes |
 | Change the date of, or delete, the latest entry of a task that one recorded | yes | yes | yes |
 | Create and edit tasks: rhythm, energy, assignees, room, sleeping, bonus | no | yes | yes |
+| Put several tasks to sleep at once, or wake them | no | yes | yes |
+| Leave the household | no | yes | yes, unless the last owner |
 | Correct any history entry: date, person, delete | no | no | yes |
 | Delete anyone's absence; enter a whole-household absence | no | no | yes |
 | Set coin factors, start bonus days | no | no | yes |
 
 - **Absence** is a period, nothing more: no reason, no request, no approval. Everyone sees the
-  entries. While absent, a person gets nothing suggested.
+  entries. While absent, a person gets nothing suggested. No absence changes the cleanliness
+  curve.
+- **Holidays and seasons** are handled by putting tasks to sleep until a date, several at once
+  from the task list (CS-PLAN-092 D-092-76). That also covers school holidays and seasons, which
+  no household absence describes; there is no per-task flag and no rule by category.
+- **Leaving.** An adult or an owner leaves on their own; a child is removed by an owner, and the
+  last owner hands ownership on first. Leaving ends the same things a removal ends; the wallet
+  and every recorded fact stay, and a new invitation attaches the wallet again.
 - **Recent activity** shows postponements, date changes, deletions and absences next to
-  completions. This visibility replaces approval.
+  completions. This visibility replaces approval: completions are never approved, and there is
+  no Task Pass, no passing a chore on to someone as a game move (FEAT-UX-018 and FEAT-UX-019
+  closed by the operator, 2026-12-18).
 
 ### Scheduler
 
@@ -158,13 +170,19 @@ and overdue work scales towards 0 instead of making a room dirty at once.
   row names its due day, or that it is in its buffer (ADR-023).
 - **Tasks** is the one list, grouped by due date, by room or by person. Grouped by room, floors
   and rooms are collapsible headings with their open and overdue counts. The separate room page
-  and the room cards go.
+  and the room cards go. Its text search is the app's search. Adults and owners have a
+  selection mode: several tasks are put to sleep until a date, or woken, in one go, and a task
+  the server refuses stays selected and is counted in the result.
+- **Calendar.** Its week prints as shown (whose week, the suggestion, the due days), dark on
+  white and without navigation or buttons, through a *Print* button.
 - **One task row** everywhere. A tap expands it in place: details, sub-tasks, postpone, record
   for someone else, edit, sleep, and the history. There is no separate details view.
 - **One form** for new and edit. It shows the next window read-only, derived from the fields
   above it.
 - **Insights** becomes dense: a few key figures and a single-line activity list. The ranking
-  moves here, and the planning settings move into Settings.
+  moves here, and the planning settings move into Settings. The ranking shows the current week
+  or the last 4 or 12 weeks; each member's weeks count from the week their consent applied
+  ([ADR-015](../adr/ADR-015-ranking-consent-and-privacy.md), amended 2026-12-18).
 
 The family reviewed mockups of these screens, and the operator confirmed them on 2026-11-10.
 They are kept outside the repository.

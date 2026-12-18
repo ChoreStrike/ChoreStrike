@@ -1205,7 +1205,7 @@ from the one form after a confirmation (D-091-86).
 > inactive room task and the coded conflicts of its receipt (below).
 
 > **Full route list:** the canonical, complete route table is
-> [`appinfo/routes.php`](../../appinfo/routes.php) (94 routes spanning `house`,
+> [`appinfo/routes.php`](../../appinfo/routes.php) (95 routes spanning `house`,
 > `floor`, `room`, `task`, `room_task`, `room_task_cycle`, `room_task_edit`,
 > `completion`, `coinMultiplier`, `game`, `user`, `pause`, `ranking`, `regularity`, `cleanliness_history`,
 > `preference`, `reward`, `reward_request`, `arcadeSettings`, `taskCategory`,
@@ -1866,9 +1866,34 @@ Remove user from house (owner only).
 > **Owner targets (FEAT-UX-015, CS-PLAN-088 D-088-19):** another owner can be
 > removed like any member (same departure cleanup, re-checked under the
 > house lock); the acting owner remains, so the house keeps an owner. Removing
-> oneself answers `403 CANNOT_REMOVE_OWNER` — leaving the house is a separate,
-> not yet implemented flow. Removal is durable: membership after the first
-> owner is invite-only (ADR-010).
+> oneself answers `403 CANNOT_REMOVE_OWNER` — leaving is `POST /users/leave`
+> below. Removal is durable: membership after the first owner is invite-only
+> (ADR-010).
+
+#### POST /users/leave
+The CALLING member leaves the house (FEAT-UX-015, CS-PLAN-092 D-092-81). No
+body: the member comes from the session, never from the request, so nobody can
+make another member leave. Same rate limit as the other membership mutations.
+
+The departure is the one of a removal, under the same house-first lock:
+unfulfilled reward requests are cancelled and their reservations released (the
+leaving member is the actor), and the member's assignments, preference row
+(ranking consent included), digest rows and pending pause requests end with
+the membership row. The wallet and every recorded fact stay; a new invitation
+attaches the wallet again. The audit log records `house.member.left`.
+
+**Response `data`:** `{ "left": true }` — afterwards the account has no
+membership, and the app shows the state it has for such an account.
+
+| Status | Code | When |
+|---|---|---|
+| 403 | `CANNOT_LEAVE_AS_CHILD` | the caller has the child role; an owner removes a child (Q-092-13) |
+| 403 | `FORBIDDEN` | the caller is no member of the house |
+| 409 | `CANNOT_LEAVE_LAST_OWNER` | the caller is the house's only owner; ownership goes to someone else first |
+| 500 | `LEAVE_ERROR` | anything else; nothing is written |
+
+Both refusals are checked again on the locked house and membership rows, so
+two owners leaving at the same time leave one owner behind.
 
 > **Pruned (CS-PLAN-040):** `GET /users/{id}/stats` was fully dead — every
 > field it returned is already part of the `GET /users` serialization, which
@@ -1965,32 +1990,45 @@ Consent-filtered weekly chore ranking — the server is the sole ranking
 authority; the filter lives server-side, never client-side. No Coins,
 speed, contribution or private-task data exists anywhere in the payloads.
 
-#### GET /ranking
+#### GET /ranking?weeks=
 The consent-filtered ranking view for the caller's house: the house flag
 state, the caller's OWN consent state, the visible entries (effective
 consents only) and pending consents without a rank. Non-consenting members
 and foreign consent states are never exposed.
 
+- `weeks` (CS-PLAN-092 D-092-80, FEAT-UX-060): `1` (the default), `4` or `12`
+  — the current house week and the weeks before it. Any other value is
+  refused with `400 VALIDATION_ERROR` before anything is read. `from` is the
+  Monday the period begins.
 - `entries[]`: one per effectively-consented member — the on-time ratio of
-  that member's personal agreed occurrences on household-public tasks
-  (public-at-agreement flag). Exact rational comparison (no floats); equal
-  ratios share a rank and carry `tied`; zero-denominator members render
-  `neutral` and unranked. The week is labeled `provisional` while it or any
+  the household-public work that member was responsible for over the period:
+  the stored occurrences before the house's `cycles_from` (with their
+  public-at-agreement flag), the closed and open cycles from it on (public
+  while their definition is, D-092-91); an absence is neutral. For each member a week counts
+  only when it begins on or after the effective Monday of the member's current
+  consent generation ([ADR-015](../adr/ADR-015-ranking-consent-and-privacy.md),
+  amended 2026-12-18); `countsFrom` names that Monday when it is later than
+  `from`, else `null`. Exact rational comparison (no floats); equal ratios
+  share a rank and carry `tied`; zero-denominator members render `neutral` and
+  unranked. The period is labeled `provisional` while the current week or any
   included window is open.
 - `pending[]`: consented-but-not-yet-effective members with their saved
   activation Monday (C5l) — never ranked.
 - `me`: `none | pending | effective` with the caller's generation and
-  activation Monday.
+  activation Monday. Every `effectiveMonday` and `countsFrom` is the
+  house-local Monday (D-092-90).
 
 ```json
 {
   "rankingEnabled": true,
+  "weeks": 4,
+  "from": "2026-08-31",
   "week": { "weekKey": "2026-09-21", "weekStart": "…", "weekEnd": "…", "provisional": true },
   "me": { "state": "effective", "generation": 3, "effectiveMonday": "2026-09-14" },
   "entries": [
-    { "houseUserId": 2, "displayName": "Alice", "eligible": 4, "onTime": 3, "neutral": false, "rank": 1, "tied": true, "isMe": false },
-    { "houseUserId": 1, "displayName": "Bob", "eligible": 4, "onTime": 3, "neutral": false, "rank": 1, "tied": true, "isMe": true },
-    { "houseUserId": 5, "displayName": "Zoe", "eligible": 0, "onTime": 0, "neutral": true, "rank": null, "tied": false, "isMe": false }
+    { "houseUserId": 2, "displayName": "Alice", "eligible": 12, "onTime": 9, "neutral": false, "rank": 1, "tied": true, "isMe": false, "countsFrom": null },
+    { "houseUserId": 1, "displayName": "Bob", "eligible": 8, "onTime": 6, "neutral": false, "rank": 1, "tied": true, "isMe": true, "countsFrom": "2026-09-14" },
+    { "houseUserId": 5, "displayName": "Zoe", "eligible": 0, "onTime": 0, "neutral": true, "rank": null, "tied": false, "isMe": false, "countsFrom": null }
   ],
   "pending": [
     { "houseUserId": 7, "displayName": "Carol", "effectiveMonday": "2026-09-28" }
@@ -1998,11 +2036,15 @@ and foreign consent states are never exposed.
 }
 ```
 
+The facts of all weeks of the period are read in one recognition pass, so a
+period of 12 weeks costs no more statements than one of 4, pinned by a test;
+the batch reads send their ids in chunks of 500.
+
 #### POST /ranking/consent
 Give the CALLING person's ranking consent (children included — C5i). The
 mutation runs under the house-first lock and creates a fresh generation
-effective NEXT Monday 00:00 in the house timezone, saved with that zone;
-never retroactive. An existing pending generation is replaced.
+effective NEXT Monday 00:00 in the house timezone, saved with that zone and
+named by that house-local Monday; never retroactive. An existing pending generation is replaced.
 
 **Response `data`:** `{ "state": "pending", "generation": 4, "effectiveMonday": "2026-09-28" }`
 
@@ -2134,6 +2176,13 @@ CS-PLAN-019 hardening.)
 |-----------|------|----------|-------------|
 | `profile` | string | No | Profile name (default: `minimal`) |
 
+**Query Parameters** (family profile only, `1` or absent; anything else is
+`400 INVALID_SEED_OPTION`):
+| Parameter | Description |
+|-----------|-------------|
+| `closedWeekEvidence` | A completed past week of linked work (notification and retention tests) |
+| `rankingEvidence` | The ranking on, Mom's consent effective 20 weeks back and Dad's 2 weeks back, given through the real consent path (CS-PLAN-092 D-092-80) |
+
 **Response:**
 ```json
 {
@@ -2179,8 +2228,8 @@ Reset database (equivalent to seeding with `empty` profile).
 
 ## Rate Limiting
 
-Membership mutations `POST /users/invite`, `DELETE /users/{id}` and
-`PUT /users/{id}/role` use Nextcloud's public `UserRateLimit(60, 300)`
+Membership mutations `POST /users/invite`, `DELETE /users/{id}`,
+`PUT /users/{id}/role` and `POST /users/leave` use Nextcloud's public `UserRateLimit(60, 300)`
 middleware contract: 60 calls per 300 **elapsed seconds**, independently for
 each authenticated Nextcloud user and each endpoint. These are not calendar-day
 limits or one shared household counter. Ordinary chore execution is not subject

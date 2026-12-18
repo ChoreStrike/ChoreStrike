@@ -121,6 +121,10 @@ is shown; the operator accepted this aggregate (ADR-022 §6, D-091-140).
 
 - **Owner**: everything, including structure (floors/rooms/house), definition
   mutations, checklist item editing, role management, invites, removal.
+  *Amendment (2026-12-18, CS-PLAN-092 D-092-81):* an owner who is not the last
+  one, and a member, may end their own membership (`POST /users/leave`, the
+  member from the session, refused under the locked rows otherwise); a child
+  is removed by an owner. Removing someone else stays owner-only.
 - **Member**: task-domain management (create/edit/delete/assign) within the
   visibility matrix; execution surface.
 - **Child**: execution surface only — complete, the lifecycle executions

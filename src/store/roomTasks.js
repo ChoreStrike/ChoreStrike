@@ -57,6 +57,28 @@ function completionSplitKey({ participants, allocationReviewed } = {}) {
 	return JSON.stringify([sorted, Boolean(allocationReviewed)])
 }
 
+/**
+ * The body of a completion command: the receipt of the shown target and,
+ * only when the user reviewed an allocation different from the default
+ * split, the actual work split (WP3).
+ * @param {string} commandId The command UUID.
+ * @param {object} target The shown cycle block.
+ * @param {Array<{userId: string, sharePct: number}>} [participants] The reviewed split.
+ * @param {boolean} [allocationReviewed] Whether the deviation was reviewed.
+ * @return {object}
+ */
+function completionPayload(commandId, target, participants, allocationReviewed) {
+	const payload = { commandId, expectedVersion: target.expectedVersion }
+	if (target.cycleKey) {
+		payload.cycleKey = target.cycleKey
+	}
+	if (participants && participants.length > 0) {
+		payload.participants = participants
+		payload.allocationReviewed = Boolean(allocationReviewed)
+	}
+	return payload
+}
+
 // Pending completions by room task id (WP-E): `{ request, splitKey }`. A
 // promise is not serializable store state, so only the id set lives in
 // `completingIds`.
@@ -115,6 +137,10 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		overdueRequestSeq: 0,
 		houseRequestSeq: 0,
 		roomRequestSeqs: {},
+		// The house and room reads in flight: a creation reads each again
+		// instead of letting it land without the new row (BUG-UX-016).
+		houseReadsInFlight: 0,
+		roomReadsInFlight: {},
 		// CS-PLAN-067 (D1/D3): house-wide instance projection state —
 		// `fetchHouseRoomTasks` loads the whole house in ONE request and
 		// replaces the instance set; loaded/stale metadata lets mutations
@@ -297,6 +323,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			// valid parallel room loads can never discard each other.
 			const seq = (this.roomRequestSeqs[roomId] ?? 0) + 1
 			this.roomRequestSeqs = { ...this.roomRequestSeqs, [roomId]: seq }
+			this._countRoomRead(roomId, 1)
 			this._beginRead()
 			this.error = null
 
@@ -318,8 +345,18 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 				logger.error('Failed to fetch room tasks', error, { store: 'roomTasks', action: 'fetchRoomTasks', roomId })
 				throw error
 			} finally {
+				this._countRoomRead(roomId, -1)
 				this._endRead()
 			}
+		},
+
+		/**
+		 * Count a room read in or out of flight.
+		 * @param {number} roomId The room the read is for.
+		 * @param {number} delta 1 when it starts, -1 when it ends.
+		 */
+		_countRoomRead(roomId, delta) {
+			this.roomReadsInFlight = { ...this.roomReadsInFlight, [roomId]: Math.max(0, (this.roomReadsInFlight[roomId] ?? 0) + delta) }
 		},
 
 		/**
@@ -337,6 +374,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		async fetchHouseRoomTasks(activeOnly = true) {
 			const seq = ++this.houseRequestSeq
 			const roomSeqsAtStart = { ...this.roomRequestSeqs }
+			this.houseReadsInFlight++
 			this._beginRead()
 			this.error = null
 
@@ -366,6 +404,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 				logger.error('Failed to fetch house room tasks', error, { store: 'roomTasks', action: 'fetchHouseRoomTasks' })
 				throw error
 			} finally {
+				this.houseReadsInFlight = Math.max(0, this.houseReadsInFlight - 1)
 				this._endRead()
 			}
 		},
@@ -466,85 +505,9 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 					throw error
 				}
 
-				// RF-072-WP1-07: one logical command per shown target — a
-				// retry of the same (roomTaskId, cycleKey, expectedVersion)
-				// reuses the pending command UUID so an uncertain first
-				// response replays the original receipt instead of 409ing on
-				// a new command against the now-fulfilled target.
-				const commandKey = `${roomTaskId}:${target.cycleKey ?? target.state}:${target.expectedVersion}`
-				const { commandId, pending } = rememberCommand(this.pendingCommands, commandKey)
-				this.pendingCommands = pending
-
-				try {
-					const payload = { commandId, expectedVersion: target.expectedVersion }
-					if (target.cycleKey) {
-						payload.cycleKey = target.cycleKey
-					}
-					// WP3: the actual work split rides the receipt only when
-					// the user reviewed an allocation different from the
-					// default split.
-					if (participants && participants.length > 0) {
-						payload.participants = participants
-						payload.allocationReviewed = Boolean(allocationReviewed)
-					}
-					const data = await api.post(`/api/v1/room-tasks/${roomTaskId}/complete`, payload)
-
-					this.pendingCommands = settleCommand(this.pendingCommands, commandKey)
-
-					this.reconcileCompletionPayload(roomTaskId, data)
-					this.markJustCompleted(roomTaskId)
-					if (target.state === 'bonus') {
-						this._markBonusCredited(roomTaskId, data.rewards?.participants ?? [])
-					}
-
-					const rewards = data.rewards
-					emit('chorestrike:task-completed', {
-						roomTaskId,
-						completionId: data.completionId,
-						expectedVersion: rewards?.completion?.version ?? 0,
-						wallet: rewards?.wallet ?? null,
-						contributionMinor: rewards?.contributionMinor ?? null,
-						participants: rewards?.participants ?? [],
-					})
-
-					// CS-PLAN-066 §3.4: the computed unlock reaches the existing
-					// event exactly once per successful completion response —
-					// after the titles store was invalidated so consumers never
-					// read a stale unlock set, and independent of any post-commit
-					// notification failure server-side (rewards.newTitle is
-					// explicit and nullable). A failed titles re-sync is a stale
-					// optional read, never a completion failure (D3): the event
-					// still fires, the titles store reconciles on its next fetch.
-					if (rewards?.newTitle) {
-						try {
-							await useTitlesStore().invalidate()
-						} catch (titlesError) {
-							logger.warn('Titles re-sync after unlock failed; store stays stale until next fetch', { store: 'roomTasks', action: 'completeRoomTask', roomTaskId, error: titlesError })
-						}
-						emit('chorestrike:title-unlocked', {
-							pack: rewards.newTitle.pack,
-							labelKey: rewards.newTitle.labelKey,
-							tierIndex: rewards.newTitle.tierIndex,
-						})
-					}
-
-					this.refreshDerivedProjections()
-
-					return data
-				} catch (error) {
-					// Definitive responses (any real HTTP status < 500) close the
-					// command: the target moved on (409) or the request was
-					// rejected, so the next attempt carries fresh inputs and a
-					// NEW command UUID. An UNCERTAIN failure — no response at all
-					// or a 5xx, where the server may still have committed —
-					// KEEPS the pending UUID so the retry replays the original
-					// receipt (RF-072-WP1-07).
-					this.pendingCommands = settleCommand(this.pendingCommands, commandKey, error)
-					if (this.pendingCommands[commandKey]) {
-						logger.warn('Completion command stays pending for retry', { store: 'roomTasks', action: 'completeRoomTask', roomTaskId, commandKey, error })
-					}
-					throw error
-				}
+				const data = await this._postCompletion(roomTaskId, target, participants, allocationReviewed)
+				await this._completionSucceeded(roomTaskId, target, data)
+				return data
 			} catch (error) {
 				this.error = error.message
 				logger.error('Failed to complete room task', error, { store: 'roomTasks', action: 'completeRoomTask', roomTaskId })
@@ -558,6 +521,100 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			} finally {
 				this._endRead()
 			}
+		},
+
+		/**
+		 * Post one completion command and settle its receipt key.
+		 * @param {number} roomTaskId Room task identifier to complete.
+		 * @param {object} target The shown cycle block.
+		 * @param {Array<{userId: string, sharePct: number}>} [participants] Explicit actual participants.
+		 * @param {boolean} [allocationReviewed] Reviewed deviation from the default split.
+		 * @return {Promise<object>} The completion aggregate
+		 */
+		async _postCompletion(roomTaskId, target, participants, allocationReviewed) {
+			// RF-072-WP1-07: one logical command per shown target — a
+			// retry of the same (roomTaskId, cycleKey, expectedVersion)
+			// reuses the pending command UUID so an uncertain first
+			// response replays the original receipt instead of 409ing on
+			// a new command against the now-fulfilled target.
+			const commandKey = `${roomTaskId}:${target.cycleKey ?? target.state}:${target.expectedVersion}`
+			const { commandId, pending } = rememberCommand(this.pendingCommands, commandKey)
+			this.pendingCommands = pending
+
+			let data
+			try {
+				data = await api.post(`/api/v1/room-tasks/${roomTaskId}/complete`, completionPayload(commandId, target, participants, allocationReviewed))
+			} catch (error) {
+				// Definitive responses (any real HTTP status < 500) close the
+				// command: the target moved on (409) or the request was
+				// rejected, so the next attempt carries fresh inputs and a
+				// NEW command UUID. An UNCERTAIN failure — no response at all
+				// or a 5xx, where the server may still have committed —
+				// KEEPS the pending UUID so the retry replays the original
+				// receipt (RF-072-WP1-07).
+				this.pendingCommands = settleCommand(this.pendingCommands, commandKey, error)
+				if (this.pendingCommands[commandKey]) {
+					logger.warn('Completion command stays pending for retry', { store: 'roomTasks', action: 'completeRoomTask', roomTaskId, commandKey, error })
+				}
+				throw error
+			}
+			this.pendingCommands = settleCommand(this.pendingCommands, commandKey)
+			return data
+		},
+
+		/**
+		 * A completion the server took: every owning store reconciles BEFORE
+		 * any celebration event is emitted (decision D10), then the derived
+		 * projections read again.
+		 * @param {number} roomTaskId The completed room task.
+		 * @param {object} target The cycle block the completion named.
+		 * @param {object} data The completion aggregate.
+		 */
+		async _completionSucceeded(roomTaskId, target, data) {
+			this.reconcileCompletionPayload(roomTaskId, data)
+			this.markJustCompleted(roomTaskId)
+			if (target.state === 'bonus') {
+				this._markBonusCredited(roomTaskId, data.rewards?.participants ?? [])
+			}
+			await this._emitCompletionEvents(roomTaskId, data)
+			this.refreshDerivedProjections()
+		},
+
+		/**
+		 * The events of a completion: the task-completed event, and the title
+		 * unlock once per successful response (CS-PLAN-066 §3.4) — after the
+		 * titles store was invalidated so consumers never read a stale unlock
+		 * set, and independent of any post-commit notification failure
+		 * server-side (`rewards.newTitle` is explicit and nullable). A failed
+		 * titles re-sync is a stale optional read, never a completion failure
+		 * (D3): the event still fires, the titles store reconciles on its next
+		 * fetch.
+		 * @param {number} roomTaskId The completed room task.
+		 * @param {object} data The completion aggregate.
+		 */
+		async _emitCompletionEvents(roomTaskId, data) {
+			const rewards = data.rewards
+			emit('chorestrike:task-completed', {
+				roomTaskId,
+				completionId: data.completionId,
+				expectedVersion: rewards?.completion?.version ?? 0,
+				wallet: rewards?.wallet ?? null,
+				contributionMinor: rewards?.contributionMinor ?? null,
+				participants: rewards?.participants ?? [],
+			})
+			if (!rewards?.newTitle) {
+				return
+			}
+			try {
+				await useTitlesStore().invalidate()
+			} catch (titlesError) {
+				logger.warn('Titles re-sync after unlock failed; store stays stale until next fetch', { store: 'roomTasks', action: 'completeRoomTask', roomTaskId, error: titlesError })
+			}
+			emit('chorestrike:title-unlocked', {
+				pack: rewards.newTitle.pack,
+				labelKey: rewards.newTitle.labelKey,
+				tierIndex: rewards.newTitle.tierIndex,
+			})
 		},
 
 		/**
@@ -864,7 +921,25 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			// row can be edited, postponed or completed before any reread.
 			this.roomTasks.push({ ...aggregate.roomTask, assignees: aggregate.assignees || [], cycle: aggregate.cycle ?? null })
 			useTasksStore().upsertTask(aggregate.task)
+			this._readAgainWhatStartedBefore(aggregate.roomTask.roomId)
 			this.onInstanceMutated({ rooms: true })
+		},
+
+		/**
+		 * BUG-UX-016: a room-task read that started before a creation would
+		 * land without the new row and replace the list. The creation
+		 * supersedes it — each read again takes a newer generation, so the
+		 * older answer is dropped — and the list is read again.
+		 * @param {number} roomId The room of the created task.
+		 */
+		_readAgainWhatStartedBefore(roomId) {
+			// The room read first: a house read drops itself when a room read starts after it.
+			if ((this.roomReadsInFlight[roomId] ?? 0) > 0) {
+				this.fetchRoomTasks(roomId).catch(() => {})
+			}
+			if (this.houseReadsInFlight > 0) {
+				this.fetchHouseRoomTasks().catch(() => {})
+			}
 		},
 
 		/**

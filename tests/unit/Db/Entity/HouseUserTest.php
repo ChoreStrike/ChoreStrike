@@ -70,36 +70,6 @@ class HouseUserTest extends TestCase {
 	}
 
 	/**
-	 * ResetStreak_ResetsCurrentStreak
-	 */
-	public function testResetStreak_ResetsCurrentStreak(): void {
-		$houseUser = new HouseUser();
-		$houseUser->setCurrentStreak(10);
-		$houseUser->setLongestStreak(10);
-
-		$houseUser->resetStreak();
-
-		self::assertEquals(0, $houseUser->getCurrentStreak());
-		self::assertEquals(10, $houseUser->getLongestStreak());
-	}
-
-	/**
-	 * AddContributionMinor_AccumulatesExactMinorUnits
-	 *
-	 * WP3 §3.1: contribution is exact energy minor units derived from the
-	 * member's valid selected work shares (share energy_minor deltas).
-	 */
-	public function testAddContributionMinor_AccumulatesExactMinorUnits(): void {
-		$houseUser = new HouseUser();
-		$houseUser->setContributionMinor(100);
-
-		$houseUser->addContributionMinor(34);
-		$houseUser->addContributionMinor(-33);
-
-		self::assertEquals(101, $houseUser->getContributionMinor());
-	}
-
-	/**
 	 * DefaultContributionMinor_IsZero
 	 */
 	public function testDefaultContributionMinor_IsZero(): void {

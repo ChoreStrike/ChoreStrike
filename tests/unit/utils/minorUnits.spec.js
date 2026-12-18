@@ -5,7 +5,6 @@
 
 import {
 	ENERGY_MINOR_PER_UNIT,
-	COIN_MINOR_PER_ENERGY,
 	formatEnergyMinor,
 	formatCoinMinor,
 	formatMinor,
@@ -14,9 +13,8 @@ import {
 
 describe('minorUnits util (WP3 §3.6 D8/C3b)', () => {
 	describe('unit scales', () => {
-		it('fixes 100 energy minor per energy and 1000 coin minor per Coin', () => {
+		it('fixes 100 energy minor per energy', () => {
 			expect(ENERGY_MINOR_PER_UNIT).toBe(100)
-			expect(COIN_MINOR_PER_ENERGY).toBe(1000)
 		})
 	})
 

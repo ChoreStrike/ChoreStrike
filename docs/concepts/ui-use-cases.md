@@ -55,9 +55,11 @@ records the thirteen explicit C5 answers. The family evidence (C5j) remains open
 - After consent, scoring begins next Monday 00:00 in household time, never the
   current partial week. Show pending participation without a rank until then.
   There is no retroactive import of earlier tasks.
-- Compare current-week on-time fulfillment percentage of eligible personal
+- Compare the on-time fulfillment percentage of eligible personal
   agreements from household-public tasks only, following C1/C2 amendments and
-  week attribution. Open windows make the result provisional. Do not expose private
+  week attribution, over the current week or the last 4 or 12 weeks; a member's
+  weeks count only from the week their consent applied (ADR-015, amended
+  2026-12-18). Open windows make the result provisional. Do not expose private
   tasks through aggregates, rank by Coins/speed, or use those as tie-breakers.
   Equal percentages tie; zero opportunities is neutral/unranked.
 - Withdrawal removes the person from visible rankings. Withdrawal, household
@@ -292,6 +294,7 @@ points:** TaskManager, the task row and its form.
 | Move to another room | `TaskForm` → `RoomPicker` | `PUT /room-tasks/{id}` (`roomId`) | ✅ (CS-PLAN-091 WP-B6: the history moves with the task, the room journal keeps its entries) |
 | Delete room task | `TaskForm` → *Delete task*, after a confirmation | `DELETE /room-tasks/{id}` | ✅ (D-091-86) |
 | Deactivate (pause) task | — | `POST /room-tasks/{id}/deactivate` | ⛔ pruned (CS-PLAN-055; `reactivate`/`uncomplete` followed by CS-PLAN-064) |
+| Put several tasks to sleep until a date, or wake them (adults and owners) | TaskManager → selection mode → *Sleep until…* / *Wake up* | `PUT /room-tasks/{id}/sleep`, once per selected task, one reread at the end | ✅ `0.8.0-alpha.6` (CS-PLAN-092 WP-H, FEAT-UX-029, D-092-78); a refused task stays selected and is counted in the result; bulk rescheduling of overdue work declined (ADR-021 decision 6) |
 | Undo a completion (snackbar) | global `UndoSnackbar` queued list (~5 s per entry, UX-015; single tap, never a hold) | `POST /completions/{id}/undo` — targeted correction of the exact completion (WP3; replaced the CS-PLAN-064 `POST /room-tasks/{id}/undo` aggregate) | ✅ exact server-side restore: recurrence, ledger, rewards/streak, cleanliness, checklist (CS-PLAN-064/ADR-011; the CS-PLAN-041 `uncomplete`+conditional-`reactivate` chain was pruned, D5) |
 
 ## UC-08 — Daily execution (Today)
@@ -369,7 +372,7 @@ suggestion (CS-PLAN-091 WP-C, ADR-022); `#/scheduling` leads to the calendar.
 | Game/global state (streak, goal, own Coins) | TodayView status line | `GET /game/state` | ✅ |
 | Weekly ranking (opt-in, consent-filtered) | Insights → `RankingPanel`, with an error state of its own; `/leaderboard` redirects there (CS-PLAN-090 WP-E) | `GET /ranking` + `POST /ranking/(consent\|withdraw)`; the unconditional `GET /users` ranking (`getLeaderboard`) and the pruned test-only `GET /game/leaderboard` are gone (CS-PLAN-070 WP4) | ✅ |
 | Ranking flag (owner) | Settings → Household → House | `PUT /house` (`rankingEnabled`, default off) | ✅ |
-| Leaderboard period filter (week/month/all) | Leaderboard | — | ⛔ removed (CS-PLAN-041): the ranking view has no period parameter; a filter that changes nothing is dishonest UI |
+| Ranking period (1, 4 or 12 weeks) | `RankingPanel` → period switch | `GET /ranking?weeks=` | ✅ `0.8.0-alpha.6` (CS-PLAN-092 WP-H, FEAT-UX-060, ADR-015 amended): each member's weeks count from the week their consent applied (the CS-PLAN-041 filter without a server period stays removed) |
 | Medals overview | `RankingPanel` medal cards | `GET /game/medals` | ✅ (store-driven, CS-PLAN-041) |
 | Medal evaluation trigger | `RankingPanel` mount (pre-pass, D-090-15) | `POST /game/check-medals` | ✅ (CS-PLAN-041) |
 | Title display (single series, no selection) | Settings | `GET /users/{id}/titles`; `PUT …/titles/select` pruned (CS-PLAN-070 WP4 — `currentTitle` always derives from the valid-history maximum) | ✅ |
@@ -406,7 +409,7 @@ Member (self). **Entry points:** Settings → MemberList (since CS-PLAN-038).
 | Remove member (styled confirm) | MemberList | `DELETE /users/{id}` | ✅ server cleans up assignments |
 | Edit member profile | — | `PUT /users/{id}` | ⛔ pruned (CS-PLAN-055 — route + dead `updateUserProfile` wrapper) |
 | Per-member task statistics | — | `GET /users/{id}/stats`, `GET /room-tasks/user/{id}/stats` | ⛔ pruned (CS-PLAN-040 — dead, CR-SVC-31-flawed metric); per-member history → UC-16 |
-| Leave house | — | — | ⛔ no backend (FEAT-UX-015) |
+| Leave the household (adults and owners; not a child, not the last owner) | Settings → personal part → *Leave household*, after a confirmation | `POST /users/leave` | ✅ `0.8.0-alpha.6` (CS-PLAN-092 WP-H, FEAT-UX-015, D-092-81): the cleanup of a removal, the wallet stays |
 
 ## UC-14 — Notifications & reminders
 
@@ -434,6 +437,7 @@ all. **Entry points:** `/calendar` route (CalendarView).
 | Load visible range (single round-trip) | CalendarView | `GET /room-tasks/range` | ✅ |
 | Range navigation, day badges | CalendarView | client state | ✅ |
 | Complete / assign from a day | — | — | ❌ read-only (review W6) |
+| Print the week | CalendarView → *Print* (week view only) | none: print rules and the browser's dialog | ✅ `0.8.0-alpha.6` (CS-PLAN-092 WP-H, FEAT-UX-027, D-092-79) |
 
 ## UC-16 — Insights: stats, fairness & history
 
@@ -512,7 +516,7 @@ store: [`architecture.md → useRewardsStore`](../engineering/architecture.md).
 | 10 | — (suggestion Apply + merged planner surface + owner member-edit ✅ since CS-PLAN-043; overcapacity warning ✅ since CS-PLAN-040 (UC-16)) |
 | 11 | reward-config UI (HTTP surface pruned CS-PLAN-055 — a future config UI needs a re-expose decision) |
 | 12 | — (five games, chore unlocks and the owner gate ✅ since CS-PLAN-086; the 2048/Memory prototypes were retired with the WP3 cutover) |
-| 13 | profile edit route pruned (CS-PLAN-055; re-needs expose), leave house (FEAT-UX-015); role guards backend-side ✅ since CS-PLAN-045; per-member history ✅ since CS-PLAN-040 (UC-16) |
+| 13 | profile edit route pruned (CS-PLAN-055; re-needs expose); leave house ✅ since CS-PLAN-092 WP-H (FEAT-UX-015); role guards backend-side ✅ since CS-PLAN-045; per-member history ✅ since CS-PLAN-040 (UC-16) |
 | 14 | reminder-settings concept → FEAT-UX-024; task-sync surface → ⛔ pruned (CS-PLAN-055, FEAT-UX-021 closed) |
 | 15 | complete/assign from a calendar day (W6) |
 | 17 | — (essential slice ✅ since CS-PLAN-079/WP8; wider guided tour/help → FEAT-UX-023 remainder; cross-DB/family evidence → CONCEPT-001/WP9) |
@@ -556,9 +560,9 @@ decisions update intent below, not the current implementation/route inventory.
 | Notification settings (opt-in summary, quiet hours) | Delivered (WP5 backend + WP6 presentation, 2026-10-01) | CS-PLAN-070 D9 | FEAT-UX-024 (closed) |
 | Dated member/house absences, without a request since ADR-020 | Delivered (WP2 backend + WP5 digest + WP6 pause UI, 2026-10-01; Absence view, CS-PLAN-090 WP-A) | CS-PLAN-070 D4, D-090-03 | FEAT-UX-025 (closed), FEAT-UX-065 |
 | Optional family reward catalog | Delivered (WP7 backend 2026-10-01 + WP8 UI 2026-10-02, CS-PLAN-078/079; UC-17) | [Approved target](gamification-and-rewards.md) | FEAT-UX-026 |
-| Print view (weekly plan / calendar) | `post-MVP` | Review whitespace 2026-08-21 | FEAT-UX-027 |
+| ~~Print view (weekly plan / calendar)~~ ✅ the calendar's week prints (`0.8.0-alpha.6`) | Delivered (CS-PLAN-092 WP-H, D-092-79) | Review whitespace 2026-08-21 | FEAT-UX-027 |
 | ~~Global search across tasks~~ | Covered by the text search of the task list; no further surface (operator, 2026-12-18) | Endpoint audit 2026-08-21 | FEAT-UX-028 (closed 2026-12-18) |
-| Bulk maintenance ops (reschedule overdue, seasonal deactivate) | `post-MVP` | Review whitespace 2026-08-21 | FEAT-UX-029 |
+| ~~Bulk maintenance ops (reschedule overdue, seasonal deactivate)~~ ✅ several tasks asleep until a date or woken (`0.8.0-alpha.6`) | Delivered (CS-PLAN-092 WP-H, D-092-78); bulk rescheduling of overdue work declined | Review whitespace 2026-08-21 | FEAT-UX-029 |
 | A11y & child My Day baseline implemented; planning-first quiet defaults and opt-in ranking selected | Baseline delivered in CS-PLAN-066; CS-PLAN-070 D10 delivered by WP4/WP6 | [Product vision](product-vision.md) | FEAT-UX-030 (historical); family evidence owned by CONCEPT-001 |
 | Error/empty/offline-state conventions | `build-new` | Review whitespace 2026-08-21 | FEAT-UX-031 |
 
@@ -612,8 +616,9 @@ decisions update intent below, not the current implementation/route inventory.
 > coin factor and the two bonus-period commands (104). After it, WP-B7 retired
 > the manual cleanliness delta, the task statistics of a room, the absence
 > shortening and the house health refresh (92), and WP-C added the live
-> suggestion (93). CS-PLAN-092 WP-B retired the reset of the house health (92)
-> and WP-D added the statistics read: 93 routes.
+> suggestion (93). CS-PLAN-092 WP-B retired the reset of the house health (92),
+> WP-D added the statistics read (93), WP-S the cleanliness history (94) and WP-H
+> the self-service departure `POST /users/leave`: 95 routes.
 
 ### Test Data API (3 — test mode only)
 

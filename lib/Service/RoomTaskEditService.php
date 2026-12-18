@@ -117,6 +117,21 @@ class RoomTaskEditService {
 		if ($form->sleeping === false) {
 			$this->sleep->applyUnderLock($house, $roomTask, $task, false, null, $timeZone, $now, $read);
 		}
+		$this->changeWindowUnderLock($roomTask, $before, $task, $firstDate, $reassigned, $split || $moved, $timeZone, $now, $histories);
+		if ($form->sleeping === true) {
+			$this->sleep->applyUnderLock($house, $roomTask, $task, true, $form->wakeOn, $timeZone, $now, $read);
+		}
+		return ['roomTaskId' => $roomTaskId, 'taskId' => (int)$task->getId()];
+	}
+
+	/**
+	 * The one window change of a save (D-091-92): a changed first date wins
+	 * over a changed rule, which wins over changed assignees; a split or a
+	 * move without any of them only stores the row.
+	 *
+	 * @param callable(): array<int, CycleHistory> $histories The completion inputs of the room task
+	 */
+	private function changeWindowUnderLock(RoomTask $roomTask, Task $before, Task $task, ?string $firstDate, bool $reassigned, bool $rowChanged, \DateTimeZone $timeZone, \DateTime $now, callable $histories): void {
 		if ($firstDate !== null) {
 			$this->cycleService->startUnderLock($roomTask, $task, $firstDate, $timeZone, $now, $histories());
 		} elseif (TaskService::ruleRelevantInputsChanged($before, $task)) {
@@ -124,13 +139,9 @@ class RoomTaskEditService {
 		} elseif ($reassigned) {
 			// The assignees are part of the current cycle: a client that shows the old set is stale.
 			$this->projection->changedUnderLock($roomTask, $task, $timeZone, $now, $histories());
-		} elseif ($split || $moved) {
+		} elseif ($rowChanged) {
 			$this->roomTaskMapper->update($roomTask);
 		}
-		if ($form->sleeping === true) {
-			$this->sleep->applyUnderLock($house, $roomTask, $task, true, $form->wakeOn, $timeZone, $now, $read);
-		}
-		return ['roomTaskId' => $roomTaskId, 'taskId' => (int)$task->getId()];
 	}
 
 	/**

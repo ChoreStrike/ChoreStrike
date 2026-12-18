@@ -230,20 +230,23 @@ class MemberPreference extends Entity implements JsonSerializable {
 	 */
 	public function effectiveInstant(): \DateTimeImmutable {
 		$zone = new \DateTimeZone((string)$this->getRankingSavedZone());
-		$monday = $this->getRankingEffectiveMonday();
-		$local = \DateTimeImmutable::createFromFormat('!Y-m-d', $monday !== null ? $monday->format('Y-m-d') : '', $zone);
-		return $local->setTime(0, 0, 0);
+		return \DateTimeImmutable::createFromFormat('!Y-m-d', (string)$this->effectiveMondayKey(), $zone);
 	}
 
 	/**
-	 * Reset ONLY the ranking-consent columns (withdraw / house ranking
-	 * disable): delivery preferences survive (Q-076-03 A). The caller
-	 * bumps the shared version.
+	 * The house-local Monday the consent takes effect on (`Y-m-d`), null
+	 * without one. Consents given before 0.8.0-alpha.6 stored the UTC day
+	 * of that Monday's midnight, which east of UTC is the Sunday before
+	 * (D-092-90): the stored day is read as the Monday of the week that
+	 * begins the day after it, which is the stored Monday itself otherwise.
 	 */
-	public function clearRankingConsent(): void {
-		$this->setRankingConsentGeneration(0);
-		$this->setRankingEffectiveMonday(null);
-		$this->setRankingSavedZone(null);
+	public function effectiveMondayKey(): ?string {
+		$day = $this->getRankingEffectiveMonday();
+		if ($day === null) {
+			return null;
+		}
+		$next = \DateTimeImmutable::createFromFormat('!Y-m-d', $day->format('Y-m-d'), new \DateTimeZone('UTC'))->modify('+1 day');
+		return $next->modify('-' . ((int)$next->format('N') - 1) . ' days')->format('Y-m-d');
 	}
 
 	public function jsonSerialize(): array {

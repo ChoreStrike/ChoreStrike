@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import TaskRow from '../../../src/components/Tasks/TaskRow.vue'
+import { provideTaskSelection } from '../../../src/composables/useTaskSelection.js'
 import { useRoomsStore } from '../../../src/store/rooms.js'
 import { useRoomTasksStore } from '../../../src/store/roomTasks.js'
 import { useUserStore } from '../../../src/store/user.js'
@@ -415,6 +416,43 @@ describe('TaskRow', () => {
 			expect(form.props('item')).toEqual({ task: item().task, roomTask: { ...item().roomTask, assignees: ['mom'], cycle: block } })
 			await form.vm.$emit('close')
 			expect(wrapper.findComponent({ name: 'TaskForm' }).exists()).toBe(false)
+		})
+	})
+
+	describe('selection mode of the task list (FEAT-UX-029, D-092-78)', () => {
+		// The task list provides the selection; a row takes it.
+		const SelectionHost = {
+			components: { TaskRow },
+			props: { variant: { type: String, default: 'list' } },
+			setup() {
+				return { selection: provideTaskSelection(), row: item() }
+			},
+			template: '<TaskRow :item="row" :variant="variant" />',
+		}
+
+		it('shows a box labelled with the task instead of Done, and the box selects the task', async () => {
+			const wrapper = mount(SelectionHost)
+			expect(wrapper.find('[data-testid="task-select"]').exists()).toBe(false)
+
+			wrapper.vm.selection.start()
+			await flushPromises()
+			const box = wrapper.get('[data-testid="task-select"]')
+			expect(box.attributes('aria-label')).toBe('Select “Do the dishes”')
+			expect(wrapper.find('[data-testid="complete-task-button"]').exists()).toBe(false)
+
+			await box.setValue(true)
+			expect(wrapper.vm.selection.ids.value).toEqual([11])
+			await box.setValue(false)
+			expect(wrapper.vm.selection.ids.value).toEqual([])
+		})
+
+		it('never shows the box on Today, nor without a selection', async () => {
+			const today = mount(SelectionHost, { props: { variant: 'due' } })
+			today.vm.selection.start()
+			await flushPromises()
+
+			expect(today.find('[data-testid="task-select"]').exists()).toBe(false)
+			expect(mountRow({ variant: 'list' }).find('[data-testid="task-select"]').exists()).toBe(false)
 		})
 	})
 })

@@ -179,20 +179,6 @@ class HouseUser extends Entity implements JsonSerializable {
 	}
 
 	/**
-	 * Add contribution in minor units
-	 */
-	public function addContributionMinor(int $minor): void {
-		$this->setContributionMinor($this->contributionMinor + $minor);
-	}
-
-	/**
-	 * Reset streak
-	 */
-	public function resetStreak(): void {
-		$this->setCurrentStreak(0);
-	}
-
-	/**
 	 * Update last activity timestamp
 	 */
 	public function touch(): void {

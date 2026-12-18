@@ -115,7 +115,7 @@ export default {
 				{
 					id: 'ranking',
 					title: t('chorestrike', 'Weekly ranking'),
-					text: t('chorestrike', 'An optional weekly comparison of on-time shares. Participation is voluntary and shows shares, never amounts.'),
+					text: t('chorestrike', 'An optional comparison of on-time shares, for the current week or the last 4 or 12 weeks. Participation is voluntary, counts only the weeks from its start on and shows shares, never amounts.'),
 				},
 				{
 					id: 'arcade',

@@ -42,7 +42,6 @@ describe('sound utility', () => {
 		soundModule.playSound('complete')
 
 		expect(mockContext.createOscillator).not.toHaveBeenCalled()
-		expect(soundModule.isSoundEnabled()).toBe(false)
 	})
 
 	it('plays a sound with the correct profile after the explicit opt-in', () => {
@@ -53,26 +52,6 @@ describe('sound utility', () => {
 		expect(mockContext.createOscillator).toHaveBeenCalled()
 		expect(mockOscillator.start).toHaveBeenCalled()
 		expect(mockOscillator.stop).toHaveBeenCalled()
-	})
-
-	it('does not play when muted, even with the opt-in set', () => {
-		soundModule = require('@/utils/sound')
-		soundModule.setSoundEnabled(true)
-		soundModule.setMuted(true)
-		soundModule.playSound('complete')
-
-		expect(mockContext.createOscillator).not.toHaveBeenCalled()
-	})
-
-	it('setMuted and isMuted toggle correctly', () => {
-		soundModule = require('@/utils/sound')
-		expect(soundModule.isMuted()).toBe(false)
-
-		soundModule.setMuted(true)
-		expect(soundModule.isMuted()).toBe(true)
-
-		soundModule.setMuted(false)
-		expect(soundModule.isMuted()).toBe(false)
 	})
 
 	it('a revoked opt-in silences the next effect', () => {
@@ -98,11 +77,6 @@ describe('sound utility', () => {
 		soundModule.unlockAudio()
 
 		expect(mockContext.resume).toHaveBeenCalled()
-	})
-
-	it('preloadSounds is a no-op for synthesised sounds', () => {
-		soundModule = require('@/utils/sound')
-		expect(() => soundModule.preloadSounds()).not.toThrow()
 	})
 
 	describe('arcade profiles (CS-PLAN-086 WP-G)', () => {

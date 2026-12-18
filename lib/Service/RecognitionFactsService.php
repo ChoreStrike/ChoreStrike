@@ -64,8 +64,9 @@ class RecognitionFactsService {
 	}
 
 	/**
-	 * The inputs of one evaluation pass, read once: five queries whatever
-	 * the number of weeks and members the pass then evaluates.
+	 * The inputs of one evaluation pass, read once: six statements (the
+	 * definitions one per 500 ids) whatever the number of weeks and members
+	 * the pass then evaluates.
 	 */
 	public function beginPass(House $house): RecognitionPass {
 		$houseId = (int)$house->getId();
@@ -88,13 +89,28 @@ class RecognitionFactsService {
 	 * @return list<RecognitionFact>
 	 */
 	public function factsForWeek(House $house, string $weekKey, \DateTime $now, ?RecognitionPass $pass = null): array {
-		$endKey = RecurrenceCalculator::offsetDays($weekKey, 6);
 		$pass ??= $this->beginPass($house);
-		return $pass->week($weekKey, fn (): array => [
-			...$this->storedFacts($house, $weekKey, $endKey, $now),
-			...$this->closedFacts($this->cycleMapper->findByHouseEndingBetween((int)$house->getId(), max($weekKey, $this->cyclesFrom($house)), $endKey), $pass->absences),
-			...$this->openFacts($house, $now, $weekKey, $endKey, true, $pass),
-		]);
+		return $pass->week($weekKey, fn (): array => $this->factsForWeeks($house, $weekKey, $weekKey, $now, $pass));
+	}
+
+	/**
+	 * Everything that counts in the house-local weeks from one Monday
+	 * through the week of another, from both sources: what
+	 * {@see factsForWeek()} reads for each of the weeks, read at once
+	 * (the ranking over a period, D-092-80). Each fact names its week.
+	 *
+	 * @param string $firstWeekKey The first week's Monday (`Y-m-d`)
+	 * @param string $lastWeekKey The last week's Monday (`Y-m-d`)
+	 * @return list<RecognitionFact>
+	 */
+	public function factsForWeeks(House $house, string $firstWeekKey, string $lastWeekKey, \DateTime $now, ?RecognitionPass $pass = null): array {
+		$endKey = RecurrenceCalculator::offsetDays($lastWeekKey, 6);
+		$pass ??= $this->beginPass($house);
+		return [
+			...$this->storedFacts($house, $firstWeekKey, $endKey, $now),
+			...$this->closedFacts($this->cycleMapper->findByHouseEndingBetween((int)$house->getId(), max($firstWeekKey, $this->cyclesFrom($house)), $endKey), $pass->absences),
+			...$this->openFacts($house, $now, $firstWeekKey, $endKey, true, $pass),
+		];
 	}
 
 	/**
@@ -183,10 +199,9 @@ class RecognitionFactsService {
 
 	/**
 	 * @param Cycle[] $rows
-	 * @param \OCA\ChoreStrike\Db\Pause[] $absences
 	 * @return list<RecognitionFact>
 	 */
-	private function closedFacts(array $rows, array $absences): array {
+	private function closedFacts(array $rows, PauseHistory $absences): array {
 		if ($rows === []) {
 			return [];
 		}
@@ -223,9 +238,8 @@ class RecognitionFactsService {
 	/**
 	 * @param list<int> $responsible
 	 * @param array<int, true> $workers
-	 * @param \OCA\ChoreStrike\Db\Pause[] $absences
 	 */
-	private function cycleFact(string $startOn, string $endOn, string $state, array $responsible, array $workers, array $absences, int $roomTaskId): RecognitionFact {
+	private function cycleFact(string $startOn, string $endOn, string $state, array $responsible, array $workers, PauseHistory $absences, int $roomTaskId): RecognitionFact {
 		$neutral = PauseProjectionService::walletsAbsentThroughout($absences, $startOn, $endOn, array_fill_keys($responsible, true));
 		return new RecognitionFact(
 			$endOn,
@@ -241,19 +255,19 @@ class RecognitionFactsService {
 	}
 
 	/**
-	 * Stored occurrences planned in the week that the derived model does
+	 * Stored occurrences planned in the days that the derived model does
 	 * not own: their window ended before `cycles_from`, or a completion
 	 * from before it fulfilled them.
 	 *
 	 * @return list<RecognitionFact>
 	 */
-	private function storedFacts(House $house, string $weekKey, string $endKey, \DateTime $now): array {
+	private function storedFacts(House $house, string $fromKey, string $endKey, \DateTime $now): array {
 		$cyclesFrom = $house->getCyclesFrom()?->format('Y-m-d');
 		// A flex window reaches at most SANITY_MAX days past the cutover.
-		if ($cyclesFrom === null || $weekKey > RecurrenceCalculator::offsetDays($cyclesFrom, FlexDaysPolicy::SANITY_MAX)) {
+		if ($cyclesFrom === null || $fromKey > RecurrenceCalculator::offsetDays($cyclesFrom, FlexDaysPolicy::SANITY_MAX)) {
 			return [];
 		}
-		$rows = $this->occurrenceMapper->findByHousePlannedBetween((int)$house->getId(), $weekKey, $endKey);
+		$rows = $this->occurrenceMapper->findByHousePlannedBetween((int)$house->getId(), $fromKey, $endKey);
 		if ($rows === []) {
 			return [];
 		}

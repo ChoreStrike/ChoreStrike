@@ -21,25 +21,22 @@ class OccurrenceMemberMapper extends QBMapper {
 	}
 
 	/**
-	 * Members of many occurrences in one query.
+	 * Members of many occurrences: one query per 500 ids (D-092-89).
 	 *
 	 * @param int[] $occurrenceIds
 	 * @return array<int, OccurrenceMember[]> Map of occurrence ID => members
 	 */
 	public function findByOccurrenceIds(array $occurrenceIds): array {
-		$occurrenceIds = array_values(array_map('intval', $occurrenceIds));
-		if ($occurrenceIds === []) {
-			return [];
-		}
-		$qb = $this->db->getQueryBuilder();
-		$rows = $this->findEntities($qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->in('occurrence_id', $qb->createNamedParameter($occurrenceIds, IQueryBuilder::PARAM_INT_ARRAY)))
-			->orderBy('id', 'ASC'));
-
 		$grouped = [];
-		foreach ($rows as $row) {
-			$grouped[$row->getOccurrenceId()][] = $row;
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $occurrenceIds))), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$rows = $this->findEntities($qb->select('*')
+				->from($this->getTableName())
+				->where($qb->expr()->in('occurrence_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->orderBy('id', 'ASC'));
+			foreach ($rows as $row) {
+				$grouped[$row->getOccurrenceId()][] = $row;
+			}
 		}
 		return $grouped;
 	}

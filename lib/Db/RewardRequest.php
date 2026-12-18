@@ -147,10 +147,6 @@ class RewardRequest extends Entity implements JsonSerializable {
 		return in_array($this->state, self::STATES_UNFULFILLED, true);
 	}
 
-	public function isTerminal(): bool {
-		return in_array($this->state, self::STATES_TERMINAL, true);
-	}
-
 	/**
 	 * The administrative core of the request DTO (viewer-specific fields
 	 * such as allowedActions/wallet are added by the service). The stored

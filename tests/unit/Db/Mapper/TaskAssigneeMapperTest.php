@@ -79,34 +79,6 @@ class TaskAssigneeMapperTest extends TestCase {
 		$this->assertEquals([], $result);
 	}
 
-	public function testIsAssignee_ReturnsTrueWhenFound(): void {
-		$this->qb->method('select')->willReturnSelf();
-		$this->qb->method('from')->willReturnSelf();
-		$this->qb->method('where')->willReturnSelf();
-		$this->qb->method('andWhere')->willReturnSelf();
-		$this->qb->method('setMaxResults')->willReturnSelf();
-
-		$result = $this->createMock(IResult::class);
-		$result->method('fetchOne')->willReturn('alice');
-		$this->qb->method('executeQuery')->willReturn($result);
-
-		$this->assertTrue($this->mapper->isAssignee(10, 'alice'));
-	}
-
-	public function testIsAssignee_ReturnsFalseWhenNotFound(): void {
-		$this->qb->method('select')->willReturnSelf();
-		$this->qb->method('from')->willReturnSelf();
-		$this->qb->method('where')->willReturnSelf();
-		$this->qb->method('andWhere')->willReturnSelf();
-		$this->qb->method('setMaxResults')->willReturnSelf();
-
-		$result = $this->createMock(IResult::class);
-		$result->method('fetchOne')->willReturn(false);
-		$this->qb->method('executeQuery')->willReturn($result);
-
-		$this->assertFalse($this->mapper->isAssignee(10, 'nobody'));
-	}
-
 	/**
 	 * DeleteByRoomTasks_EmptyInput_SkipsStatement
 	 *

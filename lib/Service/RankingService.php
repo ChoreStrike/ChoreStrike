@@ -21,19 +21,22 @@ use OCA\ChoreStrike\Db\WalletMapper;
  * Consent-filtered chore ranking (CS-PLAN-070 WP4, C5i/C5l/D10b,
  * Q-075-01 Option A).
  *
- * The ranking shows, for the current house week, ONE visible entry per
- * EFFECTIVELY CONSENTED member: the on-time ratio of that member's
- * recognition facts on household-public tasks
- * ({@see RecognitionFactsService}: stored occurrences for windows that
- * ended before the house's cutover day, cycles from it on — ADR-021
- * decision 5, ADR-015 as amended). Non-consenting members, foreign consent
- * states, private-task facts, Coins and raw contribution are never
- * exposed — the filter lives here, server-side, never client-side.
+ * The ranking shows, for the current house week or a period of 4 or 12
+ * weeks that ends with it (D-092-80), ONE visible entry per EFFECTIVELY
+ * CONSENTED member: the on-time ratio of that member's recognition facts on
+ * household-public tasks ({@see RecognitionFactsService}: stored
+ * occurrences for windows that ended before the house's cutover day,
+ * cycles from it on — ADR-021 decision 5, ADR-015 as amended). For each
+ * member a week counts only when it begins on or after the effective
+ * Monday of the member's current consent generation. Non-consenting
+ * members, foreign consent states, private-task facts, Coins and raw
+ * contribution are never exposed — the filter lives here, server-side,
+ * never client-side.
  *
- * Comparison is EXACT: ratios are compared by cross-multiplication of the
- * integer counts (no floats); equal ratios tie; zero-denominator members
- * (no eligible public facts this week) render neutral/unranked.
- * The week is provisional while it or any included window is open.
+ * Comparison is EXACT ({@see RankingOrder}); zero-denominator members (no
+ * eligible public facts in the period) render neutral/unranked. The
+ * period is provisional while the current week or any included window is
+ * open.
  * Consented-but-not-yet-effective members appear as pending, without a
  * rank (C5l): a new consent generation activates the NEXT Monday 00:00 in
  * the house timezone (saved with that zone), never retroactively.
@@ -45,6 +48,9 @@ use OCA\ChoreStrike\Db\WalletMapper;
  * erasure purges it, rejoining starts quiet.
  */
 class RankingService {
+	/** The periods the ranking offers, in weeks: the current week and the evaluation periods. */
+	public const PERIODS = [1, ...EvaluationPeriods::WEEKS];
+
 	private HouseMapper $houseMapper;
 	private HouseUserMapper $houseUserMapper;
 	private MemberPreferenceMapper $prefMapper;
@@ -76,41 +82,32 @@ class RankingService {
 	 *
 	 * @param int $houseId The house ID
 	 * @param HouseUser $viewer The calling member (own consent state only)
+	 * @param int $weeks One of {@see PERIODS}: the current week and the weeks before it
 	 * @param \DateTime|null $now Injectable clock (tests)
-	 * @return array{rankingEnabled: bool, week: array{weekKey: string, weekStart: string, weekEnd: string, provisional: bool}, me: array{state: string, generation: int|null, effectiveMonday: string|null}, entries: list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, neutral: bool, rank: int|null, tied: bool, isMe: bool}>, pending: list<array{houseUserId: int, displayName: string, effectiveMonday: string}>}
+	 * @return array{rankingEnabled: bool, weeks: int, from: string, week: array{weekKey: string, weekStart: string, weekEnd: string, provisional: bool}, me: array{state: string, generation: int|null, effectiveMonday: string|null}, entries: list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, neutral: bool, rank: int|null, tied: bool, isMe: bool, countsFrom: ?string}>, pending: list<array{houseUserId: int, displayName: string, effectiveMonday: string}>}
+	 * @throws \InvalidArgumentException for another period: the controller refuses it first
 	 */
-	public function getRankingView(int $houseId, HouseUser $viewer, ?\DateTime $now = null): array {
+	public function getRankingView(int $houseId, HouseUser $viewer, int $weeks = 1, ?\DateTime $now = null): array {
+		if (!in_array($weeks, self::PERIODS, true)) {
+			throw new \InvalidArgumentException('Unknown period');
+		}
 		$now ??= new \DateTime();
 		$house = $this->houseMapper->find($houseId);
 		$week = $this->weekFacts($house, $now);
+		$from = RecurrenceCalculator::offsetDays($week['weekKey'], -7 * ($weeks - 1));
 		$me = ['state' => 'none', 'generation' => null, 'effectiveMonday' => null];
 		$entries = [];
 		$pending = [];
 
 		if ($house->getRankingEnabled()) {
-			// Key the consent rows by membership id (the mapper returns a
-			// list). Ranking-inactive rows (generation 0 — delivery-only
-			// preference rows, RF-076-01) never enter the ranking.
-			$prefs = [];
-			foreach ($this->prefMapper->findByHouseId($houseId) as $pref) {
-				if ($pref->getRankingConsentGeneration() > 0) {
-					$prefs[(int)$pref->getHouseUserId()] = $pref;
-				}
-			}
-			$members = [];
-			foreach ($this->houseUserMapper->findByHouseId($houseId) as $member) {
-				$members[(int)$member->getId()] = $member;
-			}
-
-			[$ratioFacts, $weekOpen] = $this->ratioFacts($house, $prefs, $members, $now);
+			[$me, $entries, $pending, $weekOpen] = $this->consentedView($house, $houseId, $viewer, $from, $week['weekKey'], $now);
 			$week['provisional'] = $week['provisional'] || $weekOpen;
-			[$scored, $pending] = $this->splitEffective($prefs, $members, $viewer, $now, $ratioFacts);
-			$entries = $this->rank($scored);
-			$me = $this->ownState($prefs, (int)$viewer->getId(), $now);
 		}
 
 		return [
 			'rankingEnabled' => $house->getRankingEnabled(),
+			'weeks' => $weeks,
+			'from' => $from,
 			'week' => $week,
 			'me' => $me,
 			'entries' => $entries,
@@ -161,7 +158,8 @@ class RankingService {
 				$created = false;
 			}
 			$pref->setRankingConsentGeneration($generation);
-			$pref->setRankingEffectiveMonday($monday);
+			// The house-local day of that Monday, whatever UTC's day is (D-092-90).
+			$pref->setRankingEffectiveMonday(new \DateTime($this->calendar->dayKey($monday, $tz), new \DateTimeZone('UTC')));
 			$pref->setRankingSavedZone($tz->getName());
 			$pref->setUpdatedAt($now);
 			$pref = $created ? $this->prefMapper->insertOrGet($pref) : $this->prefMapper->update($pref);
@@ -169,7 +167,7 @@ class RankingService {
 			return [
 				'state' => 'pending',
 				'generation' => (int)$pref->getRankingConsentGeneration(),
-				'effectiveMonday' => $pref->getRankingEffectiveMonday()?->format('Y-m-d'),
+				'effectiveMonday' => $pref->effectiveMondayKey(),
 			];
 		});
 	}
@@ -191,7 +189,8 @@ class RankingService {
 	}
 
 	/**
-	 * The house-week facts shared by every ranking response.
+	 * The house-week facts shared by every ranking response. The key is the
+	 * house-local Monday.
 	 *
 	 * @return array{weekKey: string, weekStart: string, weekEnd: string, provisional: bool}
 	 */
@@ -200,7 +199,7 @@ class RankingService {
 		$start = $this->calendar->weekStart($now, $tz);
 		$end = (clone $start)->modify('+7 days');
 		return [
-			'weekKey' => $start->format('Y-m-d'),
+			'weekKey' => (clone $start)->setTimezone($tz)->format('Y-m-d'),
 			'weekStart' => $start->format('c'),
 			'weekEnd' => $end->format('c'),
 			'provisional' => $now < $end,
@@ -232,88 +231,143 @@ class RankingService {
 			return [
 				'state' => 'pending',
 				'generation' => (int)$pref->getRankingConsentGeneration(),
-				'effectiveMonday' => $pref->getRankingEffectiveMonday()->format('Y-m-d'),
+				'effectiveMonday' => $pref->effectiveMondayKey(),
 			];
 		}
 		return [
 			'state' => 'effective',
 			'generation' => (int)$pref->getRankingConsentGeneration(),
-			'effectiveMonday' => $pref->getRankingEffectiveMonday()->format('Y-m-d'),
+			'effectiveMonday' => $pref->effectiveMondayKey(),
 		];
 	}
 
 	/**
-	 * Per-member current-week on-time facts over household-public work —
+	 * The first week that counts for a member in a period: the period's, or
+	 * the effective Monday of the member's current consent generation when
+	 * that is later (ADR-015 decision 2, D-092-80).
+	 */
+	private static function countsFrom(MemberPreference $pref, string $fromKey): string {
+		return max($fromKey, (string)$pref->effectiveMondayKey());
+	}
+
+	/**
+	 * The part of the view that consent decides: the caller's own state, the
+	 * ranked entries, the pending members, and whether an included window is
+	 * still open.
+	 *
+	 * @return array{0: array{state: string, generation: int|null, effectiveMonday: string|null}, 1: list<array<string, mixed>>, 2: list<array{houseUserId: int, displayName: string, effectiveMonday: string}>, 3: bool}
+	 */
+	private function consentedView(House $house, int $houseId, HouseUser $viewer, string $from, string $weekKey, \DateTime $now): array {
+		// Key the consent rows by membership id (the mapper returns a
+		// list). Ranking-inactive rows (generation 0 — delivery-only
+		// preference rows, RF-076-01) never enter the ranking.
+		$prefs = [];
+		foreach ($this->prefMapper->findByHouseId($houseId) as $pref) {
+			if ($pref->getRankingConsentGeneration() > 0) {
+				$prefs[(int)$pref->getHouseUserId()] = $pref;
+			}
+		}
+		$members = [];
+		foreach ($this->houseUserMapper->findByHouseId($houseId) as $member) {
+			$members[(int)$member->getId()] = $member;
+		}
+
+		[$ratioFacts, $weekOpen] = $this->ratioFacts($house, $prefs, $members, $from, $weekKey, $now);
+		[$scored, $pending] = $this->splitEffective($prefs, $members, $viewer, $now, $ratioFacts, $from);
+		return [$this->ownState($prefs, (int)$viewer->getId(), $now), RankingOrder::rank($scored), $pending, $weekOpen];
+	}
+
+	/**
+	 * Per-member on-time facts of the period over household-public work —
 	 * the SAME facts the rhythm and the weekly goal read
-	 * ({@see RecognitionFactsService}): the work a member is responsible
-	 * for in the current Monday-Sunday house week, kept when a valid
-	 * on-time completion carries a share of theirs; an absence is neutral.
+	 * ({@see RecognitionFactsService}), read at once for all its weeks: the
+	 * work a member is responsible for in the Monday-Sunday house weeks
+	 * from the member's first counted week on, kept when a valid on-time
+	 * completion carries a share of theirs; an absence is neutral.
 	 *
 	 * @param array<int, MemberPreference> $prefs
 	 * @param array<int, HouseUser> $members
+	 * @param string $fromKey The period's first Monday
+	 * @param string $weekKey The current week's Monday
 	 * @return array{0: array<int, array{eligible: int, onTime: int}>, 1: bool} membership id => facts, and whether any included window is still open
 	 */
-	private function ratioFacts(House $house, array $prefs, array $members, \DateTime $now): array {
-		$facts = [];
-		foreach (array_keys($prefs) as $houseUserId) {
-			$facts[$houseUserId] = ['eligible' => 0, 'onTime' => 0];
-		}
-		$weekOpen = false;
-		if ($facts === []) {
-			return [$facts, $weekOpen];
+	private function ratioFacts(House $house, array $prefs, array $members, string $fromKey, string $weekKey, \DateTime $now): array {
+		$facts = array_fill_keys(array_keys($prefs), ['eligible' => 0, 'onTime' => 0]);
+		$walletToMember = self::walletToMember($members);
+		if ($facts === [] || $walletToMember === []) {
+			return [$facts, false];
 		}
 
-		// Membership id by wallet id — responsibility is wallet-keyed
-		// (persistent financial identity), the ranking is per membership.
-		$walletToMember = [];
-		foreach ($members as $member) {
-			if ($member->getWalletId() !== null) {
-				$walletToMember[(int)$member->getWalletId()] = (int)$member->getId();
-			}
-		}
-		if ($walletToMember === []) {
-			return [$facts, $weekOpen];
-		}
-
-		$tz = $this->calendar->getTimeZone($house);
-		$weekKey = $this->calendar->weekStart($now, $tz)->setTimezone($tz)->format('Y-m-d');
-		$weekFacts = $this->recognitionFacts->factsForWeek($house, $weekKey, $now);
+		$countsFrom = array_map(static fn (MemberPreference $pref): string => self::countsFrom($pref, $fromKey), $prefs);
+		$periodFacts = $this->recognitionFacts->factsForWeeks($house, $fromKey, $weekKey, $now);
 		// A stored occurrence carries its visibility frozen at agreement
-		// time; a cycle is public while its definition is.
+		// time; a cycle is public while its definition is (D-092-91).
 		$public = $this->recognitionFacts->publicRoomTaskIds((int)$house->getId(), array_values(array_filter(array_map(
 			static fn (RecognitionFact $fact): ?int => $fact->roomTaskId,
-			$weekFacts
+			$periodFacts
 		))));
 
-		foreach ($weekFacts as $fact) {
-			if (!($fact->isPublic ?? isset($public[(int)$fact->roomTaskId]))) {
-				continue;
-			}
-			$weekOpen = $weekOpen || $fact->provisional;
-			foreach ($fact->responsible as $walletId) {
-				$houseUserId = $walletToMember[$walletId] ?? null;
-				// An absence makes the unkept work neutral; kept work still counts.
-				if ($houseUserId === null || !isset($facts[$houseUserId]) || !$fact->countsFor($walletId)) {
-					continue;
-				}
-				$facts[$houseUserId]['eligible']++;
-				if ($fact->isKeptBy($walletId)) {
-					$facts[$houseUserId]['onTime']++;
-				}
+		$weekOpen = false;
+		foreach ($periodFacts as $fact) {
+			if ($fact->isPublic ?? isset($public[(int)$fact->roomTaskId])) {
+				$weekOpen = $weekOpen || $fact->provisional;
+				self::countFact($fact, $walletToMember, $countsFrom, $facts);
 			}
 		}
 		return [$facts, $weekOpen];
 	}
 
 	/**
-	 * Split consented members into ranked-effective and pending groups.
+	 * Membership id by wallet id: responsibility is wallet-keyed
+	 * (persistent financial identity), the ranking is per membership.
+	 *
+	 * @param array<int, HouseUser> $members
+	 * @return array<int, int>
+	 */
+	private static function walletToMember(array $members): array {
+		$walletToMember = [];
+		foreach ($members as $member) {
+			if ($member->getWalletId() !== null) {
+				$walletToMember[(int)$member->getWalletId()] = (int)$member->getId();
+			}
+		}
+		return $walletToMember;
+	}
+
+	/**
+	 * Count one fact for each responsible member it counts for. An absence
+	 * makes the unkept work neutral, kept work still counts, and a week
+	 * before the member's consent never counts.
+	 *
+	 * @param array<int, int> $walletToMember
+	 * @param array<int, string> $countsFrom Membership id => first counted Monday
+	 * @param array<int, array{eligible: int, onTime: int}> $facts Counted in place
+	 */
+	private static function countFact(RecognitionFact $fact, array $walletToMember, array $countsFrom, array &$facts): void {
+		foreach ($fact->responsible as $walletId) {
+			$houseUserId = $walletToMember[$walletId] ?? null;
+			if ($houseUserId === null || !isset($facts[$houseUserId]) || !$fact->countsFor($walletId)
+				|| $fact->weekStart < $countsFrom[$houseUserId]) {
+				continue;
+			}
+			$facts[$houseUserId]['eligible']++;
+			if ($fact->isKeptBy($walletId)) {
+				$facts[$houseUserId]['onTime']++;
+			}
+		}
+	}
+
+	/**
+	 * Split consented members into ranked-effective and pending groups. An
+	 * effective member whose counted weeks begin after the period does
+	 * names that Monday.
 	 *
 	 * @param array<int, MemberPreference> $prefs
 	 * @param array<int, HouseUser> $members
 	 * @param array<int, array{eligible: int, onTime: int}> $ratioFacts
-	 * @return array{0: list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, isMe: bool}>, 1: list<array{houseUserId: int, displayName: string, effectiveMonday: string}>}
+	 * @return array{0: list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, isMe: bool, countsFrom: ?string}>, 1: list<array{houseUserId: int, displayName: string, effectiveMonday: string}>}
 	 */
-	private function splitEffective(array $prefs, array $members, HouseUser $viewer, \DateTime $now, array $ratioFacts): array {
+	private function splitEffective(array $prefs, array $members, HouseUser $viewer, \DateTime $now, array $ratioFacts, string $fromKey): array {
 		$effective = [];
 		$pending = [];
 		foreach ($prefs as $houseUserId => $pref) {
@@ -325,82 +379,21 @@ class RankingService {
 				$pending[] = [
 					'houseUserId' => $houseUserId,
 					'displayName' => $member->getDisplayName(),
-					'effectiveMonday' => $pref->getRankingEffectiveMonday()->format('Y-m-d'),
+					'effectiveMonday' => $pref->effectiveMondayKey(),
 				];
 				continue;
 			}
 			$fact = $ratioFacts[$houseUserId];
+			$countsFrom = self::countsFrom($pref, $fromKey);
 			$effective[] = [
 				'houseUserId' => $houseUserId,
 				'displayName' => $member->getDisplayName(),
 				'eligible' => $fact['eligible'],
 				'onTime' => $fact['onTime'],
 				'isMe' => $houseUserId === (int)$viewer->getId(),
+				'countsFrom' => $countsFrom > $fromKey ? $countsFrom : null,
 			];
 		}
 		return [$effective, $pending];
-	}
-
-	/**
-	 * Exact-rational ranking: sort by ratio desc (cross-multiplied
-	 * comparisons, no floats), standard competition ranks (ties share the
-	 * better rank), zero-denominator members neutral and unranked.
-	 *
-	 * @param list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, isMe: bool}> $effective
-	 * @return list<array{houseUserId: int, displayName: string, eligible: int, onTime: int, neutral: bool, rank: int|null, tied: bool, isMe: bool}>
-	 */
-	private function rank(array $effective): array {
-		$ranked = [];
-		$neutral = [];
-		foreach ($effective as $entry) {
-			if ($entry['eligible'] <= 0) {
-				$neutral[] = [
-					'houseUserId' => $entry['houseUserId'],
-					'displayName' => $entry['displayName'],
-					'eligible' => 0,
-					'onTime' => 0,
-					'neutral' => true,
-					'rank' => null,
-					'tied' => false,
-					'isMe' => $entry['isMe'],
-				];
-				continue;
-			}
-			$ranked[] = $entry;
-		}
-
-		// onTime_a / eligible_a > onTime_b / eligible_b  ⇔  onTime_a * eligible_b > onTime_b * eligible_a
-		usort($ranked, static function (array $a, array $b): int {
-			$left = $a['onTime'] * $b['eligible'];
-			$right = $b['onTime'] * $a['eligible'];
-			return $right <=> $left;
-		});
-
-		$entries = [];
-		$previous = null;
-		$rank = 0;
-		foreach ($ranked as $index => $entry) {
-			$tied = $previous !== null
-				&& $previous['onTime'] * $entry['eligible'] === $entry['onTime'] * $previous['eligible'];
-			if (!$tied) {
-				$rank = $index + 1;
-			} else {
-				// A tie inherits the flagged rank marker of its first member.
-				$entries[$index - 1]['tied'] = true;
-			}
-			$previous = $entry;
-			$entries[] = [
-				'houseUserId' => $entry['houseUserId'],
-				'displayName' => $entry['displayName'],
-				'eligible' => $entry['eligible'],
-				'onTime' => $entry['onTime'],
-				'neutral' => false,
-				'rank' => $rank,
-				'tied' => $tied,
-				'isMe' => $entry['isMe'],
-			];
-		}
-
-		return array_merge($entries, $neutral);
 	}
 }

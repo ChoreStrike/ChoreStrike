@@ -10,6 +10,25 @@ import { logger } from '../utils/logger.js'
 import { useRoomTasksStore } from './roomTasks.js'
 
 /**
+ * The sleep command for the cycle a row shows (ADR-021 decision 7).
+ * @param {number} roomTaskId The room task.
+ * @param {boolean} sleeping Asleep from now on, or awake again.
+ * @param {?string} wakeOn House-local day the task wakes on, with `sleeping` only.
+ * @return {function(object): {key: string, send: function(string): Promise<object>}} The request for a target.
+ */
+function sleepRequest(roomTaskId, sleeping, wakeOn) {
+	return (target) => ({
+		key: `${target.expectedVersion}:${sleeping}:${wakeOn ?? ''}`,
+		send: (commandId) => api.put(`/api/v1/room-tasks/${roomTaskId}/sleep`, {
+			commandId,
+			expectedVersion: target.expectedVersion,
+			sleeping,
+			...(sleeping && wakeOn ? { wakeOn } : {}),
+		}),
+	})
+}
+
+/**
  * What members do with a task's current cycle and its history besides
  * completing it (CS-PLAN-091 WP-B3 and WP-B4, ADR-021 decisions 6, 7 and
  * 9): postpone it, put the task to sleep or wake it, read the history,
@@ -85,15 +104,39 @@ export const useTaskCycleStore = defineStore('taskCycle', {
 		setSleeping(roomTaskId, sleeping, wakeOn = null) {
 			// The task leaves or joins the lists of what is due, and what counts
 			// in its room: the rows and the rooms read again.
-			return this._runCycleCommand(roomTaskId, 'sleep', (target) => ({
-				key: `${target.expectedVersion}:${sleeping}:${wakeOn ?? ''}`,
-				send: (commandId) => api.put(`/api/v1/room-tasks/${roomTaskId}/sleep`, {
-					commandId,
-					expectedVersion: target.expectedVersion,
-					sleeping,
-					...(sleeping && wakeOn ? { wakeOn } : {}),
-				}),
-			}), { rows: true, rooms: true })
+			return this._runCycleCommand(roomTaskId, 'sleep', sleepRequest(roomTaskId, sleeping, wakeOn), { rows: true, rooms: true })
+		},
+
+		/**
+		 * Put several tasks to sleep, or wake them (FEAT-UX-029, D-092-78):
+		 * the command of one task, once per task and one after the other,
+		 * each with its own command id and expected version. The rows and
+		 * the rooms read once at the end. Each command stands on its own: a
+		 * refused task keeps its state and is reported, the others keep
+		 * their new one.
+		 * @param {number[]} roomTaskIds The selected room tasks, in order.
+		 * @param {boolean} sleeping Asleep from now on, or awake again.
+		 * @param {?string} [wakeOn] House-local day the tasks wake on, with `sleeping` only.
+		 * @return {Promise<{done: number[], refused: number[]}>} The changed and the refused tasks.
+		 */
+		async setSleepingMany(roomTaskIds, sleeping, wakeOn = null) {
+			const done = []
+			const refused = []
+			for (const roomTaskId of roomTaskIds) {
+				try {
+					await this._runCycleCommand(roomTaskId, 'sleep', sleepRequest(roomTaskId, sleeping, wakeOn), null)
+					done.push(roomTaskId)
+				} catch (error) {
+					// The command logs a refusal of the server; a row that showed
+					// no target never reached it.
+					if (error?.code === 'STALE_TARGET') {
+						logger.warn('Task changed since it was displayed', { store: 'taskCycle', action: 'setSleepingMany', roomTaskId })
+					}
+					refused.push(roomTaskId)
+				}
+			}
+			useRoomTasksStore().refreshDerivedProjections({ rows: true, rooms: true })
+			return { done, refused }
 		},
 
 		/**
@@ -105,7 +148,8 @@ export const useTaskCycleStore = defineStore('taskCycle', {
 		 * @param {string} name The command, for its key and the log.
 		 * @param {function(object): ?{key: string, send: function(string): Promise<object>}} build
 		 *   The request for the shown target; null when the target cannot carry it.
-		 * @param {object} refresh What the success reads again (the options of refreshDerivedProjections).
+		 * @param {?object} refresh What the success reads again (the options of refreshDerivedProjections);
+		 *   null when the caller reads once after several commands.
 		 * @return {Promise<object>} The command's answer.
 		 */
 		async _runCycleCommand(roomTaskId, name, build, refresh) {
@@ -122,12 +166,14 @@ export const useTaskCycleStore = defineStore('taskCycle', {
 				const data = await request.send(this._commandIdFor(commandKey))
 				this._settleCommand(commandKey)
 				roomTasksStore.reconcileCompletionPayload(roomTaskId, data)
-				roomTasksStore.refreshDerivedProjections(refresh)
+				if (refresh) {
+					roomTasksStore.refreshDerivedProjections(refresh)
+				}
 				return data
 			} catch (error) {
 				this._settleCommand(commandKey, error)
 				logger.error(`Failed to ${name} a room task`, error, { store: 'taskCycle', action: name, roomTaskId })
-				if (error?.status === 409) {
+				if (error?.status === 409 && refresh) {
 					roomTasksStore.refreshDerivedProjections({ rows: true })
 				}
 				throw error

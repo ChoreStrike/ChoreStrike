@@ -38,28 +38,25 @@ class WorkShareMapper extends QBMapper {
 	}
 
 	/**
-	 * Selected allocation of a bounded completion page in one query.
+	 * Selected allocation of many completions: one query per 500 ids, so
+	 * the weeks of a ranking period never send a longer list (D-092-89).
 	 *
 	 * @param int[] $completionIds
 	 * @return array<int, list<WorkShare>> completionId => selected shares
 	 */
 	public function findSelectedByCompletionIds(array $completionIds): array {
-		$completionIds = array_values(array_unique(array_map('intval', $completionIds)));
-		if ($completionIds === []) {
-			return [];
-		}
-
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('ws.*')
-			->from($this->getTableName(), 'ws')
-			->innerJoin('ws', 'chorestrike_completed_tasks', 'ct', $qb->expr()->eq('ct.id', 'ws.completion_id'))
-			->where($qb->expr()->in('ws.completion_id', $qb->createNamedParameter($completionIds, IQueryBuilder::PARAM_INT_ARRAY)))
-			->andWhere($qb->expr()->eq('ws.allocation_revision', 'ct.allocation_revision'))
-			->orderBy('ws.id', 'ASC');
-
 		$sharesByCompletion = [];
-		foreach ($this->findEntities($qb) as $share) {
-			$sharesByCompletion[$share->getCompletionId()][] = $share;
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $completionIds))), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('ws.*')
+				->from($this->getTableName(), 'ws')
+				->innerJoin('ws', 'chorestrike_completed_tasks', 'ct', $qb->expr()->eq('ct.id', 'ws.completion_id'))
+				->where($qb->expr()->in('ws.completion_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('ws.allocation_revision', 'ct.allocation_revision'))
+				->orderBy('ws.id', 'ASC');
+			foreach ($this->findEntities($qb) as $share) {
+				$sharesByCompletion[$share->getCompletionId()][] = $share;
+			}
 		}
 		return $sharesByCompletion;
 	}
@@ -78,30 +75,6 @@ class WorkShareMapper extends QBMapper {
 			->addOrderBy('id', 'ASC');
 
 		return $this->findEntities($qb);
-	}
-
-	/**
-	 * Sum of every participant's selected share minor units of one
-	 * completion (the caller validates conservation when writing).
-	 *
-	 * @return array{energyMinor: int, coinMinor: int}
-	 */
-	public function sumRevision(int $completionId, int $allocationRevision): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->createFunction('COALESCE(SUM(energy_minor), 0) AS energy_minor'))
-			->addSelect($qb->createFunction('COALESCE(SUM(coin_minor), 0) AS coin_minor'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('completion_id', $qb->createNamedParameter($completionId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('allocation_revision', $qb->createNamedParameter($allocationRevision, IQueryBuilder::PARAM_INT)));
-
-		$result = $qb->executeQuery();
-		$row = $result->fetch();
-		$result->closeCursor();
-
-		return [
-			'energyMinor' => (int)($row['energy_minor'] ?? 0),
-			'coinMinor' => (int)($row['coin_minor'] ?? 0),
-		];
 	}
 
 	/**
@@ -303,13 +276,5 @@ class WorkShareMapper extends QBMapper {
 			->set('wallet_id', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
 			->where($qb->expr()->eq('wallet_id', $qb->createNamedParameter($walletId, IQueryBuilder::PARAM_INT)))
 			->executeStatement();
-	}
-
-	/**
-	 * Test-mode full reset: clear the table in safe order.
-	 */
-	public function deleteAll(): void {
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete($this->getTableName())->executeStatement();
 	}
 }

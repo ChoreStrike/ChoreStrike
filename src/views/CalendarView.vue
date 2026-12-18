@@ -4,7 +4,11 @@
 -->
 
 <template>
-	<div class="calendar-view" data-testid="calendar-view">
+	<div class="calendar-view" :class="{ 'cs-print-week': mode === 'week' }" data-testid="calendar-view">
+		<!-- On paper only (D-092-79): the household, the week and whose week it is. -->
+		<p class="print-heading" data-testid="calendar-print-heading">
+			{{ printHeading }}
+		</p>
 		<header class="calendar-header">
 			<h1>{{ t('chorestrike', 'Calendar') }}</h1>
 			<CalendarControls
@@ -19,6 +23,13 @@
 				:options="filterOptions"
 				:label="t('chorestrike', 'Task filter')"
 				testidPrefix="calendar-filter" />
+			<button v-if="mode === 'week'"
+				type="button"
+				class="print-button"
+				data-testid="calendar-print"
+				@click="printWeek">
+				{{ t('chorestrike', 'Print') }}
+			</button>
 		</header>
 		<p v-if="mode === 'week'" class="calendar-hint" data-testid="calendar-hint">
 			{{ t('chorestrike', 'A suggestion, not a plan: it adapts as soon as something is done or postponed.') }}
@@ -181,6 +192,14 @@ export default {
 			})
 		},
 
+		/** The heading of the printed week (FEAT-UX-027, D-092-79). */
+		printHeading() {
+			const parts = { house: this.houseStore.houseName, week: this.rangeLabel }
+			return this.filter === 'mine'
+				? t('chorestrike', '{house} · {week} · Tasks of {name}', { ...parts, name: this.userStore.currentUser?.displayName ?? '' })
+				: t('chorestrike', '{house} · {week} · Tasks of everyone', parts)
+		},
+
 		dayDetail() {
 			if (!this.selectedDay) {
 				return { scheduled: [], completed: [] }
@@ -236,6 +255,11 @@ export default {
 				return
 			}
 			await this.schedulingStore.fetchSuggestion(this.rangeStart, this.rangeEnd)
+		},
+
+		/** The browser's print dialog; the print style sheet lays the week out (D-092-79). */
+		printWeek() {
+			window.print()
 		},
 
 		navigate(direction) {
@@ -295,5 +319,16 @@ export default {
 .calendar-filter {
 	max-width: 20rem;
 	margin-block: 0.5rem 0;
+}
+
+.print-button {
+	min-height: 44px;
+	margin-block-start: 0.5rem;
+	padding: 0 0.9rem;
+	border: 1px solid var(--color-border-dark);
+	border-radius: 22px;
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	cursor: pointer;
 }
 </style>

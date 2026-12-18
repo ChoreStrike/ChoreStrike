@@ -95,9 +95,6 @@ class SetupControllerTest extends TestCase {
 
 	public function testApply_FirstRun_AppliesAndReturnsCounts(): void {
 		$this->stubHouse();
-		// CS-PLAN-062 §3.1: the first-run gate moved into the service
-		// transaction — the controller performs no pre-check of its own.
-		$this->houseService->expects($this->never())->method('hasFloors');
 
 		$payload = ['intensityLevel' => 'putzteufel', 'floors' => [['name' => 'GF', 'rooms' => []]]];
 		$this->request->method('getParams')->willReturn($payload);

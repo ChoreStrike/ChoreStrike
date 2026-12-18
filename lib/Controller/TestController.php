@@ -64,14 +64,19 @@ class TestController extends Controller {
 				]
 			], 400);
 		}
-		$closedWeekEvidence = $this->request->getParam('closedWeekEvidence');
-		if ($closedWeekEvidence !== null && ($closedWeekEvidence !== '1' || $profile !== 'family')) {
-			return new JSONResponse(['success' => false, 'error' => ['code' => 'INVALID_SEED_OPTION']], 400);
+		// Opt-in evidence of the family profile: `1` or absent.
+		$options = [];
+		foreach (['closedWeekEvidence', 'rankingEvidence'] as $option) {
+			$value = $this->request->getParam($option);
+			if ($value !== null && ($value !== '1' || $profile !== 'family')) {
+				return new JSONResponse(['success' => false, 'error' => ['code' => 'INVALID_SEED_OPTION']], 400);
+			}
+			$options[$option] = $value === '1';
 		}
 
 		try {
-			$result = $closedWeekEvidence === '1'
-				? $this->testDataService->seedFamily(true)
+			$result = in_array(true, $options, true)
+				? $this->testDataService->seedFamily($options['closedWeekEvidence'], $options['rankingEvidence'])
 				: $this->testDataService->seed($profile);
 
 			return new JSONResponse([

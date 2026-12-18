@@ -188,14 +188,4 @@ class PauseMapper extends QBMapper {
 			->where($qb->expr()->eq('subject_wallet_id', $qb->createNamedParameter($walletId, IQueryBuilder::PARAM_INT)))
 			->executeStatement();
 	}
-
-	/**
-	 * Delete the house's pauses (test-mode reset).
-	 */
-	public function deleteByHouseId(int $houseId): void {
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete($this->getTableName())
-			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->executeStatement();
-	}
 }

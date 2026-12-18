@@ -168,27 +168,15 @@ class CommandService {
 		?callable $authorizeUnderLock = null,
 		bool $audited = false,
 	): array {
-		if (trim($commandUuid) === '') {
-			throw new \InvalidArgumentException('commandUuid is required');
-		}
-		if (strlen($commandUuid) > self::MAX_COMMAND_UUID_LENGTH) {
-			throw new \InvalidArgumentException('commandUuid exceeds ' . self::MAX_COMMAND_UUID_LENGTH . ' characters');
-		}
-		if (trim($action) === '') {
-			throw new \InvalidArgumentException('action is required');
-		}
-		if (strlen($action) > self::MAX_ACTION_LENGTH) {
-			throw new \InvalidArgumentException('action exceeds ' . self::MAX_ACTION_LENGTH . ' characters');
-		}
+		$this->assertCommandKey($commandUuid, $action);
 
 		// RF-073-WP2-19: the ACTION IDENTITY is part of the receipt hash —
 		// one UUID reused across two different commands (even with an
 		// identical payload shape) must conflict, never replay the other
 		// command's result.
-		$identity = ['action' => $action, 'payload' => $payload];
-		$payloadHash = $this->hashPayload($identity);
+		$payloadHash = $this->hashPayload(['action' => $action, 'payload' => $payload]);
 
-		$outcome = $this->transactions->run(function () use ($houseId, $actorHouseUserId, $commandUuid, $action, $payloadHash, $identity, $fn, $authorizeUnderLock): array {
+		$outcome = $this->transactions->run(function () use ($houseId, $actorHouseUserId, $commandUuid, $action, $payloadHash, $fn, $authorizeUnderLock): array {
 			// FIRST lock of the documented order: the house row serializes
 			// every same-house command (receipt lookup + unique-key insert).
 			$this->houseMapper->findForUpdate($houseId);
@@ -203,61 +191,16 @@ class CommandService {
 
 			$existing = $this->receiptMapper->findByHouseActorUuid($houseId, $actorHouseUserId, $commandUuid);
 			if ($existing !== null) {
-				if (!hash_equals($existing->getPayloadHash(), $payloadHash)) {
-					// The refusal reaches the member's toast (final review of CS-PLAN-091).
-					throw new ConflictException($this->l10n->t('This action was already carried out with other details. Reload and try again.'));
-				}
-
-				$this->appLogger->info('Command replayed from receipt', [
-					'event' => 'command_replay',
-					'service' => 'CommandService',
-					'houseId' => $houseId,
-					'action' => $action,
-				]);
-
-				return [
-					// Freshly read by the caller from authorized projections
-					// when it needs current totals; the stored identity is
-					// the ORIGINAL result of the first execution.
-					'result' => $existing->getResultRefs() ?? [],
-					'receipt' => $existing,
-					'replay' => true,
-				];
+				return $this->replay($existing, $payloadHash, $houseId, $action);
 			}
 
 			$result = $fn();
 			if (!is_array($result)) {
 				throw new \InvalidArgumentException('Command aggregate must return its result identity array');
 			}
-
-			$receipt = new CommandReceipt();
-			$receipt->setHouseId($houseId);
-			$receipt->setActorHouseUserId($actorHouseUserId);
-			$receipt->setCommandUuid($commandUuid);
-			$receipt->setAction($action);
-			$receipt->setPayloadHash($payloadHash);
-			$receipt->setResultRefs($this->boundResultRefs($result));
-			$receipt->setStatus(CommandReceipt::STATUS_COMMITTED);
-			$receipt->setCreatedAt(new \DateTime());
-
-			try {
-				$inserted = $this->receiptMapper->insert($receipt);
-			} catch (\OCP\DB\Exception $e) {
-				// Lost a unique-key race (only possible for a caller that
-				// bypassed the house lock): map it to the same conflict
-				// semantics. Every OTHER DB failure (transient lock error,
-				// data-length, driver failure) propagates unchanged — both
-				// for honest error reporting and so the executor's
-				// transient-lock retry still recognizes it.
-				if ($e->getReason() !== \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
-					throw $e;
-				}
-				throw new ConflictException($this->l10n->t('This action is already being carried out. Reload and try again.'));
-			}
-
 			return [
 				'result' => $result,
-				'receipt' => $inserted,
+				'receipt' => $this->writeReceipt($houseId, $actorHouseUserId, $commandUuid, $action, $payloadHash, $result),
 				'replay' => false,
 			];
 		});
@@ -271,6 +214,80 @@ class CommandService {
 			]);
 		}
 		return $outcome;
+	}
+
+	/**
+	 * @throws \InvalidArgumentException on an empty or oversized UUID or action
+	 */
+	private function assertCommandKey(string $commandUuid, string $action): void {
+		if (trim($commandUuid) === '') {
+			throw new \InvalidArgumentException('commandUuid is required');
+		}
+		if (strlen($commandUuid) > self::MAX_COMMAND_UUID_LENGTH) {
+			throw new \InvalidArgumentException('commandUuid exceeds ' . self::MAX_COMMAND_UUID_LENGTH . ' characters');
+		}
+		if (trim($action) === '') {
+			throw new \InvalidArgumentException('action is required');
+		}
+		if (strlen($action) > self::MAX_ACTION_LENGTH) {
+			throw new \InvalidArgumentException('action exceeds ' . self::MAX_ACTION_LENGTH . ' characters');
+		}
+	}
+
+	/**
+	 * The answer of a stored receipt: its ORIGINAL result identity, which the
+	 * caller reads fresh from authorized projections when it needs current
+	 * totals. A reused key with another payload is refused.
+	 *
+	 * @return array{result: array<string, mixed>, receipt: CommandReceipt, replay: bool}
+	 * @throws ConflictException
+	 */
+	private function replay(CommandReceipt $existing, string $payloadHash, int $houseId, string $action): array {
+		if (!hash_equals($existing->getPayloadHash(), $payloadHash)) {
+			// The refusal reaches the member's toast (final review of CS-PLAN-091).
+			throw new ConflictException($this->l10n->t('This action was already carried out with other details. Reload and try again.'));
+		}
+		$this->appLogger->info('Command replayed from receipt', [
+			'event' => 'command_replay',
+			'service' => 'CommandService',
+			'houseId' => $houseId,
+			'action' => $action,
+		]);
+		return ['result' => $existing->getResultRefs() ?? [], 'receipt' => $existing, 'replay' => true];
+	}
+
+	/**
+	 * Store the receipt of a first execution in the command's transaction.
+	 *
+	 * @param array<string, mixed> $result The aggregate's result identity
+	 * @throws ConflictException when a caller that bypassed the house lock lost the unique-key race
+	 * @throws \OCP\DB\Exception for any other database failure, unchanged so that a transient lock error stays retryable
+	 */
+	private function writeReceipt(int $houseId, int $actorHouseUserId, string $commandUuid, string $action, string $payloadHash, array $result): CommandReceipt {
+		$receipt = new CommandReceipt();
+		$receipt->setHouseId($houseId);
+		$receipt->setActorHouseUserId($actorHouseUserId);
+		$receipt->setCommandUuid($commandUuid);
+		$receipt->setAction($action);
+		$receipt->setPayloadHash($payloadHash);
+		$receipt->setResultRefs($this->boundResultRefs($result));
+		$receipt->setStatus(CommandReceipt::STATUS_COMMITTED);
+		$receipt->setCreatedAt(new \DateTime());
+
+		try {
+			return $this->receiptMapper->insert($receipt);
+		} catch (\OCP\DB\Exception $e) {
+			// Lost a unique-key race (only possible for a caller that
+			// bypassed the house lock): map it to the same conflict
+			// semantics. Every OTHER DB failure (transient lock error,
+			// data-length, driver failure) propagates unchanged — both
+			// for honest error reporting and so the executor's
+			// transient-lock retry still recognizes it.
+			if ($e->getReason() !== \OCP\DB\Exception::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				throw $e;
+			}
+			throw new ConflictException($this->l10n->t('This action is already being carried out. Reload and try again.'));
+		}
 	}
 
 	/**

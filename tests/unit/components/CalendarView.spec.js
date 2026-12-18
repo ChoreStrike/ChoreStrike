@@ -7,7 +7,10 @@ import { api } from '../../../src/services/api.js'
 import { addDaysToKey, todayKeyInZone } from '../../../src/utils/dateKeys.js'
 
 jest.mock('@nextcloud/l10n', () => ({
-	translate: jest.fn((app, text) => text),
+	// The print heading fills its placeholders; every other text stays its key.
+	translate: jest.fn((app, text, params) => (text.startsWith('{house}')
+		? Object.entries(params ?? {}).reduce((label, [key, value]) => label.replaceAll(`{${key}}`, String(value)), text)
+		: text)),
 }))
 
 jest.mock('../../../src/services/api.js', () => ({
@@ -275,6 +278,39 @@ describe('CalendarView', () => {
 			expect(wrapper.vm.rangeStart > horizon().horizonEndOn).toBe(true)
 			expect(wrapper.find('[data-testid="calendar-error"]').exists()).toBe(false)
 			expect(wrapper.findAll('[data-testid="calendar-agenda-entry"] .entry-name').map((name) => name.text())).toEqual(['Far ahead'])
+		})
+
+		// FEAT-UX-027 (CS-PLAN-092 D-092-79): the printable week.
+		it('prints the week through the browser\'s dialog, without a read, under a heading for the paper', async () => {
+			const print = jest.spyOn(window, 'print').mockImplementation(() => {})
+			try {
+				const wrapper = await mountWeek()
+				useUserStore().currentUser = { ...useUserStore().currentUser, displayName: 'Mom' }
+				await flush()
+				const reads = api.get.mock.calls.length
+
+				await wrapper.get('[data-testid="calendar-print"]').trigger('click')
+
+				expect(print).toHaveBeenCalledTimes(1)
+				expect(api.get.mock.calls.length).toBe(reads)
+				expect(wrapper.get('[data-testid="calendar-view"]').classes()).toContain('cs-print-week')
+				const heading = () => wrapper.get('[data-testid="calendar-print-heading"]').text()
+				// One text with its placeholders, so a language may order it (i18n.md).
+				expect(heading()).toBe(`My House · ${wrapper.vm.rangeLabel} · Tasks of Mom`)
+				await wrapper.get('[data-testid="calendar-filter-all"]').trigger('click')
+				expect(heading()).toBe(`My House · ${wrapper.vm.rangeLabel} · Tasks of everyone`)
+			} finally {
+				print.mockRestore()
+			}
+		})
+
+		it('offers no print for the month grid', async () => {
+			const wrapper = await mountWeek()
+
+			await wrapper.get('[data-testid="calendar-mode-month"]').trigger('click')
+
+			expect(wrapper.find('[data-testid="calendar-print"]').exists()).toBe(false)
+			expect(wrapper.get('[data-testid="calendar-view"]').classes()).not.toContain('cs-print-week')
 		})
 	})
 })

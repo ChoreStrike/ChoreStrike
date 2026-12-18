@@ -40,8 +40,6 @@ export const useUserStore = defineStore('user', {
 
 		role: (state) => state.currentUser?.role ?? null,
 
-		isChild: (state) => state.currentUser?.role === 'child',
-
 		/**
 		 * Task-domain management surface (decision D5): owners and members
 		 * may create/edit/delete/assign tasks; children execute only.
@@ -89,11 +87,15 @@ export const useUserStore = defineStore('user', {
 						// not a member of the house — removed or never
 						// invited. The app renders the explicit
 						// NotAuthorizedState for it.
-						if (error?.status === 403 || error?.code === 'FORBIDDEN') {
+						// It is the expected answer after leaving, so it is no error.
+						const denied = error?.status === 403 || error?.code === 'FORBIDDEN'
+						if (denied) {
 							this.membership = 'denied'
+							logger.warn('Current user has no membership', { store: 'user', action: 'initializeCurrentUser' })
+						} else {
+							logger.error('Failed to initialize current user', error, { store: 'user', action: 'initializeCurrentUser' })
 						}
 						this.error = error.message
-						logger.error('Failed to initialize current user', error, { store: 'user', action: 'initializeCurrentUser' })
 					}
 					throw error
 				})
@@ -262,6 +264,26 @@ export const useUserStore = defineStore('user', {
 			} catch (error) {
 				this.error = error.message
 				logger.error('Failed to remove user', error, { store: 'user', action: 'removeUser', userId })
+				throw error
+			} finally {
+				this.loading = false
+			}
+		},
+
+		/**
+		 * The calling member leaves the household (D-092-81). The server takes
+		 * the member from the session; afterwards the account has no
+		 * membership, so the caller drops the house-scoped stores and reads
+		 * the identity again.
+		 */
+		async leaveHouse() {
+			this.loading = true
+			this.error = null
+			try {
+				await api.post('/api/v1/users/leave')
+			} catch (error) {
+				this.error = error.message
+				logger.error('Failed to leave the household', error, { store: 'user', action: 'leaveHouse', code: error?.code })
 				throw error
 			} finally {
 				this.loading = false

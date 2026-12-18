@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\ChoreStrike\Tests\Unit\Service;
 
 use OCA\ChoreStrike\Db\Pause;
+use OCA\ChoreStrike\Service\PauseHistory;
 use OCA\ChoreStrike\Service\PauseProjectionService;
 use PHPUnit\Framework\TestCase;
 
@@ -173,7 +174,7 @@ class PauseProjectionServiceTest extends TestCase {
 		// The preserved dates stay governed by the revision that recognized
 		// them; the boundary is the day AFTER the decision day.
 		self::assertSame([1 => 1], self::covering($revisions, '2026-10-06'));
-		self::assertSame('2026-10-07', PauseProjectionService::effectiveBoundaryKey($revisions[1]));
+		self::assertSame('2026-10-07', PauseHistory::effectiveBoundaryKey($revisions[1]));
 	}
 
 	public function testAbsentOn_MultipleShortenings_EachDecisionGovernsFromItsOwnBoundary(): void {
@@ -343,7 +344,7 @@ class PauseProjectionServiceTest extends TestCase {
 			$this->pause(Pause::STATE_ACKNOWLEDGED, '2026-10-05', '2026-10-07', groupId: 1, revision: 2, decidedAt: '2026-10-07 22:30:00', timezone: 'Europe/Berlin'),
 		];
 
-		self::assertSame('2026-10-09', PauseProjectionService::effectiveBoundaryKey($revisions[1]), 'the Berlin decision day is October 8, so the boundary is October 9');
+		self::assertSame('2026-10-09', PauseHistory::effectiveBoundaryKey($revisions[1]), 'the Berlin decision day is October 8, so the boundary is October 9');
 		self::assertArrayHasKey(11, self::absentOn($revisions, '2026-10-08', $current), 'Berlin today stays covered by the governing revision 1');
 		self::assertSame([], self::absentOn($revisions, '2026-10-09', $current), 'from the boundary the shortened revision governs');
 	}

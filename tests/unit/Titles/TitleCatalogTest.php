@@ -26,9 +26,9 @@ class TitleCatalogTest extends TestCase {
 
 	/** C3d: the effort/wallet title series (home_helpers/team_energy) retired. */
 	public function testRetiredPacks_AreAbsent(): void {
-		$this->assertFalse(TitleCatalog::isValidPack('home_helpers'));
-		$this->assertFalse(TitleCatalog::isValidPack('team_energy'));
-		$this->assertFalse(TitleCatalog::isValidPack('cozy_home'));
+		$this->assertNotContains('home_helpers', TitleCatalog::getPackKeys());
+		$this->assertNotContains('team_energy', TitleCatalog::getPackKeys());
+		$this->assertNotContains('cozy_home', TitleCatalog::getPackKeys());
 	}
 
 	public function testSeriesHasThreeAscendingTiers(): void {
@@ -62,14 +62,6 @@ class TitleCatalogTest extends TestCase {
 			TitleCatalog::SIGNAL_LONGEST_STREAK,
 			TitleCatalog::getPack(TitleCatalog::PACK_FAMILY_RHYTHM)['signal']
 		);
-	}
-
-	public function testIsValidPack_RetainedSeries_ReturnsTrue(): void {
-		$this->assertTrue(TitleCatalog::isValidPack('family_rhythm'));
-	}
-
-	public function testIsValidPack_UnknownSeries_ReturnsFalse(): void {
-		$this->assertFalse(TitleCatalog::isValidPack('does_not_exist'));
 	}
 
 	public function testGetPack_UnknownSeries_Throws(): void {

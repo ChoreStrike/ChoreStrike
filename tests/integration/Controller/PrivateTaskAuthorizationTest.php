@@ -9,7 +9,6 @@ use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Db\TaskMapper;
 use OCA\ChoreStrike\Exception\NotFoundException;
 use OCA\ChoreStrike\Service\CompletionService;
-use OCA\ChoreStrike\Service\TaskService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
 
 /**
@@ -252,29 +251,6 @@ class PrivateTaskAuthorizationTest extends IntegrationTestCase {
 		self::assertNull($rowsByTaskId[$this->privateTaskId]['taskName'], 'invisible task names are redacted');
 		self::assertArrayHasKey($this->publicTaskId, $rowsByTaskId);
 		self::assertSame('Public Dishes', $rowsByTaskId[$this->publicTaskId]['taskName']);
-	}
-
-	// ========== My-Private Endpoint ==========
-
-	public function testGetMyPrivateTasksReturnsOnlyOwnPrivate(): void {
-		$this->actingAs('priv_owner');
-		$taskService = \OC::$server->get(TaskService::class);
-
-		$myPrivate = $taskService->getMyPrivateTasks('priv_owner');
-		$myPrivateIds = array_map(fn (Task $t) => $t->getId(), $myPrivate);
-
-		self::assertContains($this->privateTaskId, $myPrivateIds);
-		self::assertNotContains($this->otherPrivateTaskId, $myPrivateIds);
-		self::assertNotContains($this->publicTaskId, $myPrivateIds);
-	}
-
-	public function testGetMyPrivateTasksReturnsEmptyForUserWithNoPrivateTasks(): void {
-		$this->actingAs('priv_child');
-		$taskService = \OC::$server->get(TaskService::class);
-
-		$myPrivate = $taskService->getMyPrivateTasks('priv_child');
-
-		self::assertEmpty($myPrivate);
 	}
 
 	// ========== Completion Gate ==========

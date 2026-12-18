@@ -85,6 +85,30 @@ function Add-ProofLog {
     [IO.File]::AppendAllText($Path, ($Lines -join "`n") + "`n")
 }
 
+# TECH-TEST-016: differences Nextcloud's schema check reports for a ChoreStrike
+# table that come from a provider, not from a step. Each entry is a pattern of
+# one reported line; anything else fails the proof.
+# SQLite keeps no column comments: the CREATE TABLE the SQLite platform writes
+# carries none, on a fresh install and after an upgrade alike (2026-12-18, P1
+# and P4), so every column a step gave a comment reads as differing in it. A
+# difference in anything besides the comment still fails.
+$AppSchemaExceptions = @{
+    mysql = @()
+    pgsql = @()
+    sqlite = @("^\s*(-\s+)?oc_chorestrike_\w+: column '\w+' differs in: comment$")
+}
+
+function Get-AppSchemaDifferences {
+    # The lines of `occ db:schema:check -v` that name a ChoreStrike table, less
+    # the provider's named exceptions. Core tables are Nextcloud's own matter.
+    param([object[]]$Lines, [string]$Provider)
+    $exceptions = @($AppSchemaExceptions[$Provider])
+    return @($Lines | ForEach-Object { "$_" } | Where-Object { $_ -match '(^|\s)\w*chorestrike_\w+' } | Where-Object {
+        $line = $_
+        @($exceptions | Where-Object { $line -match $_ }).Count -eq 0
+    })
+}
+
 function Get-ProjectResidue {
     param([string]$Project, [scriptblock]$Operation)
     # Compose exits 0 even when it leaves a network "still in use"; only empty
@@ -164,6 +188,16 @@ if ($SelfTest) {
         throw 'Teardown must query every owned resource kind and report what remains.'
     }
     'Preservation teardown residue self-test: PASS'
+    $check = @("oc_sharing_share_recipients: unexpected index 'uniq_7346'", "oc_chorestrike_tasks: column 'name' differs", 'all good')
+    $found = @(Get-AppSchemaDifferences $check 'pgsql')
+    if ($found.Count -ne 1 -or $found[0] -notmatch '^oc_chorestrike_tasks:') { throw 'The schema check must name exactly the ChoreStrike tables.' }
+    if (@(Get-AppSchemaDifferences @('Schema is up to date') 'sqlite').Count -ne 0) { throw 'A clean schema check must report nothing.' }
+    $comment = "oc_chorestrike_tasks: column 'allow_teamwork' differs in: comment"
+    $type = "oc_chorestrike_completed_tasks: column 'coin_factors' differs in: type"
+    if (@(Get-AppSchemaDifferences @($comment) 'sqlite').Count -ne 0) { throw 'SQLite keeps no column comments: a comment alone is its named exception.' }
+    if (@(Get-AppSchemaDifferences @($comment) 'pgsql').Count -ne 1) { throw 'The comment exception is SQLite''s alone.' }
+    if (@(Get-AppSchemaDifferences @($type, "oc_chorestrike_tasks: column 'name' differs in: comment, type") 'sqlite').Count -ne 2) { throw 'Any other SQLite difference still fails.' }
+    'Preservation schema-check filter self-test: PASS'
     $log = [IO.Path]::GetTempFileName()
     try {
         [IO.File]::AppendAllText($log, "initial`n")
@@ -192,14 +226,14 @@ $start = Get-Date
 "Preservation target: $project (proof $($Proof.ToUpper()), provider $Provider, row $Row)"
 
 function Invoke-Docker {
-    param([string[]]$Arguments, [int]$ExpectedExitCode = 0)
+    param([string[]]$Arguments, [int[]]$ExpectedExitCode = @(0))
     $ErrorActionPreference = 'Continue'
     $output = & docker @Arguments 2>&1
     $exitCode = $LASTEXITCODE
     $sanitized = Get-SanitizedArguments $Arguments
     [IO.File]::AppendAllText((Join-Path $evidence 'commands.log'),
         '> docker ' + ($sanitized -join ' ') + "`n" + ($output -join "`n") + "`nexit=$exitCode expected=$ExpectedExitCode`n")
-    if ($exitCode -ne $ExpectedExitCode) { throw "Docker operation failed (exit $exitCode); private commands.log retains diagnostics." }
+    if ($ExpectedExitCode -notcontains $exitCode) { throw "Docker operation failed (exit $exitCode); private commands.log retains diagnostics." }
     return $output
 }
 
@@ -319,6 +353,18 @@ function Invoke-SchemaParity {
     if (($output | Out-String) -notmatch 'OK \(2 tests') { throw 'Read-only schema/provider parity proofs failed on the preserved instance.' }
 }
 
+function Assert-AppSchemaCheck {
+    # TECH-TEST-016: Nextcloud's own schema comparison (the one `occ upgrade`
+    # ends with) names no ChoreStrike table. Exit 1 means it found a difference
+    # somewhere; the core's own differences are kept in the evidence only.
+    param([string]$Container, [string]$Stage)
+    $output = Invoke-Docker @('exec', '-u', 'www-data', '-w', '/var/www/html', $Container, 'php', 'occ', 'db:schema:check', '-v') -ExpectedExitCode @(0, 1)
+    Add-ProofLog (Join-Path $evidence "schema-check-$Stage.log") @($output)
+    $differences = @(Get-AppSchemaDifferences @($output) $Provider)
+    if ($differences.Count -ne 0) { throw "Nextcloud's schema check names ChoreStrike tables after $Stage`: $($differences -join '; ')" }
+    return @($output).Count
+}
+
 function Invoke-StagedProof {
     # P1: same frozen build, container recreation on the same owned named volumes.
     # P2: pinned previous-patch source install, populated, then the official
@@ -370,11 +416,13 @@ function Invoke-StagedProof {
     $verification = Invoke-Fixture $container 'verify'
     $postcheck = Invoke-Fixture $container 'postcheck'
     if ($SourcePatch -eq 'previous') { Invoke-SchemaParity $container }
+    # P1: the install of the current build; P2: after the Nextcloud upgrade.
+    $schemaCheckLines = Assert-AppSchemaCheck $container ($(if ($SourcePatch -eq 'previous') { 'nextcloud-upgrade' } else { 'install' }))
     return [ordered]@{
         sourceImage = $sourceImage; targetImage = $targetImage; migrations = $migrationCount
         versionBefore = $identityBefore.version; versionAfter = $identityAfter.version
         volumesPreserved = $volumesBefore.Count; verify = ($verification | Out-String).Trim()
-        postcheck = ($postcheck | Out-String).Trim()
+        postcheck = ($postcheck | Out-String).Trim(); schemaCheckLines = $schemaCheckLines
     }
 }
 
@@ -721,6 +769,7 @@ function Invoke-AppUpgradeProof {
     if (($second | Out-String) -notmatch 'No upgrade required\.') { throw 'A second upgrade still found work.' }
     $verifyAgain = Invoke-UpgradeFixture $container 'verify'
     Invoke-SchemaParity $container
+    $schemaCheckLines = Assert-AppSchemaCheck $container 'app-upgrade'
     $postcheck = Invoke-UpgradeFixture $container 'postcheck'
     return [ordered]@{
         image = $image; databaseImage = $dbImage; nextcloud = $identityAfter.version
@@ -728,6 +777,7 @@ function Invoke-AppUpgradeProof {
         candidateVersion = $targetVersion; versionStamped = [bool]$StampVersion
         migrationsBefore = @($identityBefore.migrations).Count; migrationsAfter = $migrationCount; appliedByUpgrade = ($applied -join ',')
         upgradeOutputLines = @($upgrade).Count; seed = $seed; verify = $verify; verifyAfterSecondUpgrade = $verifyAgain; postcheck = $postcheck
+        schemaCheckLines = $schemaCheckLines
     }
 }
 

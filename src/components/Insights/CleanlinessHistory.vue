@@ -94,22 +94,19 @@ import { computed, onMounted, ref } from 'vue'
 import ErrorState from '../Common/ErrorState.vue'
 import SegmentedSwitch from '../Common/SegmentedSwitch.vue'
 import CleanlinessChart from './CleanlinessChart.vue'
+import { EVALUATION_PERIODS, usePeriodSwitch } from '../../composables/usePeriodSwitch.js'
 import { useCleanlinessHistoryStore } from '../../store/cleanlinessHistory.js'
 import { useRoomsStore } from '../../store/rooms.js'
 import { formatPastDayKey } from '../../utils/dateKeys.js'
 import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 
-const PERIODS = [4, 12]
-
 const store = useCleanlinessHistoryStore()
 const roomsStore = useRoomsStore()
-// The store keeps the last answer: coming back starts on the period it shows.
-const weeks = ref(PERIODS.includes(store.view?.weeks) ? store.view.weeks : PERIODS[0])
+// The line of the old period stays until the answer of the new one is there.
+const { weeks, periodOptions, choosePeriod } = usePeriodSwitch(EVALUATION_PERIODS, store.view?.weeks, (count) => store.fetch(count))
 /** `house`, `floor:<id>` or `room:<id>`. */
 const subject = ref('house')
-
-const periodOptions = computed(() => PERIODS.map((count) => ({ value: String(count), label: t('chorestrike', 'Last {n} weeks', { n: count }) })))
 
 /**
  * The floors of the answer in the household's order, each with its rooms.
@@ -161,15 +158,6 @@ onMounted(async () => {
 		}
 	}
 })
-
-/**
- * Takes a period and reads it; the line of the old one stays until the answer is there.
- * @param {string} value A period of the switch.
- */
-function choosePeriod(value) {
-	weeks.value = Number(value)
-	store.fetch(weeks.value)
-}
 </script>
 
 <style scoped>

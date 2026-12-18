@@ -641,6 +641,71 @@ class UserControllerTest extends TestCase {
 	}
 
 	/**
+	 * POST /users/leave (D-092-81): the controller passes only the instance
+	 * house; the member comes from the session inside the service.
+	 */
+	public function testLeave_DelegatesWithTheHouseOnly(): void {
+		$this->expectLeaveHouse(3);
+		$this->houseService->expects($this->once())->method('leaveHouse')->with(3);
+
+		$response = $this->controller->leave();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertSame(['success' => true, 'data' => ['left' => true]], $response->getData());
+	}
+
+	/**
+	 * The method takes no parameter, so no request can name another member.
+	 */
+	public function testLeave_TakesNoMemberFromTheRequest(): void {
+		$this->assertSame(0, (new \ReflectionMethod(UserController::class, 'leave'))->getNumberOfParameters());
+	}
+
+	/**
+	 * Each refusal keeps its stable code, its status and the service's
+	 * translated message; anything else is the generic error.
+	 *
+	 * @dataProvider leaveRefusalProvider
+	 */
+	public function testLeave_MapsEachRefusal(\Exception $refusal, int $status, string $code): void {
+		$this->expectLeaveHouse(3);
+		$this->houseService->method('leaveHouse')->willThrowException($refusal);
+
+		$response = $this->controller->leave();
+
+		$this->assertSame($status, $response->getStatus());
+		$this->assertFalse($response->getData()['success']);
+		$this->assertSame($code, $response->getData()['error']['code']);
+	}
+
+	/**
+	 * @return array<string, array{0: \Exception, 1: int, 2: string}>
+	 */
+	public static function leaveRefusalProvider(): array {
+		return [
+			'child' => [new \OCA\ChoreStrike\Exception\CannotLeaveAsChildException('child'), 403, 'CANNOT_LEAVE_AS_CHILD'],
+			'last owner' => [new \OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException('last'), 409, 'CANNOT_LEAVE_LAST_OWNER'],
+			'no member' => [new \OCA\ChoreStrike\Exception\ForbiddenException('no member'), 403, 'FORBIDDEN'],
+			'anything else' => [new \RuntimeException('database gone'), 500, 'LEAVE_ERROR'],
+		];
+	}
+
+	public function testLeave_RefusalCarriesTheServiceMessage(): void {
+		$this->expectLeaveHouse(3);
+		$this->houseService->method('leaveHouse')
+			->willThrowException(new \OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException('You are the only owner.'));
+
+		$this->assertSame('You are the only owner.', $this->controller->leave()->getData()['error']['message']);
+	}
+
+	private function expectLeaveHouse(int $houseId): void {
+		$house = new House();
+		$house->setId($houseId);
+		$this->houseService->method('getInstanceId')->willReturn('instance-123');
+		$this->houseService->method('getOrCreateHouse')->willReturn($house);
+	}
+
+	/**
 	 * CS-PLAN-081 H3 (Q-081-02): the membership mutation endpoints carry the
 	 * native per-user throttle contract — 60 calls per 300 elapsed seconds,
 	 * separately per endpoint — as a public UserRateLimit attribute.
@@ -664,6 +729,7 @@ class UserControllerTest extends TestCase {
 		return [
 			'invite' => ['invite'],
 			'remove' => ['remove'],
+			'leave' => ['leave'],
 			'updateRole' => ['updateRole'],
 		];
 	}

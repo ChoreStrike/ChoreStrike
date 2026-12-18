@@ -70,6 +70,7 @@ jest.mock('../../../src/components/Members/MemberList.vue', () => mockCategory('
 jest.mock('../../../src/components/Scheduling/AvailabilitySettings.vue', () => mockCategory('AvailabilitySettings'))
 jest.mock('../../../src/components/Settings/RewardSettings.vue', () => mockCategory('RewardSettings'))
 jest.mock('../../../src/components/Settings/ArcadeSettings.vue', () => mockCategory('ArcadeSettings'))
+jest.mock('../../../src/components/Settings/LeaveHouseholdSettings.vue', () => mockCategory('LeaveHouseholdSettings'))
 
 const PERSONAL = ['title', 'notifications', 'appearance', 'planning']
 const HOUSEHOLD = ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade']
@@ -84,6 +85,8 @@ describe('Settings.vue', () => {
 	beforeEach(() => {
 		mockRoute = { query: {} }
 		mockUserState.isHouseOwner = true
+		// Without a role the leave category stays out of the lists below.
+		mockUserState.role = undefined
 		mockMounted.length = 0
 		mockPreferencesState.fetchPreferences.mockClear().mockResolvedValue()
 		mockRouter.replace.mockClear().mockResolvedValue()
@@ -222,6 +225,27 @@ describe('Settings.vue', () => {
 	it('never shows a member a household category, also by a link', async () => {
 		mockUserState.isHouseOwner = false
 		mockRoute = { query: { category: 'arcade' } }
+		const wrapper = mountSettings()
+		await flushPromises()
+
+		expect(shown(wrapper)).toEqual(PERSONAL)
+		expect(mockMounted).toEqual([])
+	})
+
+	it.each([['owner', true], ['member', false]])('offers the %s to leave the household, last among the personal categories (D-092-81)', async (role, isHouseOwner) => {
+		mockUserState.role = role
+		mockUserState.isHouseOwner = isHouseOwner
+		const wrapper = mountSettings()
+
+		expect(shown(wrapper)).toEqual([...PERSONAL, 'leave'])
+		await toggle(wrapper, 'leave').trigger('click')
+		expect(wrapper.find('[data-testid="stub-LeaveHouseholdSettings"]').exists()).toBe(true)
+	})
+
+	it('offers a child no way to leave, also by a link (Q-092-13)', async () => {
+		mockUserState.role = 'child'
+		mockUserState.isHouseOwner = false
+		mockRoute = { query: { category: 'leave' } }
 		const wrapper = mountSettings()
 		await flushPromises()
 

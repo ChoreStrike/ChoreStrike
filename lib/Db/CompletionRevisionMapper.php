@@ -36,23 +36,6 @@ class CompletionRevisionMapper extends QBMapper {
 	}
 
 	/**
-	 * The highest audit revision recorded for a completion (the next
-	 * revision is max + 1; the initial completion writes revision 0).
-	 */
-	public function maxRevisionOf(int $completionId): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->createFunction('COALESCE(MAX(revision), -1)'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('completion_id', $qb->createNamedParameter($completionId, IQueryBuilder::PARAM_INT)));
-
-		$result = $qb->executeQuery();
-		$max = $result->fetchOne();
-		$result->closeCursor();
-
-		return (int)$max;
-	}
-
-	/**
 	 * The corrections of the given kinds in a house since an instant,
 	 * newest first, each with the room task of its completion (the recent
 	 * activity shows date changes and deletions, ADR-021 decision 9). The
@@ -105,13 +88,5 @@ class CompletionRevisionMapper extends QBMapper {
 			->set('actor_house_user_id', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL))
 			->where($qb->expr()->eq('actor_house_user_id', $qb->createNamedParameter($houseUserId, IQueryBuilder::PARAM_INT)))
 			->executeStatement();
-	}
-
-	/**
-	 * Test-mode full reset: clear the table in safe order.
-	 */
-	public function deleteAll(): void {
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete($this->getTableName())->executeStatement();
 	}
 }

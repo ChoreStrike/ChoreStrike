@@ -53,23 +53,6 @@ class MemberPreferenceMapper extends QBMapper {
 	}
 
 	/**
-	 * Every preference row of one membership across all houses (erasure
-	 * sweep input for a specific membership id namespace).
-	 *
-	 * @return MemberPreference[]
-	 */
-	public function findAllByHouseUserIds(array $houseUserIds): array {
-		if ($houseUserIds === []) {
-			return [];
-		}
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->in('house_user_id', $qb->createNamedParameter($houseUserIds, IQueryBuilder::PARAM_INT_ARRAY)));
-		return $this->findEntities($qb);
-	}
-
-	/**
 	 * Insert-or-return: the unique (house, membership) identity supplies
 	 * idempotency for concurrent first writes — a lost race re-reads the
 	 * winner's row. Called inside the owning house-first transaction.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Integration\Setup;
 
+use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Exception\ConflictException;
-use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\HouseSetupService;
 use OCA\ChoreStrike\Service\TemplateService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
@@ -23,7 +23,7 @@ use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
  */
 class HouseSetupIntegrationTest extends IntegrationTestCase {
 	private HouseSetupService $setupService;
-	private HouseService $houseService;
+	private FloorMapper $floorMapper;
 	private int $houseId;
 	/** @var int[] Owned setup houses whose new task definitions must be registered. */
 	private array $setupHouseIds = [];
@@ -32,7 +32,7 @@ class HouseSetupIntegrationTest extends IntegrationTestCase {
 		parent::setUp();
 
 		$this->setupService = \OC::$server->get(HouseSetupService::class);
-		$this->houseService = \OC::$server->get(HouseService::class);
+		$this->floorMapper = \OC::$server->get(FloorMapper::class);
 
 		$owner = 'setup-owner-' . uniqid();
 		$this->houseId = $this->createHouse($owner);
@@ -118,7 +118,7 @@ class HouseSetupIntegrationTest extends IntegrationTestCase {
 		$this->assertSame([], $result['skipped']);
 
 		// The house is now "set up": it has floors.
-		$this->assertTrue($this->houseService->hasFloors($this->houseId));
+		$this->assertGreaterThan(0, $this->floorMapper->countByHouseId($this->houseId));
 
 		// Rooms carry the room_type column.
 		$qb = $this->db->getQueryBuilder();
@@ -354,6 +354,6 @@ class HouseSetupIntegrationTest extends IntegrationTestCase {
 		}
 
 		// Validation fails before the transaction — zero structure persisted.
-		$this->assertFalse($this->houseService->hasFloors($this->houseId));
+		$this->assertSame(0, $this->floorMapper->countByHouseId($this->houseId));
 	}
 }

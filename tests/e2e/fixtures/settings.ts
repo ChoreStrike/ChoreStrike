@@ -11,7 +11,7 @@ import { expect } from '@playwright/test'
 
 const HOUSEHOLD = ['house', 'members', 'member-planning', 'structure', 'categories', 'rewards', 'arcade'] as const
 
-export type SettingsCategory = typeof HOUSEHOLD[number] | 'notifications' | 'appearance' | 'planning' | 'title'
+export type SettingsCategory = typeof HOUSEHOLD[number] | 'notifications' | 'appearance' | 'planning' | 'title' | 'leave'
 
 /**
  * On the Settings page: show the area of a category and expand it, unless

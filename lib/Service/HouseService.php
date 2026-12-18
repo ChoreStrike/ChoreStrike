@@ -8,20 +8,19 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Service;
 
-use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Db\DigestChangeMapper;
 use OCA\ChoreStrike\Db\DigestSlotMapper;
-use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\MemberPreferenceMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
 use OCA\ChoreStrike\Db\TransactionExecutor;
 use OCA\ChoreStrike\Exception\CannotDemoteSelfException;
+use OCA\ChoreStrike\Exception\CannotLeaveAsChildException;
+use OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException;
 use OCA\ChoreStrike\Exception\CannotRemoveOwnerException;
 use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Exception\ForbiddenException;
@@ -40,14 +39,10 @@ class HouseService {
 	public const VALID_ROLES = ['owner', 'member', 'child'];
 
 	private HouseMapper $houseMapper;
-	private FloorMapper $floorMapper;
 	private RoomMapper $roomMapper;
-	private RoomTaskMapper $roomTaskMapper;
-	private CompletedTaskMapper $completedTaskMapper;
 	private HouseUserMapper $houseUserMapper;
 	private TaskAssigneeMapper $taskAssigneeMapper;
 	private WalletService $walletService;
-	private RewardConfigService $rewardConfigService;
 	private CycleProjection $cycleProjection;
 	private PauseService $pauseService;
 	private RoomCleanliness $roomCleanliness;
@@ -69,14 +64,10 @@ class HouseService {
 
 	public function __construct(
 		HouseMapper $houseMapper,
-		FloorMapper $floorMapper,
 		RoomMapper $roomMapper,
-		RoomTaskMapper $roomTaskMapper,
-		CompletedTaskMapper $completedTaskMapper,
 		HouseUserMapper $houseUserMapper,
 		TaskAssigneeMapper $taskAssigneeMapper,
 		WalletService $walletService,
-		RewardConfigService $rewardConfigService,
 		CycleProjection $cycleProjection,
 		PauseService $pauseService,
 		RoomCleanliness $roomCleanliness,
@@ -97,14 +88,10 @@ class HouseService {
 		RewardRequestService $rewardRequestService,
 	) {
 		$this->houseMapper = $houseMapper;
-		$this->floorMapper = $floorMapper;
 		$this->roomMapper = $roomMapper;
-		$this->roomTaskMapper = $roomTaskMapper;
-		$this->completedTaskMapper = $completedTaskMapper;
 		$this->houseUserMapper = $houseUserMapper;
 		$this->taskAssigneeMapper = $taskAssigneeMapper;
 		$this->walletService = $walletService;
-		$this->rewardConfigService = $rewardConfigService;
 		$this->cycleProjection = $cycleProjection;
 		$this->pauseService = $pauseService;
 		$this->roomCleanliness = $roomCleanliness;
@@ -262,11 +249,9 @@ class HouseService {
 		$actor = $this->authorization->requireHouseOwner($houseUser->getHouseId());
 		$this->assertRemovableBy($houseUser, $actor);
 
-		$ncUserId = $houseUser->getNextcloudUserId();
 		$houseId = $houseUser->getHouseId();
-		$walletId = $houseUser->getWalletId();
 
-		$this->transactions->run(function () use ($houseUserId, $ncUserId, $houseId, $walletId, &$actor): void {
+		$this->transactions->run(function () use ($houseUserId, $houseId, &$actor): void {
 			// FIRST lock of the documented order: the house row, then the
 			// membership row — the owner invariants are re-checked on the
 			// LOCKED rows (a promotion/demotion racing the read can never
@@ -275,34 +260,7 @@ class HouseService {
 			$actor = $this->authorization->requireHouseOwner($houseId);
 			$houseUser = $this->houseUserMapper->findForUpdate($houseUserId);
 			$this->assertRemovableBy($houseUser, $actor);
-
-			// CS-PLAN-070 WP7 (CS-PLAN-078 §3.4, C4): cancel every
-			// unfulfilled reward request and release its reservation in the
-			// SAME source aggregate, BEFORE access ends — with the acting
-			// owner as the audit/digest actor. Booked value and terminal
-			// history are preserved for the retained wallet.
-			if ($walletId !== null) {
-				$this->rewardRequestService->handleMembershipRemovedUnderLock($houseId, $walletId, $actor);
-			}
-
-			$this->taskAssigneeMapper->deleteByUserForHouse($ncUserId, $houseId);
-			$this->houseUserMapper->delete($houseUser);
-
-			// CS-PLAN-070 WP4 (Q-075-01 A) / WP5 (CS-PLAN-076 §3.7): the
-			// preference row AND both digest tables are membership-keyed —
-			// they die with the membership; a rejoin starts quiet/off
-			// (C5h).
-			$this->memberPreferenceMapper->deleteByHouseAndUser($houseId, (int)$houseUser->getId());
-			$this->digestSlotMapper->deleteByHouseAndUser($houseId, (int)$houseUser->getId());
-			$this->digestChangeMapper->deleteByHouseAndUser($houseId, (int)$houseUser->getId());
-
-			// CS-PLAN-073 WP2 (Q-073-03): cancel the departing member's
-			// pending personal pause requests and converge the suspension
-			// facts — future personal-pause effects stop at departure
-			// (already neutral history stays), rejoin requires a new pause.
-			if ($walletId !== null) {
-				$this->pauseService->handleMembershipRemovedUnderLock($houseId, $walletId);
-			}
+			$this->departUnderLock($houseUser, $actor);
 		});
 
 		// Q-081-03 operational audit: success only AFTER the transaction
@@ -328,6 +286,90 @@ class HouseService {
 	private function assertRemovableBy(HouseUser $target, HouseUser $actor): void {
 		if ((int)$target->getId() === (int)$actor->getId()) {
 			throw new CannotRemoveOwnerException($this->l10n->t('You cannot remove yourself from the house'));
+		}
+	}
+
+	/**
+	 * The calling member leaves the house (FEAT-UX-015, CS-PLAN-092 D-092-81).
+	 *
+	 * The member comes from the session, never from the request. A child is
+	 * refused (Q-092-13) and so is the house's only owner; both are checked
+	 * again on the locked house and membership rows, so two owners leaving
+	 * at once leave one behind. The departure is the one of a removal, with
+	 * the leaving member as the actor of the reward hook.
+	 *
+	 * @throws CannotLeaveAsChildException if the caller has the child role
+	 * @throws CannotLeaveLastOwnerException if the caller is the only owner
+	 * @throws ForbiddenException if the caller is no member of the house
+	 */
+	public function leaveHouse(int $houseId): void {
+		$this->assertMayLeave($this->authorization->assertHouseMember($houseId));
+		$memberId = null;
+
+		$this->transactions->run(function () use ($houseId, &$memberId): void {
+			// House row first, then the membership row: a removal, a role
+			// change or another owner's departure is either done or waits.
+			$this->houseMapper->findForUpdate($houseId);
+			$memberId = (int)$this->authorization->assertHouseMember($houseId)->getId();
+			$member = $this->houseUserMapper->findForUpdate($memberId);
+			$this->assertMayLeave($member);
+			$this->departUnderLock($member, $member);
+		});
+
+		$this->appLogger->audit('House member left', [
+			'event' => 'house.member.left',
+			'service' => 'HouseService',
+			'houseId' => $houseId,
+			'actorId' => $memberId,
+			'memberId' => $memberId,
+			'outcome' => 'left',
+		]);
+	}
+
+	/**
+	 * @throws CannotLeaveAsChildException if the member has the child role
+	 * @throws CannotLeaveLastOwnerException if the member is the only owner
+	 */
+	private function assertMayLeave(HouseUser $member): void {
+		if ($member->isChild()) {
+			throw new CannotLeaveAsChildException($this->l10n->t('A child cannot leave the household. An owner can remove them.'));
+		}
+		if ($member->isOwner() && $this->houseUserMapper->countOwnersForHouse((int)$member->getHouseId()) <= 1) {
+			throw new CannotLeaveLastOwnerException($this->l10n->t('You are the only owner. Make someone else an owner before you leave.'));
+		}
+	}
+
+	/**
+	 * The departure of one membership under the house lock, shared by the
+	 * removal and the leave (D-092-81). The wallet and every recorded fact
+	 * stay; a new invitation attaches the wallet again.
+	 */
+	private function departUnderLock(HouseUser $houseUser, HouseUser $actor): void {
+		$houseId = (int)$houseUser->getHouseId();
+		$houseUserId = (int)$houseUser->getId();
+		$walletId = $houseUser->getWalletId();
+
+		// CS-PLAN-070 WP7 (CS-PLAN-078 §3.4, C4): cancel every unfulfilled
+		// reward request and release its reservation BEFORE access ends.
+		// Booked value and terminal history stay with the wallet.
+		if ($walletId !== null) {
+			$this->rewardRequestService->handleMembershipRemovedUnderLock($houseId, $walletId, $actor);
+		}
+
+		$this->taskAssigneeMapper->deleteByUserForHouse($houseUser->getNextcloudUserId(), $houseId);
+		$this->houseUserMapper->delete($houseUser);
+
+		// CS-PLAN-070 WP4 (Q-075-01 A) / WP5 (CS-PLAN-076 §3.7): the
+		// preference row AND both digest tables are membership-keyed — they
+		// die with the membership; a rejoin starts quiet/off (C5h).
+		$this->memberPreferenceMapper->deleteByHouseAndUser($houseId, $houseUserId);
+		$this->digestSlotMapper->deleteByHouseAndUser($houseId, $houseUserId);
+		$this->digestChangeMapper->deleteByHouseAndUser($houseId, $houseUserId);
+
+		// CS-PLAN-073 WP2 (Q-073-03): pending personal pause requests end
+		// and the suspension facts converge; neutral history stays.
+		if ($walletId !== null) {
+			$this->pauseService->handleMembershipRemovedUnderLock($houseId, $walletId);
 		}
 	}
 
@@ -588,20 +630,6 @@ class HouseService {
 	 */
 	public function getInstanceId(): string {
 		return $this->config->getSystemValue('instanceid', 'default');
-	}
-
-	/**
-	 * Whether the house has any floors yet.
-	 *
-	 * Used by the first-run setup gate (the wizard is only available while the
-	 * house is structurally empty — decision D3). Delegates to the COUNT
-	 * primitive (CS-PLAN-062 §3.1) instead of materializing every floor
-	 * entity for a boolean.
-	 *
-	 * @param int $houseId The house ID
-	 */
-	public function hasFloors(int $houseId): bool {
-		return $this->floorMapper->countByHouseId($houseId) > 0;
 	}
 
 	/**

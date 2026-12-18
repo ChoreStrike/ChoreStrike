@@ -154,6 +154,7 @@ return [
         ['name' => 'user#current', 'url' => '/api/v1/users/current', 'verb' => 'GET'],
         ['name' => 'user#invite', 'url' => '/api/v1/users/invite', 'verb' => 'POST'],
         ['name' => 'user#remove', 'url' => '/api/v1/users/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+        ['name' => 'user#leave', 'url' => '/api/v1/users/leave', 'verb' => 'POST'],
         ['name' => 'user#updateRole', 'url' => '/api/v1/users/{id}/role', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
         ['name' => 'user#titles', 'url' => '/api/v1/users/{id}/titles', 'verb' => 'GET', 'requirements' => ['id' => '\d+']],
         // Pruned 2026-09-27 (CS-PLAN-070 WP4, Q-075-02 A): `user#selectTitle`

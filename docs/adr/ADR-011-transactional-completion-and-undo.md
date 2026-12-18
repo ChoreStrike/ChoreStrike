@@ -197,12 +197,14 @@ The three ledger reads gained the same `undone_at IS NULL` predicate:
 
 - `countByRoomTaskAndUserOnDate` — day-duplicate guard: undo → same-day
   re-completion is a legal, non-duplicate occurrence (the core misclick-recovery
-  flow);
+  flow) (*retired:* the read had lost its last caller before CS-PLAN-091
+  and was removed in `0.8.0-alpha.6`, CR-SVC-67);
 - `findRecentByUserId` — combo window: an undone completion neither keeps nor
   starts a combo (*retired:* the read lost its last caller with the WP3 combo
   retirement and was removed in `0.8.0-alpha.2`, RF-080-17);
 - `findCompletedRoomTaskIdsBetweenByHouse` — weekly-goal count: undo deflates
-  the weekly goal.
+  the weekly goal (*retired:* the read had lost its last caller before
+  CS-PLAN-091 and was removed in `0.8.0-alpha.6`, CR-SVC-67).
 
 ### 5. Post-commit degradation boundary (D7)
 

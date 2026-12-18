@@ -176,21 +176,9 @@ class HouseUserMapper extends QBMapper {
 	}
 
 	/**
-	 * Find house user by house ID and Nextcloud user ID (alias for findByHouseAndUser)
-	 * Returns null if not found
-	 *
-	 * @param int $houseId The house ID
-	 * @param string $nextcloudUserId The Nextcloud user ID
-	 * @return HouseUser|null
-	 */
-	public function findByHouseIdAndNextcloudUserId(int $houseId, string $nextcloudUserId): ?HouseUser {
-		return $this->findByHouseAndUser($houseId, $nextcloudUserId);
-	}
-
-	/**
 	 * Find house users by house ID and multiple Nextcloud user IDs in one query.
 	 *
-	 * Batch sibling of findByHouseIdAndNextcloudUserId (CS-PLAN-036): an
+	 * Batch sibling of findByHouseAndUser (CS-PLAN-036): an
 	 * IN-clause lookup returning a map nextcloud_user_id → HouseUser.
 	 * Users without a membership in this house are simply absent from the
 	 * map — callers treat a missing key as "not found" instead of running
@@ -266,24 +254,6 @@ class HouseUserMapper extends QBMapper {
 		$result->closeCursor();
 
 		return $count;
-	}
-
-	/**
-	 * Find all house users across all houses for background-job iteration.
-	 *
-	 * Centralising this lookup in the mapper keeps the remaining background
-	 * passes (DailyNotificationJob, TimelineJob's house selection) in sync
-	 * on the canonical "all house users" set; future filtering (active
-	 * flag, soft-delete, tenant scoping) only needs to change here.
-	 *
-	 * @return HouseUser[]
-	 */
-	public function findAllForJobs(): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName());
-
-		return $this->findEntities($qb);
 	}
 
 	/**

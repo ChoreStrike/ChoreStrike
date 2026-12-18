@@ -597,16 +597,6 @@ class TaskService {
 		);
 	}
 
-	/**
-	 * Get private tasks owned by a specific user.
-	 *
-	 * @param string $ownerUserId The Nextcloud user ID
-	 * @return Task[]
-	 */
-	public function getMyPrivateTasks(string $ownerUserId): array {
-		return $this->taskMapper->findPrivateByOwner($ownerUserId);
-	}
-
 	// CR-SVC-33: the reward-less Task-level completeTask/uncompleteTask pair
 	// was deleted — completions must go through the canonical
 	// RoomTaskService::completeTask (coins/streak/cleanliness side effects).

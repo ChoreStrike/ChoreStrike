@@ -77,7 +77,9 @@ class TaskMapper extends QBMapper {
 	}
 
 	/**
-	 * Find multiple tasks by IDs in one query (CS-PLAN-036).
+	 * Find multiple tasks by IDs (CS-PLAN-036): one query per 500 ids, like
+	 * the batch reads next to it (CR-SVC-71), so a list never reaches the
+	 * 1000 entries Nextcloud logs an error for.
 	 *
 	 * IN-clause batch lookup returning a map id → Task. Missing ids are
 	 * tolerated and simply absent from the map — callers skip rows whose
@@ -88,20 +90,16 @@ class TaskMapper extends QBMapper {
 	 * @return array<int, Task> Map of task ID → Task entity
 	 */
 	public function findByIds(array $ids): array {
-		if (empty($ids)) {
-			return [];
-		}
-
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)));
-
 		$map = [];
-		foreach ($this->findEntities($qb) as $task) {
-			$map[$task->getId()] = $task;
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $ids))), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')
+				->from($this->getTableName())
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			foreach ($this->findEntities($qb) as $task) {
+				$map[$task->getId()] = $task;
+			}
 		}
-
 		return $map;
 	}
 
@@ -312,24 +310,6 @@ class TaskMapper extends QBMapper {
 		// CS-PLAN-070 WP4: the retired Coin-era task_tier ordering column is
 		// gone — the index sorts by name only.
 		$qb->orderBy('t.name', 'ASC');
-
-		return $this->findEntities($qb);
-	}
-
-	/**
-	 * Find private tasks owned by a specific user.
-	 *
-	 * @param string $ownerUserId The Nextcloud user ID
-	 * @return Task[]
-	 */
-	public function findPrivateByOwner(string $ownerUserId): array {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->eq('visibility_type', $qb->createNamedParameter(Task::VISIBILITY_PRIVATE)))
-			->andWhere($qb->expr()->eq('owner_user_id', $qb->createNamedParameter($ownerUserId)))
-			->orderBy('name', 'ASC');
 
 		return $this->findEntities($qb);
 	}

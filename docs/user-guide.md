@@ -18,17 +18,23 @@ owners.
 | Complete tasks and tick checklist steps | ✓ | ✓ | ✓ |
 | Record work for others, postpone, change or delete your own latest entry | ✓ | ✓ | ✓ |
 | Own availability, absences and notification settings | ✓ | ✓ | ✓ |
-| Create, edit and assign tasks | ✓ | ✓ | — |
+| Create, edit and assign tasks, put several to sleep at once | ✓ | ✓ | — |
 | Request rewards | ✓ | ✓ | ✓ (an owner approves) |
 | Invite people, change roles, remove members | ✓ | — | — |
 | Set up floors and rooms, house settings, reward catalog | ✓ | — | — |
 | Correct any entry, set coin factors, start bonus days | ✓ | — | — |
 | Set others' availability and daily limits | ✓ | — | — |
+| Leave the household | ✓ (not the last owner) | ✓ | — |
 
-Nobody can change their own role or remove themselves. An owner can remove
-any other person, another owner too (for example the administrator account
-that opened ChoreStrike first); the last owner cannot be demoted, so a
-household always keeps an owner.
+Nobody can change their own role. An owner can remove any other person,
+another owner too (for example the administrator account that opened
+ChoreStrike first); the last owner cannot be demoted, so a household always
+keeps an owner. An adult leaves the household under **Settings → Leave
+household**, after a confirmation: their tasks lose them as assignee, their
+open reward requests are cancelled and their personal settings and digests
+end, while their completed work and their Coins stay in the records of the
+household. The last owner first makes someone else an owner; a child cannot
+leave, an owner removes them.
 
 ## First start
 
@@ -160,6 +166,9 @@ its **First date** decides when it is first due; after that the form shows the n
 with its window, which follows from the last completion. A **Bonus task** is voluntary, always available and
 never overdue. **Sleeping** rests a task, for example over the winter, until it is woken: by
 its wake date, by **Wake up** in the opened task or by completing it.
+**Select tasks** above the list puts several tasks to sleep at once: tick them, then
+**Sleep until…** with the day they wake up, or **Wake up**. A task that could not be
+changed stays selected, and the result says how many.
 When several rooms share a task, saving asks whether the change is for this room only or for
 all of them. **Delete task** removes it after asking; what was done stays in the history.
 Children do not create or edit tasks.
@@ -241,7 +250,9 @@ fits no day of its window is marked *does not fit*, and a day with more than
 it holds is highlighted. A full day refuses nothing; work can always be
 recorded, postponed or shared. Days further ahead show when work is due,
 without a suggestion; past days show what was done. **Month** shows the grid
-of the planned days.
+of the planned days. **Print** prints the week as it is shown: on paper without
+the navigation and the buttons, dark on white, under a heading that names the
+household, the week and whose tasks it shows.
 
 Owners set every member's days, energy and preferred days under **Settings →
 Household → Planning of the members**, and can give a child a **daily task
@@ -287,15 +298,18 @@ The ranking is a section of **Insights**. It is off unless an owner switches it
 on under **Settings → Household → House**, and then each person decides for
 themselves with **Join next week**; it counts from the following
 Monday, and **Withdraw participation** ends it. It compares only the on-time
-share of public tasks, and only of people who joined.
+share of public tasks, and only of people who joined. The switch above the list
+shows the current week or the last 4 or 12 weeks. Each person counts only from
+the Monday their participation began; when that lies inside the period, the
+list says *counted since* that day.
 
 ### Notifications, sounds and celebrations
 
 <img src="screenshots/guide-settings.png" alt="Notification settings: daily task digest, daily household updates, delivery time, quiet time and feedback effects" width="720">
 
 **Settings** has two areas. *Personal* is what you decide for yourself: your
-title, notifications and feedback, the appearance, your planning, and the way
-to your reward requests. *Household* is for owners: house, members, floors and
+title, notifications and feedback, the appearance, your planning, the way
+to your reward requests and, for adults, leaving the household. *Household* is for owners: house, members, floors and
 rooms, task categories, rewards and arcade. Every category
 opens with a tap.
 

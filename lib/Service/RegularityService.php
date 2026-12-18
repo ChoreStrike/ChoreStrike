@@ -28,7 +28,7 @@ use OCA\ChoreStrike\Db\HouseUser;
  */
 class RegularityService {
 	/** The periods the evaluation offers, in weeks. */
-	public const PERIODS = [4, 12];
+	public const PERIODS = EvaluationPeriods::WEEKS;
 
 	/** How a closed cycle ended: the keys of the counts in every row. */
 	public const BY_DUE_DAY = 'byDueDay';

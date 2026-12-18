@@ -1165,6 +1165,83 @@ describe('RoomTasks Store', () => {
 
 			expect(store.completionTargetOf(44)).toEqual(expect.objectContaining({ cycleKey: 'c:2026-11-25', expectedVersion: 1 }))
 		})
+
+		// BUG-UX-016: a read that started before the creation lands after it.
+		describe('a read in flight when the task is created', () => {
+			const created = { task: { id: 9, name: 'Windows' }, roomTask: { id: 44, roomId: 3, taskId: 9 }, assignees: [] }
+			const older = [{ id: 40, roomId: 3, taskId: 5, assignees: [] }]
+			const fresh = [...older, { id: 44, roomId: 3, taskId: 9, assignees: [] }]
+
+			beforeEach(() => {
+				jest.spyOn(store, 'refreshDerivedProjections').mockResolvedValue(true)
+			})
+
+			it('drops the older house read and keeps the new row once the list is read again', async () => {
+				let releaseOlder
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { releaseOlder = resolve }))
+					.mockResolvedValueOnce(fresh)
+				const olderRead = store.fetchHouseRoomTasks()
+
+				store.addCreatedRoomTask(created)
+				releaseOlder(older)
+				await olderRead
+				await flushPromises()
+
+				expect(api.get).toHaveBeenCalledTimes(2)
+				expect(store.roomTasks.map((roomTask) => roomTask.id)).toEqual([40, 44])
+			})
+
+			it('keeps the new row while the repeated read is still out', async () => {
+				let releaseOlder
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { releaseOlder = resolve }))
+					.mockImplementationOnce(() => new Promise(() => {}))
+				const olderRead = store.fetchHouseRoomTasks()
+
+				store.addCreatedRoomTask(created)
+				releaseOlder(older)
+				await olderRead
+
+				expect(store.roomTasks.map((roomTask) => roomTask.id)).toEqual([44])
+			})
+
+			it('drops the older room read of the same room and reads it again', async () => {
+				store.roomTasks = [...older]
+				let releaseOlder
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { releaseOlder = resolve }))
+					.mockResolvedValueOnce(fresh)
+				const olderRead = store.fetchRoomTasks(3)
+
+				store.addCreatedRoomTask(created)
+				releaseOlder(older)
+				await olderRead
+				await flushPromises()
+
+				expect(api.get).toHaveBeenLastCalledWith('/api/v1/room-tasks', { params: { roomId: 3, activeOnly: true } })
+				expect(store.roomTasks.map((roomTask) => roomTask.id)).toEqual([40, 44])
+			})
+
+			it('reads nothing again when no read was out', () => {
+				store.addCreatedRoomTask(created)
+
+				expect(api.get).not.toHaveBeenCalled()
+			})
+
+			it('drops the older definition read and reads the definitions again', async () => {
+				const tasksStore = useTasksStore()
+				let releaseOlder
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { releaseOlder = resolve }))
+					.mockResolvedValueOnce([{ id: 5, name: 'Dishes' }, { id: 9, name: 'Windows' }])
+				const olderRead = tasksStore.fetchTasks()
+
+				store.addCreatedRoomTask(created)
+				releaseOlder([{ id: 5, name: 'Dishes' }])
+				await olderRead
+				await flushPromises()
+
+				expect(tasksStore.tasks.map((task) => task.id)).toEqual([5, 9])
+				expect(tasksStore.loading).toBe(false)
+			})
+		})
 	})
 
 	describe('applySavedRoomTask', () => {

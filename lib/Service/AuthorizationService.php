@@ -192,24 +192,6 @@ class AuthorizationService {
 	}
 
 	/**
-	 * Check if the current user has the owner role in the given house.
-	 *
-	 * Read-only: never auto-creates a membership (CR-SVC-06). A non-member is
-	 * simply reported as not-an-owner.
-	 *
-	 * @param int $houseId The house ID
-	 * @return bool True if the current user is a member with the owner role
-	 */
-	public function isHouseOwner(int $houseId): bool {
-		try {
-			$houseUser = $this->assertHouseMember($houseId);
-			return $houseUser->isOwner();
-		} catch (\Exception $e) {
-			return false;
-		}
-	}
-
-	/**
 	 * Require the current user to be a house owner.
 	 *
 	 * Read-only: never auto-creates a membership (CR-SVC-06). Callers must

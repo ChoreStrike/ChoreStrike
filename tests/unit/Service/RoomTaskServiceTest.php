@@ -145,32 +145,12 @@ class RoomTaskServiceTest extends TestCase {
 	}
 
 	/**
-	 * GetRoomTask_ExistingId_ReturnsRoomTask
-	 */
-	public function testGetRoomTask_ExistingId_ReturnsRoomTask(): void {
-		$roomTaskId = 1;
-
-		$roomTask = new RoomTask();
-		$roomTask->setId($roomTaskId);
-
-		$this->roomTaskMapper
-			->expects($this->once())
-			->method('find')
-			->with($roomTaskId)
-			->willReturn($roomTask);
-
-		$result = $this->service->getRoomTask($roomTaskId);
-
-		$this->assertSame($roomTask, $result);
-	}
-
-	/**
-	 * GetRoomTask_NonExistingId_ThrowsNotFound
+	 * ValidateRoomTaskOwnership_NonExistingId_ThrowsNotFound
 	 *
 	 * CS-PLAN-061 §3.5: the mapper's DoesNotExistException is wrapped into
 	 * the app NotFoundException — a raw framework exception would 500.
 	 */
-	public function testGetRoomTask_NonExistingId_ThrowsNotFound(): void {
+	public function testValidateRoomTaskOwnership_NonExistingId_ThrowsNotFound(): void {
 		$this->roomTaskMapper
 			->method('find')
 			->willThrowException(new DoesNotExistException('room task gone'));
@@ -178,7 +158,7 @@ class RoomTaskServiceTest extends TestCase {
 		$this->expectException(NotFoundException::class);
 		$this->expectExceptionMessage('Room task not found');
 
-		$this->service->getRoomTask(999);
+		$this->service->validateRoomTaskOwnership(999, 1);
 	}
 
 	/**

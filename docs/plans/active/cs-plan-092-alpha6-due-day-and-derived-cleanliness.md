@@ -35,7 +35,11 @@
 > same day (Standard A of the amendment `PASS-WITH-FIXES`): leaving the household, several
 > tasks put to sleep at once, the printable week, the ranking over 4 and 12 weeks, eight
 > small backlog items and the next dependency slice, none of them with a schema step. WP-H
-> starts next.
+> in progress since 2026-12-18: H0 written (ADR-015 amendment, `simplified-core.md`, the API
+> reference, `ui-use-cases.md`); H1 to H3 implemented 2026-12-18 (D-092-86), H4 to H7 the
+> same day (D-092-87 to D-092-89); the operator accepted H4 to H7 in the GUI review of
+> 2026-12-18; WP-H reviewed 2026-12-18 (interim Full review `PASS-WITH-FIXES`, D-092-90 to
+> D-092-92 by the operator). The runtime promotion and WP-G are next.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -912,6 +916,69 @@ Taken at the amendment:
   read knew inside the placements it already stores. If TECH-TEST-016 finds a real schema
   difference and not a limit of the SQLite introspection, the step that repairs it is a new
   decision of the operator before any code.
+- **D-092-86 What H1 to H3 found (2026-12-18):** `npm update semver` moves every 7.x copy
+  to 7.8.6 and the 6.x copy of the Babel chain to 6.3.2, nothing else; afterwards
+  `npm audit --omit=dev` reports 5 low and 2 moderate (`minimatch`, `webdav`), the full
+  audit 6 low and 24 moderate, none higher. The schema check names no ChoreStrike table after
+  P1 and P4 on MariaDB and PostgreSQL, nor after P4 on the AIO row; on SQLite it reports six
+  lines that differ only in a column comment, because SQLite keeps none. That is the named
+  exception of the proofs, not a step, so H1 went on without the operator. A creation
+  supersedes the reads of its slice still in flight and starts them again instead of
+  merging their answer (BUG-UX-016). `RewardRequestMapper::sumUnfulfilledPriceByWalletId`
+  stays as the reconciliation oracle of two integration tests; three members the removals
+  left without a caller went with them (CR-SVC-67).
+- **D-092-87 Leaving and the selection (H4, H5, 2026-12-18):** `HouseService::leaveHouse()`
+  and `removeHouseMember()` share `departUnderLock()`; the removal now also reads the
+  member's row under its lock, so both paths take the wallet from the locked row. After
+  leaving, the app resets its identity stores and reads the caller again, which shows the
+  state without a membership. The rows take the selection of the task list by
+  `provide`/`inject` (`useTaskSelection`) instead of a prop and an event through
+  `TaskList` and `TaskGroupList`: only the list variant of `TaskRow` shows the box, and
+  every other place that renders a row stays as it is. `taskCycle.setSleepingMany()` sends
+  the commands one after another and rereads once; a refused command neither rereads nor
+  stops the others.
+- **D-092-88 The printable week (H6, 2026-12-18):** the print rules live in
+  `src/styles/print.css` and hold only while the calendar shows a week
+  (`body:has(.cs-print-week)`); every other page prints as the browser prints it. The
+  heading is a paragraph hidden on screen. The browser test runs on Chromium, Firefox and
+  WebKit.
+- **D-092-89 The ranking's periods (H7, 2026-12-18):** `RecognitionFactsService::factsForWeeks()`
+  reads the weeks of a period at once from the sources of `factsForWeek()`, which now calls
+  it for one week; a period of 4 or 12 weeks costs 13 statements, the current week no more
+  (`RankingPeriodTest`), while the house's cutover lies more than a year back; within a
+  year of it every period asks once for the stored occurrences, and a period that reaches
+  before the cutover reads their completions, members and shares too (14 and 17 statements
+  in the test). The three batch reads of the facts send their ids in chunks of 500 (interim
+  Full review of WP-H). The exact order moved into `RankingOrder`; the week key of the
+  answer is now the house-local Monday, as the API reference has it (it was UTC's day, a
+  Sunday east of UTC). One source of the periods: `EvaluationPeriods::WEEKS` on the server,
+  `usePeriodSwitch.js` in the app with the switch all three sections use, and
+  `definePeriodReadStore()` for the two stores that were copies (RF-092-05). The family seed
+  takes `rankingEvidence=1` (consents through the real path, Mom 20 weeks back, Dad 2) for
+  the browser test. `RankingConsentTest` bound the container's shared controller to its
+  fixture house and left the binding behind; it builds a controller of its own now.
+
+### Decisions of the interim Full review of WP-H (2026-12-18)
+
+- **D-092-90 The effective Monday of a consent (operator, 2026-12-18):** a consent stored
+  UTC's day of the midnight of the house-local Monday, which east of UTC is the Sunday
+  before; such a consent took effect a day early and `countsFrom` named a Sunday. New
+  consents store the house-local Monday, and `MemberPreference::effectiveMondayKey()` reads
+  every stored day as the Monday of the week that begins the day after it, so the rows
+  stored before `0.8.0-alpha.6` are read right without being rewritten and without a
+  schema step. A consent takes effect at midnight of the house-local Monday, as ADR-015
+  decision 2 says; `effectiveMonday` and `countsFrom` name that Monday.
+- **D-092-91 The visibility of a cycle in the ranking (operator, 2026-12-18):** from the
+  house's `cycles_from` on, a cycle counts while its definition is household-public, as
+  since `0.8.0-alpha.5`; no value is frozen on a cycle. A task made public counts with
+  the cycles of the shown period, a task made private drops them; only counts reach the
+  ranking, never a task. Stored occurrences keep their frozen flag. ADR-015 and the API
+  reference say so; no code change and no backlog item.
+- **D-092-92 Refused tasks of the selection (operator, 2026-12-18):** a refused task stays
+  selected and is counted in the result, as D-092-78 has it and the GUI review accepted;
+  the acceptance criterion is worded so. One text per case with its counts (a singular
+  for one refused task), the wake day offered up to the last one the server takes (366
+  days), and a selected task whose row left the list leaves the selection.
 
 ## 3. Backend / Frontend Changes
 
@@ -1507,8 +1574,9 @@ WP-G, not before.
       the last owner are refused; the cleanup equals a removal's and the wallet stays
       (FEAT-UX-015).
 - [ ] Adults and owners put several tasks to sleep until a date and wake them from the task
-      list with the existing command; a refused task is named in the result; the bulk
-      rescheduling of overdue work is declined with its reason (FEAT-UX-029).
+      list with the existing command; a refused task stays selected and is counted in the
+      result (D-092-92); the bulk rescheduling of overdue work is declined with its reason
+      (FEAT-UX-029).
 - [ ] The calendar's week prints without navigation and buttons, dark on white
       (FEAT-UX-027).
 - [ ] The ranking shows 1, 4 or 12 weeks and never counts a week from before a member's
@@ -1519,7 +1587,7 @@ WP-G, not before.
       `minimatch` is recorded (D-092-82).
 - [ ] FEAT-UX-018, FEAT-UX-019 and FEAT-UX-028 are archived as closed by decision, and the
       concepts say so (D-092-75).
-- [ ] The operator accepted H4 to H7 in the GUI review of WP-H.
+- [x] The operator accepted H4 to H7 in the GUI review of WP-H. (2026-12-18, as shown.)
 - [ ] Build gate green (`npm test` + lint + backend tests)
 - [ ] Required tests ran without new or unapproved skips
 - [ ] All implementation decisions and review questions resolved and recorded
@@ -1570,13 +1638,15 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       stored closed-on day is not pursued, because it would repeat a fact the rows hold.
       **Resolved 2026-12-17 (S2, D-092-59):** the read asks once per outcome and `Version1039`
       adds the two indexes; six statements instead of five, pinned by `RegularityTest`.
-- [ ] **RF-092-05 (WP-H, interim Full review of WP-S, nit):** `src/store/cleanlinessHistory.js`
+- [x] **RF-092-05 (WP-H, interim Full review of WP-S, nit):** `src/store/cleanlinessHistory.js`
       repeats `src/store/regularity.js` but for its address, and `CleanlinessHistory.vue`
       the period switch of `TaskRegularity.vue` (the periods, the start on the kept answer,
       `choosePeriod`); `PERIODS = [4, 12]` stands in both services. Two copies are allowed;
       H7 (the ranking over 1, 4 and 12 weeks) would be the third period read. H7 shares the
       period handling (one store factory or composable and one source of the periods) instead
       of copying it a third time.
+      *Fixed in H7 (D-092-89):* `EvaluationPeriods::WEEKS`, `usePeriodSwitch.js` with
+      the periods and the switch of all three sections, and `definePeriodReadStore()`.
 
 ## Review Outcome
 
@@ -1865,3 +1935,31 @@ go directly to `backlog.md` (or fold into an existing item) instead.
 - **Commit:** the review commit carries WP-S with the fixes, the WP-H amendment with its
   Standard A and the record of the GUI review.
 - **Next:** WP-H from H0; no merge or push.
+
+**Full (interim, WP-H), 2026-12-18: `PASS-WITH-FIXES`.** The plan stays in `active/`.
+
+- **Scope:** WP-H (H0 to H7) as implemented and accepted in the operator's GUI review of
+  2026-12-18 (H4 to H7): the contracts, the dependency and release-test slice, BUG-UX-016,
+  BUG-UX-019, CR-SVC-66, -67, -70 and -71, leaving the household, several tasks put to sleep
+  at once, the printable week and the ranking's periods, with their tests, `l10n/` and the
+  documents. Base HEAD `f90bd043` on `feat/alpha6-round`, nothing staged, fingerprint
+  `50e259bf4170e9d3` of the 151 changed and new paths before the fixes. Four reviewers in
+  parallel; all four returned a valid result. Record:
+  [CODE_REVIEW_2026-12-18](../../backlog/archive/CODE_REVIEW_2026-12-18.md#full-interim---cs-plan-092-wp-h).
+- **Fixed (28 of 28):** a consent stored the Sunday before its Monday east of UTC and took
+  effect a day early (D-092-90); twelve weeks of facts went into unchunked `IN` lists; the
+  statement budget held only far from the cutover (a second case, 14 and 17); a consent
+  read again the period of the last answer; a reset lost the count of reads in flight; the
+  period test read the wall clock; a stale row was refused without a log line; the leave
+  had no audit test; three files over the guideline without a row; two long methods of
+  `RankingService`; the print heading and the selection's result glued texts together;
+  a refused task without a row stayed selected; the expected 403 after leaving was an error;
+  the dependency between `PauseHistory` and `PauseProjectionService`; docblocks; and the
+  documents (`security.md`, ADR-010, ADR-006, ADR-015, the API reference, the concepts,
+  `architecture.md`, `testing.md`). The criterion of FEAT-UX-029 follows D-092-78
+  (D-092-92). The visibility rule of cycles is written down (D-092-91).
+- **Decisions:** D-092-90 to D-092-92 by the operator, each the recommended option.
+- **Gates:** Jest 2875 tests, lint, Stylelint, build and l10n clean; PHPUnit unit 2043 and integration 805 with `--fail-on-skipped` on the canonical stack and on MariaDB, PostgreSQL and SQLite; the browser gate PASSED over 5 projects (53 required specs, 373 tests); backlog, encoding, adapter and whitespace checks green. P4 stays with the final review.
+- **Commit:** the review commit carries WP-H with the fixes and the record of the GUI review.
+- **Next:** the runtime promotion (the operator's read-only report of the AIO versions) and
+  WP-G; no merge or push.

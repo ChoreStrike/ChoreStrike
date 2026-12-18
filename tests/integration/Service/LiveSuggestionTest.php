@@ -323,7 +323,7 @@ class LiveSuggestionTest extends IntegrationTestCase {
 
 	public function testFirstRead_StoresTodaysListOncePerHouseAndDay(): void {
 		$today = $this->task('Today', [self::OWNER], 0);
-		$this->task('Tomorrow', [self::OWNER], 1);
+		$tomorrow = $this->task('Tomorrow', [self::OWNER], 1);
 		self::assertSame([], $this->storedDays(), 'nothing is stored before a read');
 
 		self::assertSame([$today], $this->todayIds());
@@ -333,11 +333,14 @@ class LiveSuggestionTest extends IntegrationTestCase {
 		self::assertCount(1, $stored);
 		self::assertSame($this->today, $stored[0]['day_key']);
 		$ownerId = (int)$this->member(self::OWNER)->getId();
+		$placements = json_decode((string)$stored[0]['placements'], true);
+		$known = array_pop($placements);
 		self::assertEquals(
 			[['r' => $today, 'k' => 'd' . $this->today, 'u' => [$ownerId], 'p' => 0, 'o' => false]],
-			json_decode((string)$stored[0]['placements'], true),
+			$placements,
 			'the cycle that was placed and who carries it; no name, no actor'
 		);
+		self::assertEqualsCanonicalizing([$today, $tomorrow], $known['n'], 'and the room tasks the read knew (BUG-UX-019)');
 	}
 
 	public function testFirstRead_PlacesAsEveryLaterRead(): void {
@@ -489,7 +492,43 @@ class LiveSuggestionTest extends IntegrationTestCase {
 		$view = $this->view();
 		self::assertSame([$stored => $this->day(0), $joins => $this->day(0), $waits => $this->day(1)], $this->daysOf($view));
 		self::assertTrue($view->today()[$joins]['overload'], 'it joins today also when today has no room for it');
-		self::assertCount(1, json_decode((string)$this->storedDays()[0]['placements'], true), 'the stored row is not rewritten');
+		self::assertCount(2, json_decode((string)$this->storedDays()[0]['placements'], true), 'the stored row is not rewritten: one entry and what the read knew');
+	}
+
+	/**
+	 * BUG-UX-019: a room task created in the very second of the day's first
+	 * read, after that read loaded its inputs, joins today. The stored day
+	 * names the room tasks its read knew; the second of creation decides
+	 * nothing.
+	 */
+	public function testStoredDay_WorkCreatedInTheSecondOfTheFirstRead_Joins(): void {
+		$stored = $this->task('Stored', [self::OWNER], 0);
+		$this->view();
+		$storedAt = (string)$this->storedDays()[0]['created_at'];
+
+		$sameSecond = $this->task('Same second', [self::OWNER], 0, 1);
+		$this->setColumn('chorestrike_room_tasks', 'id', $sameSecond, 'created_at', $storedAt);
+
+		self::assertSame([$stored => $this->day(0), $sameSecond => $this->day(0)], $this->daysOf());
+	}
+
+	/**
+	 * The update day: a day stored by `0.8.0-alpha.5` names no room tasks,
+	 * and the moment it was stored still decides who joins, until the next
+	 * day is stored.
+	 */
+	public function testStoredDay_WithoutTheKnownRoomTasks_FallsBackToTheMomentItWasStored(): void {
+		$before = $this->task('Before', [self::OWNER], 0, 1);
+		$after = $this->task('After', [self::OWNER], 0, 1, [], true);
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert('chorestrike_suggestion_days')->values([
+			'house_id' => $qb->createNamedParameter($this->houseId, IQueryBuilder::PARAM_INT),
+			'day_key' => $qb->createNamedParameter($this->today),
+			'placements' => $qb->createNamedParameter('[]'),
+			'created_at' => $qb->createNamedParameter($this->today . ' 00:00:01'),
+		])->executeStatement();
+
+		self::assertSame([$before => $this->day(1), $after => $this->day(0)], $this->daysOf());
 	}
 
 	public function testStoredDay_WorkDueOnlyToday_JoinsWhoeverIsResponsibleNow(): void {
@@ -505,7 +544,7 @@ class LiveSuggestionTest extends IntegrationTestCase {
 		$today = $this->view()->today();
 		self::assertSame([self::ADULT], $today[$handedOver]['userIds']);
 		self::assertSame([self::OWNER], $today[$moved]['userIds']);
-		self::assertCount(1, json_decode((string)$this->storedDays()[0]['placements'], true), 'the stored row is not rewritten');
+		self::assertCount(2, json_decode((string)$this->storedDays()[0]['placements'], true), 'the stored row is not rewritten: one entry and what the read knew');
 	}
 
 	public function testStoredDay_WorkWhoseWindowAnEditMovesOffToday_Leaves(): void {

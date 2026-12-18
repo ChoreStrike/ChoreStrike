@@ -20,6 +20,7 @@ jest.mock('../../../src/store/roomTasks.js', () => ({
 }))
 
 import { api } from '../../../src/services/api.js'
+import { logger } from '../../../src/utils/logger.js'
 import { useTaskCycleStore } from '../../../src/store/taskCycle.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -255,6 +256,69 @@ describe('taskCycle store', () => {
 			expect(api.put.mock.calls[1][1].commandId).toBe(first)
 			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledTimes(1)
 			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledWith({ rows: true })
+		})
+	})
+
+	describe('setSleepingMany (FEAT-UX-029, D-092-78)', () => {
+		const versions = { 3: 11, 7: 4, 9: 2 }
+
+		beforeEach(() => {
+			mockRoomTasksStore.completionTargetOf.mockImplementation((id) => ({ cycleKey: `c${id}`, expectedVersion: versions[id], state: 'open' }))
+		})
+
+		it('sends one command per task, one after the other, each with its own id and version', async () => {
+			const settle = []
+			api.put.mockImplementation(() => new Promise((resolve) => settle.push(resolve)))
+
+			const run = store.setSleepingMany([7, 3, 9], true, '2027-01-10')
+			for (let sent = 1; sent <= 3; sent++) {
+				await Promise.resolve()
+				// The next command starts only after the previous one answered.
+				expect(api.put).toHaveBeenCalledTimes(sent)
+				settle[sent - 1]({ cycle: null })
+				await new Promise((resolve) => setTimeout(resolve, 0))
+			}
+			await expect(run).resolves.toEqual({ done: [7, 3, 9], refused: [] })
+
+			expect(api.put.mock.calls.map(([url]) => url)).toEqual([
+				'/api/v1/room-tasks/7/sleep', '/api/v1/room-tasks/3/sleep', '/api/v1/room-tasks/9/sleep',
+			])
+			expect(api.put.mock.calls.map(([, body]) => body.expectedVersion)).toEqual([4, 11, 2])
+			expect(api.put.mock.calls.every(([, body]) => body.sleeping === true && body.wakeOn === '2027-01-10')).toBe(true)
+			expect(new Set(api.put.mock.calls.map(([, body]) => body.commandId)).size).toBe(3)
+		})
+
+		it('reads the rows and the rooms once, at the end', async () => {
+			api.put.mockResolvedValue({ cycle: null })
+
+			await store.setSleepingMany([7, 3, 9], false)
+
+			expect(api.put.mock.calls.every(([, body]) => body.sleeping === false && !('wakeOn' in body))).toBe(true)
+			expect(mockRoomTasksStore.reconcileCompletionPayload).toHaveBeenCalledTimes(3)
+			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledTimes(1)
+			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledWith({ rows: true, rooms: true })
+		})
+
+		it('counts a refused task and goes on with the others', async () => {
+			api.put
+				.mockResolvedValueOnce({ cycle: null })
+				.mockRejectedValueOnce(refusal(409, 'STALE_TARGET'))
+				.mockResolvedValueOnce({ cycle: null })
+
+			await expect(store.setSleepingMany([7, 3, 9], true)).resolves.toEqual({ done: [7, 9], refused: [3] })
+
+			// The conflict reads nothing of its own: one reread for the whole run.
+			expect(mockRoomTasksStore.refreshDerivedProjections).toHaveBeenCalledTimes(1)
+		})
+
+		it('counts a task without a shown target as refused, without a request', async () => {
+			mockRoomTasksStore.completionTargetOf.mockImplementation((id) => (id === 3 ? null : { cycleKey: 'c', expectedVersion: 1, state: 'open' }))
+			api.put.mockResolvedValue({ cycle: null })
+
+			await expect(store.setSleepingMany([7, 3], true)).resolves.toEqual({ done: [7], refused: [3] })
+			expect(api.put).toHaveBeenCalledTimes(1)
+			// No request logged it, so the run does.
+			expect(logger.warn).toHaveBeenCalledWith('Task changed since it was displayed', { store: 'taskCycle', action: 'setSleepingMany', roomTaskId: 3 })
 		})
 	})
 

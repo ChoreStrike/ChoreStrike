@@ -121,36 +121,4 @@ class TaskMapperTest extends TestCase {
 		$this->assertSame('Laundry', $map[3]->getName());
 		$this->assertContains(IQueryBuilder::PARAM_INT_ARRAY, $capturedTypes);
 	}
-
-	/**
-	 * GetPriorityLabel_ReturnsCorrectLabel
-	 */
-	public function testGetPriorityLabel_ReturnsCorrectLabel(): void {
-		$task = new Task();
-		$task->setPriority(3);
-
-		$this->assertEquals('high', $task->getPriorityLabel());
-	}
-
-	/**
-	 * GetFrequencyLabel_WithWeeklyValue_ReturnsCorrectLabel
-	 */
-	public function testGetFrequencyLabel_WithWeeklyValue_ReturnsCorrectLabel(): void {
-		$task = new Task();
-		$task->setFrequencyType('weekly');
-		$task->setFrequencyValue(2);
-
-		$this->assertEquals('Every 2 weeks', $task->getFrequencyLabel());
-	}
-
-	/**
-	 * GetFrequencyLabel_WithMonthlyValue1_ReturnsMonthly
-	 */
-	public function testGetFrequencyLabel_WithMonthlyValue1_ReturnsMonthly(): void {
-		$task = new Task();
-		$task->setFrequencyType('monthly');
-		$task->setFrequencyValue(1);
-
-		$this->assertEquals('Monthly', $task->getFrequencyLabel());
-	}
 }

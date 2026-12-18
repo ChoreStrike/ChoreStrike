@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Unit\Service;
 
-use OCA\ChoreStrike\Db\CompletedTaskMapper;
-use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\Room;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
 use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Exception\ForbiddenException;
@@ -20,7 +17,6 @@ use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\CalendarService;
 use OCA\ChoreStrike\Service\HouseService;
-use OCA\ChoreStrike\Service\RewardConfigService;
 use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\WeeklyGoalService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -37,13 +33,9 @@ use PHPUnit\Framework\TestCase;
 class HouseServiceTest extends TestCase {
 	private HouseService $service;
 	private HouseMapper $houseMapper;
-	private FloorMapper $floorMapper;
 	private RoomMapper $roomMapper;
-	private RoomTaskMapper $roomTaskMapper;
-	private CompletedTaskMapper $completedTaskMapper;
 	private HouseUserMapper $houseUserMapper;
 	private TaskAssigneeMapper $taskAssigneeMapper;
-	private RewardConfigService $rewardConfigService;
 	private RoomCleanliness $roomCleanliness;
 	private WeeklyGoalService $weeklyGoalService;
 	private IConfig $config;
@@ -58,13 +50,9 @@ class HouseServiceTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->houseMapper = $this->createMock(HouseMapper::class);
-		$this->floorMapper = $this->createMock(FloorMapper::class);
 		$this->roomMapper = $this->createMock(RoomMapper::class);
-		$this->roomTaskMapper = $this->createMock(RoomTaskMapper::class);
-		$this->completedTaskMapper = $this->createMock(CompletedTaskMapper::class);
 		$this->houseUserMapper = $this->createMock(HouseUserMapper::class);
 		$this->taskAssigneeMapper = $this->createMock(TaskAssigneeMapper::class);
-		$this->rewardConfigService = $this->createMock(RewardConfigService::class);
 		$this->roomCleanliness = $this->createMock(RoomCleanliness::class);
 		$this->weeklyGoalService = $this->createMock(WeeklyGoalService::class);
 		$this->config = $this->createMock(IConfig::class);
@@ -94,14 +82,10 @@ class HouseServiceTest extends TestCase {
 
 		$this->service = new HouseService(
 			$this->houseMapper,
-			$this->floorMapper,
 			$this->roomMapper,
-			$this->roomTaskMapper,
-			$this->completedTaskMapper,
 			$this->houseUserMapper,
 			$this->taskAssigneeMapper,
 			$walletService,
-			$this->rewardConfigService,
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
 			$this->roomCleanliness,
@@ -129,14 +113,10 @@ class HouseServiceTest extends TestCase {
 	private function serviceWithL10n(IL10N $l10n): HouseService {
 		return new HouseService(
 			$this->houseMapper,
-			$this->floorMapper,
 			$this->roomMapper,
-			$this->roomTaskMapper,
-			$this->completedTaskMapper,
 			$this->houseUserMapper,
 			$this->taskAssigneeMapper,
 			$this->createMock(\OCA\ChoreStrike\Service\WalletService::class),
-			$this->rewardConfigService,
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
 			$this->roomCleanliness,
@@ -389,9 +369,8 @@ class HouseServiceTest extends TestCase {
 			$rooms[] = $room;
 		}
 
-		// The read takes the house it is given and no floors: one room fetch.
+		// The read takes the house it is given: one room fetch.
 		$this->houseMapper->expects($this->never())->method('find');
-		$this->floorMapper->expects($this->never())->method('findByHouseId');
 		$this->roomMapper
 			->expects($this->once())
 			->method('findByHouseId')
@@ -817,6 +796,7 @@ class HouseServiceTest extends TestCase {
 		$membership->setNextcloudUserId('rm-member');
 		$membership->setWalletId(44);
 		$this->houseUserMapper->method('find')->willReturn($membership);
+		$this->houseUserMapper->method('findForUpdate')->willReturn($membership);
 		$this->houseUserMapper->method('delete');
 		$this->taskAssigneeMapper->method('deleteByUserForHouse');
 
@@ -841,6 +821,100 @@ class HouseServiceTest extends TestCase {
 		$this->service->removeHouseMember(12);
 
 		$this->assertSame(['reward', 'delete'], $order, 'holds are released BEFORE the membership row is removed');
+	}
+
+	/**
+	 * A member with the given role and wallet, read by the session gate and
+	 * again on the locked row.
+	 */
+	private function leavingMember(string $role, ?int $walletId = 44): HouseUser {
+		$member = new HouseUser();
+		$member->setId(12);
+		$member->setHouseId(3);
+		$member->setNextcloudUserId('lv-member');
+		$member->setRole($role);
+		$member->setWalletId($walletId);
+		$this->authorization->method('assertHouseMember')->with(3)->willReturn($member);
+		$this->houseUserMapper->method('findForUpdate')->with(12)->willReturn($member);
+		return $member;
+	}
+
+	/**
+	 * D-092-81: a member leaves through the departure of a removal, with
+	 * themselves as the actor of the reward hook, in one transaction.
+	 */
+	public function testLeaveHouse_Member_DepartsLikeARemovalWithThemselvesAsActor(): void {
+		$member = $this->leavingMember('member');
+		$order = [];
+		$this->rewardRequestService->expects($this->once())
+			->method('handleMembershipRemovedUnderLock')->with(3, 44, $member)
+			->willReturnCallback(function () use (&$order): void {
+				$order[] = 'reward';
+			});
+		$this->taskAssigneeMapper->expects($this->once())->method('deleteByUserForHouse')->with('lv-member', 3);
+		$this->houseUserMapper->expects($this->once())->method('delete')->with($member)
+			->willReturnCallback(function () use (&$order, $member): HouseUser {
+				$order[] = 'delete';
+				return $member;
+			});
+		$this->db->expects($this->once())->method('commit');
+
+		$this->service->leaveHouse(3);
+
+		$this->assertSame(['reward', 'delete'], $order, 'holds are released BEFORE the membership row is removed');
+	}
+
+	public function testLeaveHouse_OwnerBesideAnotherOwner_Leaves(): void {
+		$owner = $this->leavingMember('owner');
+		$this->houseUserMapper->method('countOwnersForHouse')->with(3)->willReturn(2);
+		$this->houseUserMapper->expects($this->once())->method('delete')->with($owner);
+
+		$this->service->leaveHouse(3);
+	}
+
+	/**
+	 * Q-092-13: a child is refused before any write.
+	 */
+	public function testLeaveHouse_Child_IsRefusedBeforeAnyWrite(): void {
+		$this->leavingMember('child');
+		$this->db->expects($this->never())->method('beginTransaction');
+		$this->houseUserMapper->expects($this->never())->method('delete');
+
+		$this->expectException(\OCA\ChoreStrike\Exception\CannotLeaveAsChildException::class);
+		$this->service->leaveHouse(3);
+	}
+
+	public function testLeaveHouse_OnlyOwner_IsRefusedBeforeAnyWrite(): void {
+		$this->leavingMember('owner');
+		$this->houseUserMapper->method('countOwnersForHouse')->willReturn(1);
+		$this->db->expects($this->never())->method('beginTransaction');
+		$this->houseUserMapper->expects($this->never())->method('delete');
+
+		$this->expectException(\OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException::class);
+		$this->service->leaveHouse(3);
+	}
+
+	/**
+	 * The other owner left between the first check and the lock: the check
+	 * on the locked rows refuses, and the transaction rolls back.
+	 */
+	public function testLeaveHouse_OtherOwnerLeftFirst_IsRefusedUnderTheLock(): void {
+		$this->leavingMember('owner');
+		$this->houseUserMapper->method('countOwnersForHouse')->willReturnOnConsecutiveCalls(2, 1);
+		$this->houseUserMapper->expects($this->never())->method('delete');
+		$this->rewardRequestService->expects($this->never())->method('handleMembershipRemovedUnderLock');
+		$this->db->expects($this->once())->method('rollBack');
+
+		$this->expectException(\OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException::class);
+		$this->service->leaveHouse(3);
+	}
+
+	public function testLeaveHouse_NonMember_IsForbiddenBeforeAnyWrite(): void {
+		$this->authorization->method('assertHouseMember')->willThrowException(new ForbiddenException('Not a member of this house'));
+		$this->db->expects($this->never())->method('beginTransaction');
+
+		$this->expectException(ForbiddenException::class);
+		$this->service->leaveHouse(3);
 	}
 
 	/**

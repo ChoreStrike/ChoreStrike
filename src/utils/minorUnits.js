@@ -18,9 +18,6 @@ export const ENERGY_MINOR_PER_UNIT = 100
 /** Minor Coin units per whole Coin (100 coin minor = 1 Coin). */
 export const COIN_MINOR_PER_UNIT = 100
 
-/** Minor Coin units per whole energy unit (frozen rate: 10 Coins). */
-export const COIN_MINOR_PER_ENERGY = 1000
-
 /**
  * Format a minor-unit energy value as a human decimal string.
  * `450` → `"4.5"`, `400` → `"4"` (trailing zeros trimmed).

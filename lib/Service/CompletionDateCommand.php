@@ -10,6 +10,7 @@ namespace OCA\ChoreStrike\Service;
 
 use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Db\CompletionRevision;
+use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Exception\ConflictException;
@@ -74,12 +75,7 @@ class CompletionDateCommand {
 				'completion.date',
 				['completionId' => $completionId, 'expectedVersion' => $expectedVersion, 'date' => $dateKey],
 				fn (): array => $this->aggregate($houseId, $actor, $completionId, $commandId, $expectedVersion, $dateKey),
-				// Execution and replay alike, under the house lock: the actor
-				// is still a member who may see the task and correct the entry.
-				function () use ($houseId, $actor, $completionId): void {
-					[$locked, $lockedRoomTask] = $this->access->target($completionId, $houseId);
-					$this->access->authorize($houseId, $actor, $locked, $lockedRoomTask, CompletionAccess::RIGHTS_ENTRY);
-				},
+				fn () => $this->assertMayCorrect($houseId, $actor, $completionId),
 			);
 		} catch (\Throwable $e) {
 			// A refused day is the caller's input, not a failure of the aggregate.
@@ -95,13 +91,32 @@ class CompletionDateCommand {
 			throw $e;
 		}
 
+		return $this->answer($houseId, $house, $actor, $completionId, $command['replay']);
+	}
+
+	/**
+	 * Execution and replay alike, under the house lock: the actor is still a
+	 * member who may see the task and correct the entry.
+	 */
+	private function assertMayCorrect(int $houseId, HouseUser $actor, int $completionId): void {
+		[$locked, $lockedRoomTask] = $this->access->target($completionId, $houseId);
+		$this->access->authorize($houseId, $actor, $locked, $lockedRoomTask, CompletionAccess::RIGHTS_ENTRY);
+	}
+
+	/**
+	 * The completion response after the command, with the fresh `cycle`
+	 * block; the post-commit work runs only for an executed command.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function answer(int $houseId, House $house, HouseUser $actor, int $completionId, bool $replay): array {
 		[$fresh, $freshRoomTask] = $this->access->target($completionId, $houseId);
 		$task = $this->access->authorize($houseId, $actor, $fresh, $freshRoomTask, CompletionAccess::RIGHTS_NONE);
 		$response = $this->readModel->response(
-			$house, $actor->getNextcloudUserId(), $fresh, $freshRoomTask, $this->access->room($freshRoomTask->getRoomId()), $command['replay'], $task
+			$house, $actor->getNextcloudUserId(), $fresh, $freshRoomTask, $this->access->room($freshRoomTask->getRoomId()), $replay, $task
 		);
 		$response['cycle'] = $this->readModel->cycleBlock($freshRoomTask, $house, $task);
-		$post = $command['replay'] ? null : $this->postCommit->runForCorrection($houseId, $fresh->getRoomTaskId(), $actor->getNextcloudUserId());
+		$post = $replay ? null : $this->postCommit->runForCorrection($houseId, $fresh->getRoomTaskId(), $actor->getNextcloudUserId());
 		return CompletionPostCommitService::merge($response, $post);
 	}
 

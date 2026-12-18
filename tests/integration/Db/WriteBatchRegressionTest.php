@@ -168,7 +168,7 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 		$floorA = $this->createFloor($houseA);
 		$roomA = $this->createRoom($houseA, $floorA, 'Kitchen A');
 		$houseUserA = $this->houseUserMapper
-			->findByHouseIdAndNextcloudUserId($houseA, 'wbatch_del_a')->getId();
+			->findByHouseAndUser($houseA, 'wbatch_del_a')->getId();
 
 		$rtA1 = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseA, 'Dishes A'), $roomA));
 		$rtA2 = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseA, 'Laundry A'), $roomA));
@@ -182,7 +182,7 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 		$floorB = $this->createFloor($houseB);
 		$roomB = $this->createRoom($houseB, $floorB, 'Kitchen B');
 		$houseUserB = $this->houseUserMapper
-			->findByHouseIdAndNextcloudUserId($houseB, 'wbatch_del_b')->getId();
+			->findByHouseAndUser($houseB, 'wbatch_del_b')->getId();
 		$rtB1 = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseB, 'Dishes B'), $roomB));
 		$this->insertCompletion($rtB1, $houseUserB);
 		$this->insertAssignee($rtB1, 'wbatch_del_b');
@@ -234,7 +234,7 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 		$floorId = $this->createFloor($houseId);
 		$roomId = $this->createRoom($houseId, $floorId, 'Kitchen');
 		$houseUserId = $this->houseUserMapper
-			->findByHouseIdAndNextcloudUserId($houseId, 'wbatch_deltask')->getId();
+			->findByHouseAndUser($houseId, 'wbatch_deltask')->getId();
 
 		$rtKept = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseId, 'Kept'), $roomId));
 		$rtDeleted = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseId, 'Deleted'), $roomId));
@@ -245,7 +245,7 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 		// Re-bind the owner's session (lesson (b)) and pass the explicit
 		// HouseUser actor the service now requires.
 		$this->actingAs('wbatch_deltask');
-		$actor = $this->houseUserMapper->findByHouseIdAndNextcloudUserId($houseId, 'wbatch_deltask');
+		$actor = $this->houseUserMapper->findByHouseAndUser($houseId, 'wbatch_deltask');
 		$this->roomTaskService->deleteRoomTask($rtDeleted, $actor);
 
 		// CS-PLAN-071 (Q-70-01): the row survives as a tombstone, the
@@ -277,7 +277,7 @@ class WriteBatchRegressionTest extends IntegrationTestCase {
 		$roomKept = $this->createRoom($houseId, $floorKept, 'Attic');
 
 		$houseUserId = $this->houseUserMapper
-			->findByHouseIdAndNextcloudUserId($houseId, 'wbatch_delfloor')->getId();
+			->findByHouseAndUser($houseId, 'wbatch_delfloor')->getId();
 
 		$rtGone = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseId, 'Gone Task'), $roomGone1));
 		$rtKept = $this->trackRoomTaskId($this->assignTaskToRoom($this->createTask($houseId, 'Kept Task'), $roomKept));

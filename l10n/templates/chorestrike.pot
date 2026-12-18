@@ -62,6 +62,9 @@ msgstr ""
 msgid "A JSON request body is required"
 msgstr ""
 
+msgid "A child cannot leave the household. An owner can remove them."
+msgstr ""
+
 msgid "A daily summary of how many tasks are suggested to you for the day or overdue."
 msgstr ""
 
@@ -269,10 +272,10 @@ msgstr ""
 msgid "An absence that has ended cannot be deleted"
 msgstr ""
 
-msgid "An optional play area outside the daily routine. Games open with finished chores; owners set how many per game and can let a person start over, while the highscores stay. You can hide it in the Settings."
+msgid "An optional comparison of on-time shares, for the current week or the last 4 or 12 weeks. Participation is voluntary, counts only the weeks from its start on and shows shares, never amounts."
 msgstr ""
 
-msgid "An optional weekly comparison of on-time shares. Participation is voluntary and shows shares, never amounts."
+msgid "An optional play area outside the daily routine. Games open with finished chores; owners set how many per game and can let a person start over, while the highscores stay. You can hide it in the Settings."
 msgstr ""
 
 msgid "An overdue task cannot be postponed"
@@ -1295,6 +1298,9 @@ msgstr ""
 msgid "Failed to invite user"
 msgstr ""
 
+msgid "Failed to leave the household"
+msgstr ""
+
 msgid "Failed to load members"
 msgstr ""
 
@@ -1640,6 +1646,9 @@ msgstr ""
 msgid "Icon"
 msgstr ""
 
+msgid "If you are the only owner, make someone else an owner first."
+msgstr ""
+
 msgid "In the buffer"
 msgstr ""
 
@@ -1775,6 +1784,9 @@ msgstr ""
 msgid "Last {n} weeks"
 msgstr ""
 
+msgid "Last {n} weeks, since {date}"
+msgstr ""
+
 msgid "Late"
 msgstr ""
 
@@ -1790,7 +1802,16 @@ msgstr ""
 msgid "Leaderboard: {game}"
 msgstr ""
 
+msgid "Leave"
+msgstr ""
+
 msgid "Leave empty to start tomorrow"
+msgstr ""
+
+msgid "Leave household"
+msgstr ""
+
+msgid "Leave this household?"
 msgstr ""
 
 msgid "Left"
@@ -2441,6 +2462,9 @@ msgstr ""
 msgid "Pricing rewards as an owner"
 msgstr ""
 
+msgid "Print"
+msgstr ""
+
 msgid "Priority"
 msgstr ""
 
@@ -2478,6 +2502,21 @@ msgid "Put fresh sheets on the bed."
 msgstr ""
 
 msgid "Put the room back in order."
+msgstr ""
+
+msgid "Put the selected tasks to sleep"
+msgstr ""
+
+msgid "Put to sleep"
+msgstr ""
+
+msgid "Put to sleep: {count}."
+msgstr ""
+
+msgid "Put to sleep: {done}. Not changed: 1. It stays selected."
+msgstr ""
+
+msgid "Put to sleep: {done}. Not changed: {refused}. They stay selected."
 msgstr ""
 
 msgid "Putzmuffel"
@@ -2810,6 +2849,15 @@ msgstr ""
 msgid "Select a room"
 msgstr ""
 
+msgid "Select tasks"
+msgstr ""
+
+msgid "Select “{name}”"
+msgstr ""
+
+msgid "Selected: {count}"
+msgstr ""
+
 msgid "Send invite"
 msgstr ""
 
@@ -2883,6 +2931,9 @@ msgid "Sky blue"
 msgstr ""
 
 msgid "Slate"
+msgstr ""
+
+msgid "Sleep until…"
 msgstr ""
 
 msgid "Sleeping"
@@ -3345,6 +3396,9 @@ msgid "The optional list of family-agreed rewards. Owners enable it for the hous
 msgstr ""
 
 msgid "The period must be %1$s or %2$s weeks"
+msgstr ""
+
+msgid "The period must be %1$s, %2$s or %3$s weeks"
 msgstr ""
 
 msgid "The person needs an existing Nextcloud account with this email address."
@@ -3998,6 +4052,18 @@ msgstr ""
 msgid "Withdraw participation"
 msgstr ""
 
+msgid "Without a day they sleep until someone wakes them up."
+msgstr ""
+
+msgid "Woken up: {count}."
+msgstr ""
+
+msgid "Woken up: {done}. Not changed: 1. It stays selected."
+msgstr ""
+
+msgid "Woken up: {done}. Not changed: {refused}. They stay selected."
+msgstr ""
+
 msgid "Work shares"
 msgstr ""
 
@@ -4025,10 +4091,16 @@ msgstr ""
 msgid "You are not allowed to perform this action on this request"
 msgstr ""
 
-msgid "You are not part of the ranking. Participation is voluntary and only ever shows your on-time share of public tasks — starting next Monday."
+msgid "You are not part of the ranking. Participation is voluntary and only ever shows your on-time share of public tasks, for the current week or the last 4 or 12 weeks. It counts from next Monday on, never earlier."
+msgstr ""
+
+msgid "You are the only owner. Make someone else an owner before you leave."
 msgstr ""
 
 msgid "You can change or delete your own latest entry. Everything else is for the owner."
+msgstr ""
+
+msgid "You can leave this household. An owner can invite you again later."
 msgstr ""
 
 msgid "You can only change or delete your own latest entry of a task"
@@ -4100,6 +4172,9 @@ msgstr ""
 msgid "Your tasks and unassigned tasks"
 msgstr ""
 
+msgid "Your tasks lose you as their assignee, your open reward requests are cancelled, and your personal settings and digests end. Your completed work and your Coins stay in the records of the household."
+msgstr ""
+
 msgid "about {minutes} min"
 msgstr ""
 
@@ -4116,6 +4191,9 @@ msgid "assigneeUserIds must be an array of user IDs"
 msgstr ""
 
 msgid "catalogEnabled must be a boolean"
+msgstr ""
+
+msgid "counted since {date}"
 msgstr ""
 
 msgid "counted today"
@@ -4317,6 +4395,12 @@ msgid "{day}: {value}"
 msgstr ""
 
 msgid "{floors} floors, {rooms} rooms and {tasks} tasks were created"
+msgstr ""
+
+msgid "{house} · {week} · Tasks of everyone"
+msgstr ""
+
+msgid "{house} · {week} · Tasks of {name}"
 msgstr ""
 
 msgid "{label}: {count}"

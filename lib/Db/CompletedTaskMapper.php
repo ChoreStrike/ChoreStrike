@@ -38,217 +38,6 @@ class CompletedTaskMapper extends QBMapper {
 	}
 
 	/**
-	 * Get weekly valid-work statistics for ALL users of a house in one
-	 * grouped query (CS-PLAN-036; WP3 reshape: no Coin/combo aggregates —
-	 * money is wallet authority and combos are retired; medals evaluate
-	 * valid task counts and active days only).
-	 *
-	 * Grouped sibling of getUserStats: DATE() portability, GROUP BY user_id
-	 * over the house's users (joined via chorestrike_house_users.house_id).
-	 * Users without completions in the range are absent from the map —
-	 * callers treat a missing key as all-zero stats.
-	 *
-	 * @param int $houseId The house ID
-	 * @param \DateTime $startDate Start date
-	 * @param \DateTime $endDate End date
-	 * @return array<int, array{taskCount:int, activeDays:int}> Map of house user ID → stats
-	 */
-	public function getUserStatsByHouse(int $houseId, \DateTime $startDate, \DateTime $endDate): array {
-		$qb = $this->db->getQueryBuilder();
-
-		$qb->select('ct.user_id')
-			->addSelect($qb->createFunction('COUNT(*) AS task_count'))
-			->addSelect($qb->createFunction('COUNT(DISTINCT DATE(ct.completed_at)) AS active_days'))
-			->from($this->getTableName(), 'ct')
-			->innerJoin('ct', 'chorestrike_house_users', 'hu', $qb->expr()->eq('ct.user_id', 'hu.id'))
-			->where($qb->expr()->eq('hu.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->gte('ct.completed_at', $qb->createNamedParameter($startDate, IQueryBuilder::PARAM_DATE)))
-			// Half-open window [start, end) (CS-PLAN-060 §3.6): callers pass
-			// the exclusive upper bound, so a completion exactly at the next
-			// window start counts in exactly one window.
-			->andWhere($qb->expr()->lt('ct.completed_at', $qb->createNamedParameter($endDate, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->isNull('ct.undone_at'))
-			->groupBy('ct.user_id');
-
-		$result = $qb->executeQuery();
-		$stats = [];
-		while ($row = $result->fetch()) {
-			$stats[(int)$row['user_id']] = [
-				'taskCount' => (int)($row['task_count'] ?? 0),
-				'activeDays' => (int)($row['active_days'] ?? 0),
-			];
-		}
-		$result->closeCursor();
-
-		return $stats;
-	}
-
-	/**
-	 * Count completions of a room task by a house user within a day window.
-	 *
-	 * Used by the duplicate-completion guard to prevent the same user from
-	 * earning coins twice for the same room task on the same day.
-	 * Decision D11: undone rows are excluded — undo → same-day re-completion
-	 * is a legal, non-duplicate occurrence.
-	 *
-	 * @param int $roomTaskId The room task ID
-	 * @param int $houseUserId The house user ID (internal)
-	 * @param \DateTimeInterface $start Inclusive window start (house-TZ day start)
-	 * @param \DateTimeInterface $end Exclusive window end (house-TZ next-day start)
-	 * @return int Number of completions in the window
-	 */
-	public function countByRoomTaskAndUserOnDate(int $roomTaskId, int $houseUserId, \DateTimeInterface $start, \DateTimeInterface $end): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('room_task_id', $qb->createNamedParameter($roomTaskId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($houseUserId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->gte('completed_at', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('completed_at', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->isNull('undone_at'));
-
-		$result = $qb->executeQuery();
-		return (int)$result->fetchOne();
-	}
-
-	/**
-	 * Count all completions by a house user within a day window.
-	 *
-	 * @param int $houseUserId The house user ID
-	 * @param \DateTimeInterface $start Inclusive window start
-	 * @param \DateTimeInterface $end Exclusive window end
-	 * @return int Number of completions in the window
-	 */
-	public function countByUserOnDate(int $houseUserId, \DateTimeInterface $start, \DateTimeInterface $end): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($houseUserId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->gte('completed_at', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('completed_at', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)));
-
-		$result = $qb->executeQuery();
-		return (int)$result->fetchOne();
-	}
-
-	/**
-	 * Build a map of houseUserId → completion count within a day window.
-	 *
-	 * Used by the DailyNotificationJob to avoid an N+1 of per-user COUNTs
-	 * (the job iterates all house users). One GROUP BY query over the
-	 * completed_tasks table returns the per-user counts for everyone who
-	 * completed at least one task in the window; users with zero
-	 * completions are absent from the map (caller treats missing keys as 0).
-	 *
-	 * @param \DateTimeInterface $start Inclusive window start (house-TZ day start)
-	 * @param \DateTimeInterface $end Exclusive window end (house-TZ next-day start)
-	 * @return array<int, int> Map of house user ID → completion count
-	 */
-	public function countByUserOnDateGrouped(\DateTimeInterface $start, \DateTimeInterface $end): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('user_id')
-			->addSelect($qb->func()->count('*', 'cnt'))
-			->from($this->getTableName())
-			->where($qb->expr()->gte('completed_at', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('completed_at', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->groupBy('user_id');
-
-		$result = $qb->executeQuery();
-		$counts = [];
-		while ($row = $result->fetch()) {
-			$counts[(int)$row['user_id']] = (int)$row['cnt'];
-		}
-		$result->closeCursor();
-		return $counts;
-	}
-
-	/**
-	 * Get the highest single-room completion count per user for a whole house (CS-PLAN-036).
-	 *
-	 * Grouped sibling of getMaxRoomCompletionCountByUser: groups by
-	 * (user_id, room_id) over the house's users (joined via
-	 * chorestrike_house_users.house_id), then reduces to the per-user
-	 * maximum in PHP. Users without completions are absent from the map —
-	 * callers treat a missing key as 0 (equivalent to the per-user method
-	 * on an empty range).
-	 *
-	 * @param int $houseId The house ID
-	 * @param \DateTime $start Inclusive range start
-	 * @param \DateTime $end Exclusive range end
-	 * @return array<int, int> Map of house user ID → highest per-room completion count
-	 */
-	public function getMaxRoomCompletionCountByHouse(int $houseId, \DateTime $start, \DateTime $end): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('ct.user_id')
-			->addSelect('rt.room_id')
-			->addSelect($qb->createFunction('COUNT(*) AS room_count'))
-			->from($this->getTableName(), 'ct')
-			->innerJoin('ct', 'chorestrike_room_tasks', 'rt', $qb->expr()->eq('ct.room_task_id', 'rt.id'))
-			->innerJoin('ct', 'chorestrike_house_users', 'hu', $qb->expr()->eq('ct.user_id', 'hu.id'))
-			->where($qb->expr()->eq('hu.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->gte('ct.completed_at', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('ct.completed_at', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->groupBy('ct.user_id')
-			->addGroupBy('rt.room_id');
-
-		$result = $qb->executeQuery();
-		$max = [];
-		while ($row = $result->fetch()) {
-			$userId = (int)$row['user_id'];
-			$count = (int)($row['room_count'] ?? 0);
-			if (!isset($max[$userId]) || $count > $max[$userId]) {
-				$max[$userId] = $count;
-			}
-		}
-		$result->closeCursor();
-
-		return $max;
-	}
-
-	/**
-	 * Find distinct room_task_ids with at least one completion within a date range for a house.
-	 *
-	 * Used by the weekly household goal as the numerator (distinct tasks done
-	 * this week) and as the "completed" part of the denominator (so a task
-	 * that just shifted out of the active-due set still counts as part of
-	 * this week's planned work). Joins completed_tasks → room_tasks → rooms →
-	 * floors to scope by house because completed_tasks has no denormalized
-	 * house_id column.
-	 *
-	 * Uses COUNT of DISTINCT room_task_id semantics: a daily task completed
-	 * three times this week contributes 1 unit, matching the "this task was
-	 * done this week" intuition rather than "we did N chores".
-	 *
-	 * Decision D11: undone rows are excluded — undo deflates the weekly goal.
-	 *
-	 * @param int $houseId The house ID
-	 * @param \DateTimeInterface $start Inclusive range start
-	 * @param \DateTimeInterface $end Exclusive range end
-	 * @return int[] Distinct room task IDs with a completion in the range
-	 */
-	public function findCompletedRoomTaskIdsBetweenByHouse(int $houseId, \DateTimeInterface $start, \DateTimeInterface $end): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('ct.room_task_id')
-			->from($this->getTableName(), 'ct')
-			->innerJoin('ct', 'chorestrike_room_tasks', 'rt', $qb->expr()->eq('ct.room_task_id', 'rt.id'))
-			->innerJoin('rt', 'chorestrike_rooms', 'r', $qb->expr()->eq('rt.room_id', 'r.id'))
-			->innerJoin('r', 'chorestrike_floors', 'f', $qb->expr()->eq('r.floor_id', 'f.id'))
-			->where($qb->expr()->eq('f.house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->gte('ct.completed_at', $qb->createNamedParameter($start, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->lt('ct.completed_at', $qb->createNamedParameter($end, IQueryBuilder::PARAM_DATE)))
-			->andWhere($qb->expr()->isNull('ct.undone_at'))
-			->groupBy('ct.room_task_id');
-
-		$result = $qb->executeQuery();
-		$ids = [];
-		while ($row = $result->fetch()) {
-			$ids[] = (int)$row['room_task_id'];
-		}
-		$result->closeCursor();
-		return $ids;
-	}
-
-	/**
 	 * Anonymize the actor reference of the completions recorded by the
 	 * given house membership (CS-PLAN-071 account erasure, decision D3):
 	 * `user_id` is nulled; the anonymous shared work facts (time, energy,
@@ -600,24 +389,6 @@ class CompletedTaskMapper extends QBMapper {
 	}
 
 	/**
-	 * Whether a completion row is still VALID (exists and is not undone) —
-	 * the rhythm evaluator's per-occurrence fulfilment probe.
-	 */
-	public function isValidCompletion(int $id): bool {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->isNull('undone_at'));
-
-		$result = $qb->executeQuery();
-		$count = (int)$result->fetchOne();
-		$result->closeCursor();
-
-		return $count > 0;
-	}
-
-	/**
 	 * The highest committed completion id, 0 for an empty table — the
 	 * start point of an arcade reset (CS-PLAN-090 D-090-66). Ids only grow,
 	 * so every later completion lies above it.
@@ -673,24 +444,24 @@ class CompletedTaskMapper extends QBMapper {
 	}
 
 	/**
-	 * Valid completion evidence for a bounded occurrence page. Work time and
-	 * class must be checked as well as undone_at before granting on-time credit.
+	 * Valid completion evidence of many stored occurrences: one query per
+	 * 500 ids (D-092-89). Work time and class must be checked as well as
+	 * undone_at before granting on-time credit.
 	 *
 	 * @param int[] $ids
 	 * @return array<int, CompletedTask>
 	 */
 	public function findValidByIds(array $ids): array {
-		if ($ids === []) {
-			return [];
-		}
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->in('id', $qb->createNamedParameter(array_values(array_unique($ids)), IQueryBuilder::PARAM_INT_ARRAY)))
-			->andWhere($qb->expr()->isNull('undone_at'));
 		$byId = [];
-		foreach ($this->findEntities($qb) as $completion) {
-			$byId[(int)$completion->getId()] = $completion;
+		foreach (array_chunk(array_values(array_unique(array_map('intval', $ids))), 500) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('*')
+				->from($this->getTableName())
+				->where($qb->expr()->in('id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->isNull('undone_at'));
+			foreach ($this->findEntities($qb) as $completion) {
+				$byId[(int)$completion->getId()] = $completion;
+			}
 		}
 		return $byId;
 	}

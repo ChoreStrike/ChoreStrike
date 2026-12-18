@@ -166,7 +166,7 @@ class SuggestionInputs {
 	 */
 	private function absentDays(int $houseId, array $members, string $today): array {
 		$recognized = $this->pauses->recognizedForHouse($houseId);
-		if ($recognized === [] || $members === []) {
+		if ($recognized->isEmpty() || $members === []) {
 			return [];
 		}
 		// A member without a wallet has no personal absence; a negative key lets a household absence cover them.

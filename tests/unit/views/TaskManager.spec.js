@@ -374,12 +374,25 @@ describe('TaskManager', () => {
 		expect(tasksStore.fetchTasks.mock.calls.length).toBe(definitionFetchesBefore)
 	})
 
-	it('hides the add-task entry point for children (CS-PLAN-061 D5 surface)', async () => {
+	it('hides the add-task entry point and the selection mode for children (CS-PLAN-061 D5 surface, D-092-78)', async () => {
 		mockUserStore.canManageTasks = false
 		const wrapper = await mountView()
 
 		expect(wrapper.find('[data-testid="add-task-button"]').exists()).toBe(false)
+		expect(wrapper.find('[data-testid="task-selection"]').exists()).toBe(false)
 		mockUserStore.canManageTasks = true
+	})
+
+	it('offers adults and owners the selection mode and provides its selection (FEAT-UX-029)', async () => {
+		const wrapper = await mountView()
+		const toggle = wrapper.get('[data-testid="task-selection-toggle"]')
+		expect(toggle.attributes('aria-pressed')).toBe('false')
+
+		await toggle.trigger('click')
+
+		// The bar found the selection the view provides; the rows' boxes are pinned in TaskRow.spec.js.
+		expect(toggle.attributes('aria-pressed')).toBe('true')
+		expect(wrapper.get('[data-testid="task-selection-count"]').text()).toContain('0')
 	})
 
 	it('presets the status filter from ?status= and ignores unknown values (CS-PLAN-084 WP-C)', async () => {

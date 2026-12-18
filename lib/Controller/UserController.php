@@ -10,6 +10,8 @@ namespace OCA\ChoreStrike\Controller;
 
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Exception\CannotDemoteSelfException;
+use OCA\ChoreStrike\Exception\CannotLeaveAsChildException;
+use OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException;
 use OCA\ChoreStrike\Exception\CannotRemoveOwnerException;
 use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Exception\ForbiddenException;
@@ -266,6 +268,51 @@ class UserController extends Controller {
 				]
 			], 500);
 		}
+	}
+
+	/**
+	 * The calling member leaves the house (FEAT-UX-015, CS-PLAN-092 D-092-81).
+	 *
+	 * Takes no id: the member comes from the session, so nobody can make
+	 * another member leave. The rules and the departure live in
+	 * HouseService::leaveHouse.
+	 *
+	 * @NoAdminRequired
+	 */
+	#[UserRateLimit(limit: 60, period: 300)]
+	public function leave(): JSONResponse {
+		try {
+			$house = $this->houseService->getOrCreateHouse($this->houseService->getInstanceId());
+			$this->houseService->leaveHouse($house->getId());
+
+			return new JSONResponse(['success' => true, 'data' => ['left' => true]]);
+		} catch (CannotLeaveAsChildException $e) {
+			return $this->leaveRefused('CANNOT_LEAVE_AS_CHILD', $e, 403);
+		} catch (CannotLeaveLastOwnerException $e) {
+			return $this->leaveRefused('CANNOT_LEAVE_LAST_OWNER', $e, 409);
+		} catch (ForbiddenException $e) {
+			return ControllerErrorFormatter::forbiddenResponse($e);
+		} catch (\Exception $e) {
+			$this->logControllerException('leave', $e);
+			return new JSONResponse([
+				'success' => false,
+				'error' => [
+					'code' => 'LEAVE_ERROR',
+					'message' => $this->l->t('Failed to leave the household')
+				]
+			], 500);
+		}
+	}
+
+	/**
+	 * A refused leave with its stable code and the service's translated
+	 * message.
+	 */
+	private function leaveRefused(string $code, \Exception $e, int $status): JSONResponse {
+		return new JSONResponse([
+			'success' => false,
+			'error' => ['code' => $code, 'message' => $e->getMessage()]
+		], $status);
 	}
 
 	/**

@@ -33,13 +33,6 @@ class RewardConfigServiceTest extends TestCase {
 		$this->assertTrue($this->service->getTitlesEnabled());
 	}
 
-	public function testSetTitlesEnabled_StoresValue(): void {
-		$this->config->expects($this->once())
-			->method('setValueString')
-			->with('chorestrike', 'titles_enabled', '0');
-		$this->service->setTitlesEnabled(false);
-	}
-
 	/** CS-PLAN-086 D-086-02: the arcade unlock gate is on by default. */
 	public function testGetArcadeGateEnabled_ReturnsDefaultTrue(): void {
 		$this->config->method('getValueString')->willReturnCallback(static fn ($app, $key, $default) => $default);
@@ -90,13 +83,6 @@ class RewardConfigServiceTest extends TestCase {
 		$this->service->resetArcadeThresholds();
 	}
 
-	/** The thresholds are no flag: the generic config surface never carries them. */
-	public function testUpdateConfig_NeverWritesThresholds(): void {
-		$this->config->expects($this->never())->method('setValueArray');
-		$this->config->expects($this->never())->method('setValueString');
-		$this->service->updateConfig(['arcadeThresholds' => ['socks' => 1]]);
-	}
-
 	/** WP4: the weekly-goal target override is retired with its key. */
 	public function testWeeklyGoalTargetPercent_OverrideIsRetired(): void {
 		$reflection = new \ReflectionClass(RewardConfigService::class);
@@ -114,37 +100,5 @@ class RewardConfigServiceTest extends TestCase {
 		$this->assertFalse($reflection->hasConstant('KEY_ENERGY_MAX_PER_TASK'));
 		$this->assertFalse($reflection->hasMethod('getEnergyMaxPerTask'));
 		$this->assertFalse($reflection->hasMethod('setEnergyMaxPerTask'));
-	}
-
-	public function testGetAllConfig_ContainsOnlyRetainedFields(): void {
-		$this->config->method('getValueString')->willReturnCallback(static fn ($app, $key, $default) => $default);
-		$config = $this->service->getAllConfig();
-
-		// WP3/WP4: multiplier/freeze/combo/teamwork/goal/threshold fields
-		// are retired — the config surface carries exactly the retained keys.
-		$this->assertSame(['titlesEnabled', 'arcadeGateEnabled'], array_keys($config));
-	}
-
-	public function testUpdateConfig_IgnoresRetiredFields(): void {
-		// A client payload of retired fields must be ignored, not written.
-		$this->config->expects($this->never())->method('setValueString');
-		$this->service->updateConfig([
-			'tierBronzeMultiplier' => 5.0,
-			'comboMultiplier' => 9.0,
-			'streakFreezeCap' => 99,
-			'coinBasePerEnergy' => 42,
-			'weeklyGoalTargetPercent' => 90,
-			'titleThresholds' => ['family_rhythm' => [0 => 1]],
-			'energyMaxPerTask' => 9,
-		]);
-	}
-
-	public function testUpdateConfig_AppliesTitles(): void {
-		$this->config->expects($this->once())
-			->method('setValueString')
-			->with('chorestrike', 'titles_enabled', '0');
-		$this->service->updateConfig([
-			'titlesEnabled' => false,
-		]);
 	}
 }

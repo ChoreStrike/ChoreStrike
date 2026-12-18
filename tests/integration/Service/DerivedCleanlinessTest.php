@@ -19,6 +19,7 @@ use OCA\ChoreStrike\Service\FloorService;
 use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
+use OCA\ChoreStrike\Tests\Integration\Support\PinnedDay;
 use OCA\ChoreStrike\Tests\Integration\Support\QueryCounter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 
@@ -47,7 +48,8 @@ class DerivedCleanlinessTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->completions = \OC::$server->get(CompletionService::class);
-		$this->today = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+		// The fixture days and every read of the test fall on one day (TECH-TEST-017).
+		$this->today = PinnedDay::today();
 	}
 
 	private function day(int $offset): string {

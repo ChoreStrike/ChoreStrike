@@ -22,6 +22,7 @@ import { expect, test } from './fixtures/database-fixtures.ts'
 import { holdToConfirm } from './fixtures/hold-to-confirm.ts'
 import { houseDateOffset } from './fixtures/house-clock.js'
 import { openRoom } from './fixtures/rooms.ts'
+import { sleepAndWakeSelected } from './fixtures/task-selection.ts'
 
 // The family seed house runs in UTC.
 const day = (offset: number): string => houseDateOffset(offset, 'UTC')
@@ -344,6 +345,25 @@ test.describe('@mobile core set (CS-PLAN-084 WP-G)', () => {
 			await owner.context.close()
 			await former.context.close()
 			await next.context.close()
+		}
+	})
+
+	// FEAT-UX-029 (CS-PLAN-092 D-092-78): the selection mode on the phone.
+	test('several tasks: an owner puts two tasks to sleep until a day and wakes them again from the task list', async ({ browser, seededData }, testInfo) => {
+		expect(seededData).not.toBeNull()
+		const { context, page } = await phone(browser, 'mom', testInfo)
+		try {
+			const stamp = Date.now()
+			const tasks = []
+			for (const name of [`Mobile sleep A ${stamp}`, `Mobile sleep B ${stamp}`]) {
+				tasks.push({ name, id: await createProbe(page, name, ['mom']) })
+			}
+			await openHouseholdTasks(page)
+
+			await sleepAndWakeSelected(page, tasks, day(5), (locator) => locator.tap())
+			await expectNoHorizontalOverflow(page)
+		} finally {
+			await context.close()
 		}
 	})
 

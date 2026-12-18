@@ -1,0 +1,94 @@
+/**
+ * @copyright Copyright (c) 2026 ChoreStrike Contributors
+ * @license MIT
+ */
+
+/*
+ * The printable week of the calendar (FEAT-UX-027, CS-PLAN-092 D-092-79).
+ * On paper the week shows as it does on screen, dark on white whatever the
+ * theme, without Nextcloud's header, the app navigation, the calendar's own
+ * header (its title, the week switch and the filter) or any button, under a
+ * heading that names the household, the week and whose week it is. A day is not split across pages where it fits. The rules
+ * hold only while the calendar shows a week (`.cs-print-week`); any other
+ * page prints as the browser prints it.
+ */
+
+/* The heading of the calendar is for paper only. */
+.calendar-view .print-heading {
+	display: none;
+}
+
+@media print {
+	body:has(.cs-print-week) #header,
+	body:has(.cs-print-week) .app-navigation,
+	body:has(.cs-print-week) .app-navigation-toggle-wrapper,
+	body:has(.cs-print-week) .toastify,
+	.cs-print-week button,
+	.cs-print-week .calendar-header {
+		display: none !important;
+	}
+
+	/*
+	 * Nextcloud scrolls the app inside a fixed frame of flex boxes; on paper
+	 * it flows over pages at the full width of the page.
+	 */
+	html:has(.cs-print-week),
+	body:has(.cs-print-week),
+	body:has(.cs-print-week) #content,
+	body:has(.cs-print-week) #app-chorestrike-vue,
+	body:has(.cs-print-week) #content-vue,
+	body:has(.cs-print-week) .app-content {
+		display: block !important;
+		position: static !important;
+		inset: auto !important;
+		width: auto !important;
+		height: auto !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		border: none !important;
+		border-radius: 0 !important;
+		background: var(--cs-print-paper) !important;
+	}
+
+	.cs-print-week {
+		max-width: none !important;
+		padding: 0 !important;
+		background: var(--cs-print-paper) !important;
+	}
+
+	.cs-print-week {
+		color: var(--cs-print-ink) !important;
+	}
+
+	.cs-print-week * {
+		color: var(--cs-print-ink) !important;
+		background-color: transparent !important;
+		box-shadow: none !important;
+		text-shadow: none !important;
+	}
+
+	.cs-print-week .print-heading {
+		display: block !important;
+		margin: 0 0 0.75rem;
+		font-size: 1.2rem;
+		font-weight: bold;
+	}
+
+	.cs-print-week .agenda-day {
+		break-inside: avoid;
+		border: 1px solid var(--cs-print-rule) !important;
+	}
+
+	/* The day's load keeps its bar: an outline and a grey fill. */
+	.cs-print-week .load-bar {
+		border: 1px solid var(--cs-print-ink) !important;
+	}
+
+	.cs-print-week .load-fill {
+		background-color: var(--cs-print-fill) !important;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+}

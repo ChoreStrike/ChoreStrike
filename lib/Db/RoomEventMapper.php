@@ -24,25 +24,6 @@ class RoomEventMapper extends QBMapper {
 	}
 
 	/**
-	 * All events of one room in replay order `(effective_at, id)`, bounded
-	 * by the batch limit. The replay consumer pages with a cursor when a
-	 * room carries more events than one batch.
-	 *
-	 * @return RoomEvent[]
-	 */
-	public function findEventsByRoom(int $roomId, int $limit = self::BATCH_SIZE): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('*')
-			->from($this->getTableName())
-			->where($qb->expr()->eq('room_id', $qb->createNamedParameter($roomId, IQueryBuilder::PARAM_INT)))
-			->orderBy('effective_at', 'ASC')
-			->addOrderBy('id', 'ASC')
-			->setMaxResults($limit);
-
-		return $this->findEntities($qb);
-	}
-
-	/**
 	 * The events of one room after a replay cursor (exclusive), in replay
 	 * order `(effective_at, id)`, bounded by the batch limit — the paging
 	 * seam of {@see \OCA\ChoreStrike\Service\RoomReplayService::replay()}.
@@ -115,22 +96,6 @@ class RoomEventMapper extends QBMapper {
 	}
 
 	/**
-	 * Count the journaled events of one room (query-budget probe).
-	 */
-	public function countByRoom(int $roomId): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('room_id', $qb->createNamedParameter($roomId, IQueryBuilder::PARAM_INT)));
-
-		$result = $qb->executeQuery();
-		$count = (int)$result->fetchOne();
-		$result->closeCursor();
-
-		return $count;
-	}
-
-	/**
 	 * The completion-source event of one completion (the effect an undo
 	 * invalidates).
 	 */
@@ -146,13 +111,5 @@ class RoomEventMapper extends QBMapper {
 		} catch (\OCP\AppFramework\Db\DoesNotExistException $e) {
 			return null;
 		}
-	}
-
-	/**
-	 * Test-mode full reset: clear the table in safe order.
-	 */
-	public function deleteAll(): void {
-		$qb = $this->db->getQueryBuilder();
-		$qb->delete($this->getTableName())->executeStatement();
 	}
 }

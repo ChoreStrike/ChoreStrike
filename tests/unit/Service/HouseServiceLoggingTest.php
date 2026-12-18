@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace OCA\ChoreStrike\Tests\Unit\Service;
 
-use OCA\ChoreStrike\Db\CompletedTaskMapper;
-use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\House;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
 use OCA\ChoreStrike\Service\AppLogger;
 use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\CalendarService;
 use OCA\ChoreStrike\Service\HouseService;
-use OCA\ChoreStrike\Service\RewardConfigService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IConfig;
 use OCP\IDBConnection;
@@ -33,13 +29,9 @@ class HouseServiceLoggingTest extends TestCase {
 	 */
 	public function testGetOrCreateHouse_NewHouse_LogsCreation(): void {
 		$houseMapper = $this->createMock(HouseMapper::class);
-		$floorMapper = $this->createMock(FloorMapper::class);
 		$roomMapper = $this->createMock(RoomMapper::class);
-		$roomTaskMapper = $this->createMock(RoomTaskMapper::class);
-		$completedTaskMapper = $this->createMock(CompletedTaskMapper::class);
 		$houseUserMapper = $this->createMock(HouseUserMapper::class);
 		$taskAssigneeMapper = $this->createMock(TaskAssigneeMapper::class);
-		$rewardConfigService = $this->createMock(RewardConfigService::class);
 		$config = $this->createMock(IConfig::class);
 		$db = $this->createMock(IDBConnection::class);
 		$appLogger = $this->createMock(AppLogger::class);
@@ -73,14 +65,10 @@ class HouseServiceLoggingTest extends TestCase {
 
 		$service = new HouseService(
 			$houseMapper,
-			$floorMapper,
 			$roomMapper,
-			$roomTaskMapper,
-			$completedTaskMapper,
 			$houseUserMapper,
 			$taskAssigneeMapper,
 			$this->createMock(\OCA\ChoreStrike\Service\WalletService::class),
-			$rewardConfigService,
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
 			$this->createMock(\OCA\ChoreStrike\Service\RoomCleanliness::class),
@@ -143,9 +131,13 @@ class HouseServiceLoggingTest extends TestCase {
 				);
 			} elseif ($method === 'removeHouseMember') {
 				$houseUserMapper->method('find')->willThrowException(new DoesNotExistException('not found'));
+			} elseif ($method === 'leaveHouse') {
+				$actor->setRole('child');
+				$authorization->method('assertHouseMember')->willReturn($actor);
 			}
 		} else {
 			$authorization->method('requireHouseOwner')->willReturn($actor);
+			$authorization->method('assertHouseMember')->willReturn($actor);
 			$authorization->method('requireCurrentUserId')->willReturn('owner-nc');
 			$appLogger->expects($this->once())
 				->method('audit')
@@ -205,9 +197,37 @@ class HouseServiceLoggingTest extends TestCase {
 			're-invite no-op' => ['inviteMember', [3, 'invited@example.com', 'member'], 'house.member.invited', 'already-member', null],
 			'remove member' => ['removeHouseMember', [21], 'house.member.removed', 'removed', null],
 			'role changed' => ['updateUserRole', [21, 'child'], 'house.member.role_changed', 'changed', null],
+			'leave' => ['leaveHouse', [3], 'house.member.left', 'left', null],
 			'invite denied, no success log' => ['inviteMember', [3, 'probe@example.com', 'member'], 'house.member.invited', 'invited', 'Owner role required'],
 			'remove unknown target, no success log' => ['removeHouseMember', [999], 'house.member.removed', 'removed', 'not found'],
+			'leave as a child denied, no success log' => ['leaveHouse', [3], 'house.member.left', 'left', 'A child cannot leave'],
 		];
+	}
+
+	/**
+	 * A leave the locked rows refuse (the other owner left first) rolls
+	 * back and logs no departure (D-092-81).
+	 */
+	public function testLeaveHouse_LastOwnerUnderLock_RollsBackWithoutAudit(): void {
+		$db = $this->createMock(IDBConnection::class);
+		$logger = $this->createMock(AppLogger::class);
+		$authorization = $this->createMock(AuthorizationService::class);
+		$houseUserMapper = $this->createMock(HouseUserMapper::class);
+		$owner = new \OCA\ChoreStrike\Db\HouseUser();
+		$owner->setId(7);
+		$owner->setHouseId(3);
+		$owner->setRole('owner');
+		$authorization->method('assertHouseMember')->willReturn($owner);
+		$houseUserMapper->method('findForUpdate')->willReturn($owner);
+		// Two owners when asked first, one under the lock.
+		$houseUserMapper->expects($this->exactly(2))->method('countOwnersForHouse')->willReturnOnConsecutiveCalls(2, 1);
+		$logger->expects($this->never())->method('audit');
+		$db->expects($this->never())->method('commit');
+		$db->expects($this->once())->method('rollBack');
+		$service = $this->buildHouseService($db, $logger, $houseUserMapper, $authorization, $this->createMock(\OCP\IUserManager::class));
+
+		$this->expectException(\OCA\ChoreStrike\Exception\CannotLeaveLastOwnerException::class);
+		$service->leaveHouse(3);
 	}
 
 	/**
@@ -282,14 +302,10 @@ class HouseServiceLoggingTest extends TestCase {
 		$houseMapper->method('update')->willReturnCallback(static fn (House $house): House => $house);
 		return new HouseService(
 			$houseMapper,
-			$this->createMock(FloorMapper::class),
 			$this->createMock(RoomMapper::class),
-			$this->createMock(RoomTaskMapper::class),
-			$this->createMock(CompletedTaskMapper::class),
 			$houseUserMapper,
 			$this->createMock(TaskAssigneeMapper::class),
 			$this->createMock(\OCA\ChoreStrike\Service\WalletService::class),
-			$this->createMock(RewardConfigService::class),
 			$this->createMock(\OCA\ChoreStrike\Service\CycleProjection::class),
 			$this->createMock(\OCA\ChoreStrike\Service\PauseService::class),
 			$this->createMock(\OCA\ChoreStrike\Service\RoomCleanliness::class),

@@ -10,58 +10,15 @@ declare(strict_types=1);
 namespace OCA\ChoreStrike\Tests\Integration\Db;
 
 use OCA\ChoreStrike\Db\CompletedTask;
-use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Service\WeeklyGoalService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 
 /**
- * Raw completion timestamps use half-open week windows (CS-PLAN-060 WP1
- * §3.6), while the weekly goal follows the week a cycle's window ends
+ * The weekly goal follows the week a cycle's window ends
  * in and counts only work classified on time (ADR-021 decision 5).
  */
 class WeekWindowBoundaryTest extends IntegrationTestCase {
-	private CompletedTaskMapper $completedTaskMapper;
-
-	protected function setUp(): void {
-		parent::setUp();
-		$this->completedTaskMapper = \OC::$server->get(CompletedTaskMapper::class);
-	}
-
-	/**
-	 * CompletionAtNextMondayMidnight_BelongsToNextWindowOnly
-	 */
-	public function testCompletionAtNextMondayMidnight_BelongsToNextWindowOnly(): void {
-		$houseId = $this->createHouse('week_owner', 'Window House');
-		$this->addHouseMember($houseId, 'week_member', 'Member', 'member');
-		$floorId = $this->createFloor($houseId, 'Ground Floor', 1);
-		$roomId = $this->createRoom($houseId, $floorId, 'Kitchen');
-		$taskId = $this->createTask($houseId, 'Boundary chore');
-		$roomTaskId = $this->assignTaskToRoom($taskId, $roomId, 'week_member');
-
-		$houseUserMapper = \OC::$server->get(\OCA\ChoreStrike\Db\HouseUserMapper::class);
-		$houseUserId = $houseUserMapper->findByNextcloudUserId($houseId, 'week_member')->getId();
-
-		$house = \OC::$server->get(\OCA\ChoreStrike\Db\HouseMapper::class)->find($houseId);
-		$calendar = \OC::$server->get(\OCA\ChoreStrike\Service\CalendarService::class);
-		$tz = $calendar->getTimeZone($house);
-		$weekStart = $calendar->weekStart(new \DateTime(), $tz);
-		$weekEnd = (clone $weekStart)->modify('+7 days'); // next Monday 00:00:00, exclusive bound
-
-		// Completion exactly AT the boundary: belongs to the NEXT window.
-		$this->insertCompletion($roomTaskId, $houseUserId, $weekEnd->format('Y-m-d H:i:s'));
-
-		$thisWeek = $this->completedTaskMapper->findCompletedRoomTaskIdsBetweenByHouse($houseId, $weekStart, $weekEnd);
-		self::assertNotContains($roomTaskId, $thisWeek, 'a completion at the exclusive boundary must NOT count in this week');
-
-		$nextWeek = $this->completedTaskMapper->findCompletedRoomTaskIdsBetweenByHouse(
-			$houseId,
-			$weekEnd,
-			(clone $weekEnd)->modify('+7 days')
-		);
-		self::assertContains($roomTaskId, $nextWeek, 'a completion at the boundary counts in exactly the next window');
-	}
-
 	/**
 	 * WeeklyGoalProgress_PlannedWeekCountsOnTimeButNotLateWork
 	 */
@@ -104,12 +61,5 @@ class WeekWindowBoundaryTest extends IntegrationTestCase {
 		self::assertSame(0, $previous['completedCount'], 'late work does not repair last week or move to this week');
 		self::assertTrue($current['provisional']);
 		self::assertFalse($current['achieved'], 'the current week has not finalized');
-	}
-
-	/**
-	 * Insert a completed_tasks row with an explicit completion instant.
-	 */
-	private function insertCompletion(int $roomTaskId, int $houseUserId, string $completedAt): void {
-		$this->insertCompletionRow($roomTaskId, $houseUserId, $completedAt);
 	}
 }

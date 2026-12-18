@@ -48,11 +48,6 @@ describe('Tasks Store', () => {
 			]
 		})
 
-		it('activeTasks returns all tasks (templates live in the setup store)', () => {
-			const active = store.activeTasks
-			expect(active).toHaveLength(3)
-		})
-
 		it('getTaskById finds task', () => {
 			const task = store.getTaskById(2)
 			expect(task.name).toBe('Dust Living Room')
@@ -94,6 +89,55 @@ describe('Tasks Store', () => {
 				store.error = 'Some error'
 				store.clearError()
 				expect(store.error).toBeNull()
+			})
+		})
+
+		describe('upsertTask during a read (BUG-UX-016)', () => {
+			/** A definition read that lands when the test says so. */
+			function pendingRead() {
+				let land
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { land = resolve }))
+				return (data) => land(data)
+			}
+
+			it('reads the list again when a creation overtook a read on its way', async () => {
+				const land = pendingRead()
+				const first = store.fetchTasks()
+				api.get.mockResolvedValueOnce([{ id: 1, name: 'Old' }, { id: 2, name: 'New' }])
+
+				store.upsertTask({ id: 2, name: 'New' })
+				land([{ id: 1, name: 'Old' }])
+				await first
+				await new Promise((resolve) => setTimeout(resolve, 0))
+
+				expect(api.get).toHaveBeenCalledTimes(2)
+				expect(store.tasks.map((task) => task.id)).toEqual([1, 2])
+			})
+
+			it('reads again after a reset while an older read is still on its way', async () => {
+				const landOld = pendingRead()
+				const old = store.fetchTasks()
+				store.reset()
+				const landCurrent = pendingRead()
+				const current = store.fetchTasks()
+				landOld([{ id: 9, name: 'Of the old identity' }])
+				await old
+				api.get.mockResolvedValueOnce([{ id: 1, name: 'Old' }, { id: 2, name: 'New' }])
+
+				store.upsertTask({ id: 2, name: 'New' })
+				landCurrent([{ id: 1, name: 'Old' }])
+				await current
+				await new Promise((resolve) => setTimeout(resolve, 0))
+
+				expect(api.get).toHaveBeenCalledTimes(3)
+				expect(store.tasks.map((task) => task.id)).toEqual([1, 2])
+				expect(store.loading).toBe(false)
+			})
+
+			it('reads nothing again when no read is on its way', () => {
+				store.upsertTask({ id: 2, name: 'New' })
+
+				expect(api.get).not.toHaveBeenCalled()
 			})
 		})
 

@@ -132,16 +132,6 @@ class RoomTaskService {
 	}
 
 	/**
-	 * Get room task by ID
-	 *
-	 * @param int $roomTaskId The room task ID
-	 * @throws NotFoundException if not found
-	 */
-	public function getRoomTask(int $roomTaskId): RoomTask {
-		return $this->findRoomTaskOrNotFound($roomTaskId);
-	}
-
-	/**
 	 * Fetch a room task or translate the mapper's DoesNotExistException into
 	 * the app NotFoundException (404, CS-PLAN-061 §3.5) — a raw framework
 	 * exception would surface as a 500.

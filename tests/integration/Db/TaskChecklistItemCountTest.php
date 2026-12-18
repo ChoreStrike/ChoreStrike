@@ -25,13 +25,6 @@ class TaskChecklistItemCountTest extends IntegrationTestCase {
 		$this->mapper = \OC::$server->get(TaskChecklistItemMapper::class);
 	}
 
-	protected function tearDown(): void {
-		foreach ($this->taskIds as $taskId) {
-			$this->mapper->deleteByTaskId($taskId);
-		}
-		parent::tearDown();
-	}
-
 	public function testCountByTaskIds_GroupsPerTaskAndOmitsTasksWithoutItems(): void {
 		$houseId = $this->createHouse('checklist_count_owner', 'Checklist Count House');
 		$this->taskIds = [

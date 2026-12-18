@@ -1,8 +1,29 @@
 # ADR-015: Consent-filtered household ranking
 
-- **Status:** Accepted (2026-09-27); amended by [ADR-021](ADR-021-derived-due-windows.md) (2026-11-16): from the house's `cycles_from` day on, the on-time ratios count closed and open cycles instead of agreed occurrences, absences are neutral, and bonus work counts for nothing
-- **Deciders:** Household product decision CS-PLAN-070 WP4 (C5i/C5l/D10b, Q-075-01 A, Q-075-02 A)
+- **Status:** Accepted (2026-09-27); amended by [ADR-021](ADR-021-derived-due-windows.md) (2026-11-16): from the house's `cycles_from` day on, the on-time ratios count closed and open cycles instead of agreed occurrences, absences are neutral, and bonus work counts for nothing; amended 2026-12-18 (periods, see below)
+- **Deciders:** Household product decision CS-PLAN-070 WP4 (C5i/C5l/D10b, Q-075-01 A, Q-075-02 A); the amendment: operator decisions Q-092-14 and D-092-80 (CS-PLAN-092)
 - **Supersedes:** the informal "leaderboard from the raw member list" behavior described before the WP3/WP4 cutovers (the pruned test-only `GET /game/leaderboard` and the `getLeaderboard` store getter)
+
+> **Amendment (2026-12-18, CS-PLAN-092 WP-H, FEAT-UX-060):** the ranking shows the current
+> house week or a period of 4 or 12 weeks that ends with it (`GET /ranking?weeks=1|4|12`;
+> without the parameter the current week, as before). Decision 2 still holds for every
+> period: for each member a week counts only when it begins on or after the effective Monday
+> of that member's current consent generation, so no week from before a consent, or from
+> before a withdrawal and a new consent, is ever counted. Where a member's counted weeks begin
+> after the period does, the entry names that Monday. The existing consents cover the longer
+> periods and none is changed (Q-092-14); the consent text names the periods. The metric, the
+> exact comparison, the ties, the neutral and the pending entries stay as decision 5 has them,
+> and a period is provisional while the current week is.
+>
+> Two clarifications of the same review (D-092-90, D-092-91): the effective Monday is the
+> house-local Monday, and a consent takes effect at its midnight. Consents stored before
+> `0.8.0-alpha.6` held UTC's day of that midnight, the Sunday before east of UTC, and took
+> effect a day early; they are read as the Monday after that day, without a rewrite. And
+> since the derived cycles (ADR-021), a cycle counts while its definition is
+> household-public: no flag is frozen on a cycle, so a task made public counts with the
+> cycles of the shown period and a task made private drops them. Only counts reach the
+> ranking, never a task. The frozen flag of decision 5 holds for the stored occurrences
+> before the house's `cycles_from`.
 
 ## Context
 

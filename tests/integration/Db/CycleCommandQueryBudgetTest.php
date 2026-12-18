@@ -57,13 +57,15 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 	// neighbours, the audit row, the room journal replay, the closed cycle
 	// and the cycle that follows, the rhythm and the answer. The answer's
 	// week reads the shares of its closed cycles in one statement, which
-	// runs only while the corrected cycle ends in the current week
-	// (Wednesday to Sunday for this fixture); the budget is that case.
+	// runs only while the corrected cycle ends in the current week: the
+	// fixture's window ends today, so it does on every weekday and the
+	// budget is exact (TECH-TEST-017). The entry stays on time, so the
+	// correction changes no class.
 	// CS-PLAN-092 WP-B: the room of the answer carries its derived
 	// cleanliness (ADR-024 decision 5), read for that one room: its active
 	// tasks, their definitions and their last valid completions (two
 	// statements; one after an undo that leaves none).
-	private const DATE_BUDGET = 87;
+	private const DATE_BUDGET = 85;
 	// Completions, their count, the task events (receipts and audit rows),
 	// one membership read, one visibility decision for both lists (room
 	// tasks, definitions, assignees), the rooms, the shares, the latest
@@ -157,8 +159,10 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 		$this->assertPortableWriteBudget($counter, self::POSTPONE_BUDGET, 2, 1);
 	}
 
-	public function testDateCorrection_WithinBudget(): void {
-		$f = $this->fixture(['frequency_type' => 'weekly', 'flex_days' => 1], $this->day(-3));
+	public function testDateCorrection_ExactBudgetOnEveryWeekday(): void {
+		// The window runs from the day before yesterday to today, so the
+		// corrected cycle ends in the current week whatever the weekday.
+		$f = $this->fixture(['frequency_type' => 'weekly', 'flex_days' => 1], $this->day(-1));
 		$owner = $this->member($f['houseId'], self::OWNER);
 		$completionId = (int)$this->completeOccurrence(\OC::$server->get(CompletionService::class), $f['houseId'], self::OWNER, $f['roomTaskId'])['completionId'];
 		$command = \OC::$server->get(CompletionDateCommand::class);
@@ -166,16 +170,16 @@ class CycleCommandQueryBudgetTest extends IntegrationTestCase {
 		$counter = QueryCounter::attach($this->db);
 		try {
 			$counter->mark();
-			$result = $command->changeDate($f['houseId'], $owner, $completionId, $this->newCommandId(), 0, $this->day(-2));
+			$result = $command->changeDate($f['houseId'], $owner, $completionId, $this->newCommandId(), 0, $this->day(-1));
 		} finally {
 			$counter->detach();
 		}
 
-		self::assertSame($this->day(-2), substr((string)$this->rows('chorestrike_completed_tasks', 'id', $completionId)[0]['work_date'], 0, 10));
-		self::assertSame($this->day(5), $result['cycle']['centreOn'], 'the next window moved with the day');
+		self::assertSame($this->day(-1), substr((string)$this->rows('chorestrike_completed_tasks', 'id', $completionId)[0]['work_date'], 0, 10));
+		self::assertSame($this->day(6), $result['cycle']['centreOn'], 'the next window moved with the day');
 		// Locks: house, room task, room, the member credited, and the house
 		// again for its state version. Generated ids: the audit row and the receipt.
-		$this->assertPortableWriteBudget($counter, self::DATE_BUDGET, 5, 2);
+		$this->assertPortableWriteBudget($counter, self::DATE_BUDGET, 5, 2, true);
 	}
 
 	public function testActivity_WithEvents_ConstantQueryCount_3vs30Rows(): void {

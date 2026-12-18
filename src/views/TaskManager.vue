@@ -67,6 +67,8 @@
 				:label="t('chorestrike', 'Grouping')"
 				testidPrefix="tasks-group"
 				@update:modelValue="setGroup" />
+			<!-- Adults and owners may put tasks to sleep, several at once (D-092-78). -->
+			<TaskSelectionBar v-if="canManageTasks" />
 
 			<div ref="listTop" />
 			<TaskList
@@ -108,8 +110,10 @@ import TaskForm from '../components/Tasks/TaskForm.vue'
 import TaskGroupList from '../components/Tasks/TaskGroupList.vue'
 import TaskList from '../components/Tasks/TaskList.vue'
 import TaskPager from '../components/Tasks/TaskPager.vue'
+import TaskSelectionBar from '../components/Tasks/TaskSelectionBar.vue'
 import { useHouseMemberNames } from '../composables/useHouseMemberNames.js'
 import { useTaskCompletion } from '../composables/useTaskCompletion.js'
+import { provideTaskSelection } from '../composables/useTaskSelection.js'
 import { useHouseStore } from '../store/house.js'
 import { useRoomsStore } from '../store/rooms.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
@@ -134,6 +138,7 @@ export default {
 		TaskList,
 		TaskPager,
 		TaskGroupList,
+		TaskSelectionBar,
 		SegmentedSwitch,
 		TaskFilterBar,
 		TaskForm,
@@ -155,6 +160,7 @@ export default {
 			view: 'TaskManager',
 			onCompleted: (roomTaskId) => emit('taskCompleted', roomTaskId),
 		})
+		provideTaskSelection(() => [...roomTasksStore.roomTasks, ...roomTasksStore.finishedRoomTasks].map((row) => row.id))
 		return { roomTasksStore, roomsStore, tasksStore, userStore, houseStore, route, router, ...useHouseMemberNames(userStore), ...completion }
 	},
 

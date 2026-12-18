@@ -33,6 +33,11 @@ use OCP\IL10N;
 class SuggestionService {
 	/** Snapshots older than this many days are deleted by the timeline job. */
 	public const KEEP_DAYS = 7;
+	/**
+	 * The key of the one stored entry that lists the room tasks the day's
+	 * first read knew (BUG-UX-019); it places nothing.
+	 */
+	private const KNOWN = 'n';
 
 	public function __construct(
 		private SuggestionInputs $inputs,
@@ -170,6 +175,9 @@ class SuggestionService {
 	private function storeDay(SuggestionContext $context, callable $successor, \DateTimeInterface $now): SuggestionDay {
 		$first = $this->planner->plan($context->ledger(), array_values($context->jobs), null, [], $successor);
 		$snapshot = self::snapshotOf($first, $context->todayKey);
+		// What this read knew, so that a later read lets exactly the others
+		// join, whatever the second they were created in (BUG-UX-019).
+		$snapshot[] = [self::KNOWN => array_map('intval', array_keys($context->roomTasks))];
 		$stored = $this->dayMapper->storeOnce($context->houseId, $context->todayKey, $snapshot, $now);
 		// Loose: MySQL's JSON type hands the keys of each entry back in its own order.
 		if ($stored->getPlacements() != $snapshot) {
@@ -225,16 +233,23 @@ class SuggestionService {
 	 * and the member who carries it can still be responsible; done,
 	 * postponed, sleeping and deleted work leaves, and so does work that
 	 * was handed to someone else or whose window an edit moved off today.
-	 * A room task created after the day was stored joins when its window
+	 * A room task the day's first read did not know joins when its window
 	 * contains today, and so does work the list does not hold whose window
 	 * ends today: it has no later day.
 	 *
 	 * @param array<mixed> $stored The stored placements; anything that is no entry is skipped
+	 * @param \DateTimeInterface $storedAt When the day was stored: the test of a row stored before the
+	 *                                     room tasks it knew were kept (that day only)
 	 * @return array{array<int, array{memberIds: list<int>, overload: bool}>, array<int, true>}
 	 */
 	private function todaysList(SuggestionContext $context, array $stored, \DateTimeInterface $storedAt): array {
 		$pinned = [];
+		$known = null;
 		foreach ($stored as $entry) {
+			if (is_array($entry) && is_array($entry[self::KNOWN] ?? null)) {
+				$known = array_fill_keys(array_map('intval', $entry[self::KNOWN]), true);
+				continue;
+			}
 			$kept = is_array($entry) ? self::keptEntry($context, $entry) : null;
 			if ($kept !== null) {
 				$pinned[$kept[0]] = $kept[1];
@@ -247,8 +262,9 @@ class SuggestionService {
 				continue;
 			}
 			$createdAt = $context->roomTasks[$roomTaskId]->getCreatedAt();
+			$unknown = $known !== null ? !isset($known[$roomTaskId]) : ($createdAt !== null && $createdAt > $storedAt);
 			// Work whose window ends today has no later day to move to.
-			if ($job->cycle->endOn === $today || ($createdAt !== null && $createdAt > $storedAt)) {
+			if ($job->cycle->endOn === $today || $unknown) {
 				$joiners[$roomTaskId] = true;
 			}
 		}

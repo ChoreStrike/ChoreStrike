@@ -102,6 +102,28 @@ class TestControllerTest extends TestCase {
 		self::assertSame('family', $response->getData()['data']['profile']);
 	}
 
+	/** FEAT-UX-060: the ranking consents of the family are opt-in too, and only `1` asks for them. */
+	public function testSeedFamilyRankingEvidenceIsOptInAndTestOnly(): void {
+		$this->testDataService->method('isTestMode')->willReturn(true);
+		$value = '1';
+		$this->request->method('getParam')->willReturnCallback(static function (string $name) use (&$value): ?string {
+			return match ($name) {
+				'profile' => 'family',
+				'rankingEvidence' => $value,
+				default => null,
+			};
+		});
+		$this->testDataService->expects($this->once())->method('seedFamily')
+			->with(false, true)->willReturn(['profile' => 'family', 'data' => []]);
+
+		self::assertSame(200, $this->controller->seed()->getStatus());
+
+		$value = 'yes';
+		$response = $this->controller->seed();
+		self::assertSame(400, $response->getStatus());
+		self::assertSame('INVALID_SEED_OPTION', $response->getData()['error']['code']);
+	}
+
 	public function testSeedClosedWeekEvidenceRejectsNonFamilyProfiles(): void {
 		$this->testDataService->method('isTestMode')->willReturn(true);
 		$this->request->method('getParam')->willReturnCallback(static fn (string $name): ?string => match ($name) {

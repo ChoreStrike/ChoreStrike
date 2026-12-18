@@ -52,7 +52,7 @@
 					</template>
 					<template v-else>
 						<p class="participation-state" data-testid="ranking-optin-hint">
-							{{ t('chorestrike', 'You are not part of the ranking. Participation is voluntary and only ever shows your on-time share of public tasks — starting next Monday.') }}
+							{{ t('chorestrike', 'You are not part of the ranking. Participation is voluntary and only ever shows your on-time share of public tasks, for the current week or the last 4 or 12 weeks. It counts from next Monday on, never earlier.') }}
 						</p>
 						<button
 							class="primary-button"
@@ -63,9 +63,19 @@
 					</template>
 				</div>
 
+				<!-- The period (FEAT-UX-060, D-092-80): the switch of the other
+				     sections of Insights; the list of the old period stays until
+				     the answer of the new one is there. -->
+				<SegmentedSwitch
+					:modelValue="String(weeks)"
+					:options="periodOptions"
+					:label="t('chorestrike', 'Period')"
+					testidPrefix="ranking-weeks"
+					@update:modelValue="selectPeriod" />
+
 				<!-- Week header -->
 				<div class="week-header" data-testid="ranking-week">
-					<span>{{ t('chorestrike', 'Current week') }}</span>
+					<span data-testid="ranking-period">{{ periodHeading }}</span>
 					<span
 						v-if="isProvisional"
 						class="provisional-badge"
@@ -116,6 +126,9 @@
 								</div>
 								<span class="user-name">{{ entry.displayName }}</span>
 								<span v-if="entry.isMe" class="you-badge">{{ t('chorestrike', 'You') }}</span>
+								<span v-if="entry.countsFrom" class="counts-from" data-testid="ranking-counts-from">
+									{{ t('chorestrike', 'counted since {date}', { date: dayLabel(entry.countsFrom) }) }}
+								</span>
 							</div>
 						</span>
 						<span class="ratio-col" data-testid="ranking-ratio">
@@ -175,9 +188,12 @@
 import ErrorState from '../Common/ErrorState.vue'
 import Icon from '../Common/Icon.vue'
 import MedalBadge, { MEDAL_LABELS } from '../Common/MedalBadge.vue'
+import SegmentedSwitch from '../Common/SegmentedSwitch.vue'
+import { RANKING_PERIODS, usePeriodSwitch } from '../../composables/usePeriodSwitch.js'
 import { useGameStore } from '../../store/game.js'
 import { useRankingStore } from '../../store/ranking.js'
 import { useUserStore } from '../../store/user.js'
+import { formatPastDayKey } from '../../utils/dateKeys.js'
 import { t } from '../../utils/l10n.js'
 import { logger } from '../../utils/logger.js'
 import { showError, showSuccess } from '../../utils/toast.js'
@@ -186,7 +202,8 @@ import { showError, showSuccess } from '../../utils/toast.js'
  * The opt-in weekly ranking with its medals, as a section of Insights
  * (CS-PLAN-090 WP-E; the Leaderboard page it was). It reads the ranking on
  * its own and has an error state of its own, so a failed read never looks
- * like a ranking that is switched off and never takes Insights down.
+ * like a ranking that is switched off and never takes Insights down. It
+ * shows the current week or the last 4 or 12 weeks (FEAT-UX-060).
  */
 export default {
 	name: 'RankingPanel',
@@ -195,13 +212,15 @@ export default {
 		ErrorState,
 		Icon,
 		MedalBadge,
+		SegmentedSwitch,
 	},
 
 	setup() {
 		const userStore = useUserStore()
 		const gameStore = useGameStore()
 		const rankingStore = useRankingStore()
-		return { userStore, gameStore, rankingStore }
+		const { weeks, periodOptions, choosePeriod } = usePeriodSwitch(RANKING_PERIODS, rankingStore.weeks, (count) => rankingStore.fetchRanking(count))
+		return { userStore, gameStore, rankingStore, weeks, periodOptions, choosePeriod }
 	},
 
 	data() {
@@ -242,6 +261,14 @@ export default {
 			return this.rankingStore.week?.provisional === true
 		},
 
+		/** The period the list shows: its answer names it. */
+		periodHeading() {
+			const weeks = this.rankingStore.weeks ?? 1
+			return weeks === 1 || !this.rankingStore.from
+				? this.t('chorestrike', 'Current week')
+				: this.t('chorestrike', 'Last {n} weeks, since {date}', { n: weeks, date: this.dayLabel(this.rankingStore.from) })
+		},
+
 		/**
 		 * Weekly medals from the game store, mapped for display. The store is
 		 * populated by fetchMedals() (after the check-medals evaluation
@@ -277,7 +304,7 @@ export default {
 				// are evaluated first so fetchMedals() picks up new awards
 				// (celebrations fire once, guarded by the store's snapshot).
 				await Promise.all([
-					this.rankingStore.fetchRanking(),
+					this.rankingStore.fetchRanking(this.weeks),
 					this.gameStore.checkMedals().then(() => this.gameStore.fetchMedals()),
 				])
 			} catch (error) {
@@ -288,9 +315,32 @@ export default {
 			}
 		},
 
+		/**
+		 * Reads a period of the switch; a failed read shows the error state,
+		 * whose retry reads the chosen period again.
+		 * @param {string} value A period of the switch.
+		 */
+		async selectPeriod(value) {
+			try {
+				await this.choosePeriod(value)
+			} catch {
+				// The store logged the failure.
+				this.loadError = true
+			}
+		},
+
+		/**
+		 * A day of the period: the year joins it when the day lies in another year.
+		 * @param {string} dayKey House-local `YYYY-MM-DD` key.
+		 * @return {string}
+		 */
+		dayLabel(dayKey) {
+			return formatPastDayKey(dayKey, this.rankingStore.week?.weekKey)
+		},
+
 		async giveConsent() {
 			try {
-				await this.rankingStore.giveConsent()
+				await this.rankingStore.giveConsent(this.weeks)
 				showSuccess(t('chorestrike', 'You join the ranking next Monday.'))
 			} catch {
 				showError(t('chorestrike', 'Failed to update participation'))
@@ -299,7 +349,7 @@ export default {
 
 		async withdraw() {
 			try {
-				await this.rankingStore.withdrawConsent()
+				await this.rankingStore.withdrawConsent(this.weeks)
 				showSuccess(t('chorestrike', 'You left the ranking.'))
 			} catch {
 				showError(t('chorestrike', 'Failed to update participation'))
@@ -462,8 +512,9 @@ export default {
 
 .user-info {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.75rem;
+	gap: 0.25rem 0.75rem;
 }
 
 .avatar-small {
@@ -481,6 +532,11 @@ export default {
 
 .user-name {
 	font-weight: 500;
+}
+
+.counts-from {
+	font-size: 0.8rem;
+	color: var(--color-text-maxcontrast);
 }
 
 .you-badge {

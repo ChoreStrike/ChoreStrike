@@ -375,25 +375,5 @@ describe('Game Store', () => {
 				expect(celebration.dismissed).toBe(false)
 			})
 		})
-
-		describe('dismissCelebration', () => {
-			it('marks celebration as dismissed', () => {
-				store.celebrations = [{ id: 1, dismissed: false }]
-				store.dismissCelebration(1)
-				expect(store.celebrations[0].dismissed).toBe(true)
-			})
-		})
-
-		describe('clearDismissedCelebrations', () => {
-			it('removes dismissed celebrations', () => {
-				store.celebrations = [
-					{ id: 1, dismissed: true },
-					{ id: 2, dismissed: false },
-				]
-				store.clearDismissedCelebrations()
-				expect(store.celebrations).toHaveLength(1)
-				expect(store.celebrations[0].id).toBe(2)
-			})
-		})
 	})
 })

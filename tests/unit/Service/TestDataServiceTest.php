@@ -22,6 +22,7 @@ use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
 use OCA\ChoreStrike\Db\TaskMapper;
+use OCA\ChoreStrike\Service\RankingService;
 use OCA\ChoreStrike\Service\TestDataService;
 use OCP\IConfig;
 use OCP\IDBConnection;
@@ -46,6 +47,7 @@ class TestDataServiceTest extends TestCase {
 	private \OCA\ChoreStrike\Service\TaskCategoryService&MockObject $taskCategories;
 	private \OCA\ChoreStrike\Service\ArcadeStartPointStore&MockObject $arcadeStartPoints;
 	private \OCA\ChoreStrike\Service\ColorSchemeService&MockObject $colorSchemes;
+	private RankingService&MockObject $ranking;
 	private TestDataService $service;
 
 	protected function setUp(): void {
@@ -79,6 +81,7 @@ class TestDataServiceTest extends TestCase {
 		$this->taskCategories = $this->createMock(\OCA\ChoreStrike\Service\TaskCategoryService::class);
 		$this->arcadeStartPoints = $this->createMock(\OCA\ChoreStrike\Service\ArcadeStartPointStore::class);
 		$this->colorSchemes = $this->createMock(\OCA\ChoreStrike\Service\ColorSchemeService::class);
+		$this->ranking = $this->createMock(RankingService::class);
 
 		$this->service = new TestDataService(
 			$this->db,
@@ -104,6 +107,7 @@ class TestDataServiceTest extends TestCase {
 			$this->arcadeStartPoints,
 			$this->colorSchemes,
 			$this->createMock(\OCA\ChoreStrike\Db\RoomDayMapper::class),
+			$this->ranking,
 		);
 	}
 
@@ -309,6 +313,56 @@ class TestDataServiceTest extends TestCase {
 		// see rhythm effects (the freeze inventory retired with WP3).
 		$this->assertArrayHasKey('mom', $seededUsers);
 		$this->assertSame(5, $seededUsers['mom']->getCurrentStreak());
+	}
+
+	/**
+	 * The ranking evidence (FEAT-UX-060): the ranking on and the consents of
+	 * mom and dad through the real consent path, given the week before the
+	 * Monday 20 and 2 weeks back; nothing of it without the option.
+	 */
+	public function testSeedFamily_RankingEvidence_GivesTwoConsentsInThePast(): void {
+		$qb = $this->createConfiguredMock(\OCP\DB\QueryBuilder\IQueryBuilder::class, [
+			'delete' => $this->createConfiguredMock(\OCP\DB\QueryBuilder\IQueryBuilder::class, ['executeStatement' => 0]),
+		]);
+		$this->db->method('getQueryBuilder')->willReturn($qb);
+		$flags = [];
+		$this->houseMapper->method('insert')->willReturnCallback(static function (House $house) use (&$flags): House {
+			$flags[] = $house->getRankingEnabled();
+			$house->setId(1);
+			return $house;
+		});
+		$floor = new Floor();
+		$floor->setId(1);
+		$this->floorMapper->method('create')->willReturn($floor);
+		$room = new Room();
+		$room->setId(1);
+		$this->roomMapper->method('insert')->willReturn($room);
+		$task = new Task();
+		$task->setId(1);
+		$this->taskMapper->method('create')->willReturn($task);
+		$this->houseUserMapper->method('insert')->willReturnCallback(static function (HouseUser $user): HouseUser {
+			$user->setId(crc32($user->getNextcloudUserId()) % 1000 + 1);
+			return $user;
+		});
+		$roomTask = new RoomTask();
+		$roomTask->setId(1);
+		$this->roomTaskMapper->method('create')->willReturn($roomTask);
+		$consents = [];
+		$this->ranking->expects($this->exactly(2))->method('consent')
+			->willReturnCallback(static function (int $houseId, HouseUser $member, \DateTime $at) use (&$consents): array {
+				$consents[$member->getNextcloudUserId()] = $at->format('Y-m-d');
+				return [];
+			});
+
+		$this->service->seedFamily();
+		$this->service->seedFamily(false, true);
+
+		$monday = new \DateTime('monday this week', new \DateTimeZone('UTC'));
+		$this->assertSame([false, true], $flags);
+		$this->assertSame([
+			'mom' => (clone $monday)->modify('-21 weeks')->format('Y-m-d'),
+			'dad' => (clone $monday)->modify('-3 weeks')->format('Y-m-d'),
+		], $consents);
 	}
 
 	/**

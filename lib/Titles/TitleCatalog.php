@@ -76,15 +76,7 @@ class TitleCatalog {
 	}
 
 	/**
-	 * Whether `$packKey` is the known retained series.
-	 */
-	public static function isValidPack(string $packKey): bool {
-		return isset(self::PACKS[$packKey]);
-	}
-
-	/**
-	 * Get the series definition by key. Throws if unknown — callers
-	 * validate first via {@see isValidPack()}.
+	 * Get the series definition by key. Throws if unknown.
 	 *
 	 * @return array{labelKey: string, signal: string, tiers: array<int, array{key: string, labelKey: string, threshold: int}>}
 	 */

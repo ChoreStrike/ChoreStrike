@@ -330,15 +330,17 @@ class RouteMatrixTest extends TestCase {
 	 * /house/regularity, consumed by Insights; FEAT-UX-058) → 93.
 	 * CS-PLAN-092 WP-S added the cleanliness history (GET
 	 * /house/cleanliness-history, consumed by Insights; ADR-025) → 94.
+	 * CS-PLAN-092 WP-H added leaving the household (POST /users/leave,
+	 * consumed by Settings; D-092-81) → 95.
 	 * New routes must land with a consumer (see the prune guards above) —
 	 * the count only moves when an expose decision updates this pin
 	 * deliberately.
 	 */
 	public function testRouteCountIsPinned(): void {
 		$this->assertCount(
-			94,
+			95,
 			$this->routes['routes'],
-			'Route count drifted from the pin (94 after CS-PLAN-092 WP-S) — add only with a consumer, then update deliberately'
+			'Route count drifted from the pin (95 after CS-PLAN-092 WP-H) — add only with a consumer, then update deliberately'
 		);
 	}
 

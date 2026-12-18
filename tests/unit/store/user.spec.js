@@ -30,6 +30,7 @@ jest.mock('@nextcloud/l10n', () => ({
 }))
 
 import { api } from '../../../src/services/api.js'
+import { logger } from '../../../src/utils/logger.js'
 import { translate as t } from '@nextcloud/l10n'
 
 // The app's t() asks translate() for plain text (utils/l10n.js, BUG-I18N-002).
@@ -79,15 +80,6 @@ describe('User Store', () => {
 			expect(store.role).toBe('child')
 			store.currentUser = null
 			expect(store.role).toBeNull()
-		})
-
-		it('isChild is true only for the child role (CS-PLAN-061 §3.9)', () => {
-			store.currentUser = { id: 1, role: 'child' }
-			expect(store.isChild).toBe(true)
-			store.currentUser = { id: 1, role: 'member' }
-			expect(store.isChild).toBe(false)
-			store.currentUser = { id: 1, role: 'owner' }
-			expect(store.isChild).toBe(false)
 		})
 
 		it('canManageTasks is true for owner and member, false for child (decision D5)', () => {
@@ -183,6 +175,9 @@ describe('User Store', () => {
 
 				expect(store.membership).toBe('denied')
 				expect(store.currentUser).toBeNull()
+				// The expected answer after leaving is no error.
+				expect(logger.error).not.toHaveBeenCalled()
+				expect(logger.warn).toHaveBeenCalledWith('Current user has no membership', { store: 'user', action: 'initializeCurrentUser' })
 			})
 
 			it('sets membership to denied on code FORBIDDEN even with a different status', async () => {
@@ -285,6 +280,27 @@ describe('User Store', () => {
 				await expect(store.setCoinFactor('kid', 2)).rejects.toBe(refusal)
 
 				expect(store.houseUsers[0].coinFactor).toBe(1)
+			})
+		})
+
+		describe('leaveHouse (D-092-81)', () => {
+			it('posts the leave without naming a member', async () => {
+				api.post.mockResolvedValue({ left: true })
+
+				await store.leaveHouse()
+
+				expect(api.post).toHaveBeenCalledWith('/api/v1/users/leave')
+				expect(store.loading).toBe(false)
+				expect(store.error).toBeNull()
+			})
+
+			it('keeps the refusal and throws it on', async () => {
+				const refusal = Object.assign(new Error('You are the only owner.'), { code: 'CANNOT_LEAVE_LAST_OWNER', status: 409 })
+				api.post.mockRejectedValue(refusal)
+
+				await expect(store.leaveHouse()).rejects.toBe(refusal)
+				expect(store.error).toBe('You are the only owner.')
+				expect(store.loading).toBe(false)
 			})
 		})
 

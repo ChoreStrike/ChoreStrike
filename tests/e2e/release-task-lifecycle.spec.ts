@@ -33,6 +33,7 @@ import type { Page } from '@playwright/test'
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { completeRoomTaskViaApi } from './fixtures/completion-api.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
+import { sleepAndWakeSelected } from './fixtures/task-selection.ts'
 
 interface RoomTaskJson {
 	id: number
@@ -167,6 +168,33 @@ test.describe('Release: Task Lifecycle', () => {
 			)
 			expect(replayResponse.status()).toBe(200)
 			expect((await replayResponse.json()).data.undone).toBe(true)
+		} finally {
+			await context.close()
+		}
+	})
+
+	/**
+	 * FEAT-UX-029 (CS-PLAN-092 D-092-78): the selection mode of the task
+	 * list sends the sleep command once per task and reads the list once.
+	 */
+	test('several tasks are put to sleep until a day and woken again from the task list', async ({ browser, seededData }) => {
+		expect(seededData).not.toBeNull()
+		const { context, page } = await createUserContext(browser, 'mom')
+		try {
+			const floors = await page.request.get('/apps/chorestrike/api/v1/floors/with-rooms')
+			const roomId = ((await floors.json()).data as Array<{ rooms: Array<{ id: number }> }>)[0].rooms[0].id
+			const tasks = []
+			for (const name of [`Desktop sleep A ${Date.now()}`, `Desktop sleep B ${Date.now()}`]) {
+				const created = await page.request.post('/apps/chorestrike/api/v1/room-tasks', {
+					data: { roomId, assigneeUserIds: ['mom'], firstDate: offsetDate(0), task: { name, energyCost: 1, frequencyType: 'daily', frequencyValue: 1 } },
+				})
+				expect(created.status(), await created.text()).toBe(200)
+				tasks.push({ name, id: (await created.json()).data.roomTask.id as number })
+			}
+			await page.goto('/apps/chorestrike/#/tasks?scope=all')
+			await expect(page.getByTestId('task-manager-view')).toBeVisible({ timeout: 20000 })
+
+			await sleepAndWakeSelected(page, tasks, offsetDate(5), (locator) => locator.click())
 		} finally {
 			await context.close()
 		}

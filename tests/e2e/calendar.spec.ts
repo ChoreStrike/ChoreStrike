@@ -64,4 +64,47 @@ test.describe('Calendar View', () => {
 		// The family's daily tasks are suggested on the days from today on.
 		await expect(page.getByTestId('calendar-agenda-entry').first()).toBeVisible({ timeout: 15000 })
 	})
+
+	// FEAT-UX-027 (CS-PLAN-092 D-092-79): the printable week.
+	test('the printed week shows its days under a heading, dark on white, without navigation or buttons', async ({ page }) => {
+		// The button opens the browser's dialog; here it is counted instead.
+		await page.evaluate(() => {
+			const counted = window as unknown as { printed: number }
+			counted.printed = 0
+			window.print = () => {
+				counted.printed++
+			}
+		})
+		await page.getByTestId('calendar-print').click()
+		expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1)
+		await expect(page.getByTestId('calendar-print-heading')).toBeHidden()
+
+		const range = (await page.getByTestId('calendar-range-label').textContent()) ?? ''
+		await page.emulateMedia({ media: 'print' })
+		try {
+			await expect(page.locator('[data-testid^="calendar-agenda-day-"]')).toHaveCount(7)
+			await expect(page.locator('[data-testid^="calendar-agenda-day-"]').first()).toBeVisible()
+			const heading = page.getByTestId('calendar-print-heading')
+			await expect(heading).toBeVisible()
+			await expect(heading).toContainText(range)
+			for (const hidden of ['calendar-print', 'calendar-next', 'calendar-mode-week', 'calendar-filter-mine', 'nav-calendar']) {
+				await expect(page.getByTestId(hidden)).toBeHidden()
+			}
+			await expect(page.locator('#header')).toBeHidden()
+			// The week takes the width of the paper, not the frame left of the navigation.
+			const widths = await page.getByTestId('calendar-agenda').evaluate((agenda) => ({
+				agenda: agenda.getBoundingClientRect().width,
+				page: document.documentElement.clientWidth,
+			}))
+			expect(widths.agenda).toBeGreaterThan(widths.page * 0.9)
+			const paper = await page.getByTestId('calendar-view').evaluate((view) => ({
+				text: getComputedStyle(view.querySelector('[data-testid^="calendar-agenda-day-"] h2')!).color,
+				ground: getComputedStyle(view).backgroundColor,
+			}))
+			expect(paper).toEqual({ text: 'rgb(0, 0, 0)', ground: 'rgb(255, 255, 255)' })
+		} finally {
+			await page.emulateMedia({ media: 'screen' })
+		}
+		await expect(page.getByTestId('calendar-print')).toBeVisible()
+	})
 })

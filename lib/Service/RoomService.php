@@ -17,7 +17,6 @@ use OCA\ChoreStrike\Db\RoomMapper;
 use OCA\ChoreStrike\Db\RoomTaskChecklistProgressMapper;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
-use OCA\ChoreStrike\Db\TaskMapper;
 use OCA\ChoreStrike\Db\TransactionExecutor;
 use OCA\ChoreStrike\Exception\NotFoundException;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -33,7 +32,6 @@ use OCP\IL10N;
 class RoomService {
 	private RoomMapper $roomMapper;
 	private RoomTaskMapper $roomTaskMapper;
-	private TaskMapper $taskMapper;
 	private FloorMapper $floorMapper;
 	private HouseMapper $houseMapper;
 	private TaskAssigneeMapper $taskAssigneeMapper;
@@ -48,7 +46,6 @@ class RoomService {
 	public function __construct(
 		RoomMapper $roomMapper,
 		RoomTaskMapper $roomTaskMapper,
-		TaskMapper $taskMapper,
 		FloorMapper $floorMapper,
 		HouseMapper $houseMapper,
 		TaskAssigneeMapper $taskAssigneeMapper,
@@ -62,7 +59,6 @@ class RoomService {
 	) {
 		$this->roomMapper = $roomMapper;
 		$this->roomTaskMapper = $roomTaskMapper;
-		$this->taskMapper = $taskMapper;
 		$this->floorMapper = $floorMapper;
 		$this->houseMapper = $houseMapper;
 		$this->taskAssigneeMapper = $taskAssigneeMapper;
@@ -319,28 +315,6 @@ class RoomService {
 		$this->checklistProgressMapper->deleteByRoomTaskIds($roomTaskIds);
 		$this->cycleProgressMapper->deleteByRoomTaskIds($roomTaskIds);
 		$this->taskAssigneeMapper->deleteByRoomTasks($roomTaskIds);
-	}
-
-	/**
-	 * Get room task by ID
-	 *
-	 * @param int $roomTaskId The room task ID
-	 * @throws NotFoundException if not found
-	 */
-	public function getRoomTask(int $roomTaskId): array {
-		try {
-			$roomTask = $this->roomTaskMapper->find($roomTaskId);
-			$task = $this->taskMapper->find($roomTask->getTaskId());
-			$room = $this->roomMapper->find($roomTask->getRoomId());
-		} catch (DoesNotExistException $e) {
-			throw new NotFoundException($this->l10n->t('Room task not found'));
-		}
-
-		return [
-			'roomTask' => $roomTask,
-			'task' => $task,
-			'room' => $room
-		];
 	}
 
 }
