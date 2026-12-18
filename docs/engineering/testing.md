@@ -544,9 +544,21 @@ Since v15.2.0 AIO pins its base images by floating tags (`php:8.4-fpm-alpine3.24
 build-date tags, none named after a release. The check therefore compares at the precision the
 release pins: PHP and Redis at least to the minor, PostgreSQL at least to the major, APCu and
 phpredis exactly. A pin that no longer holds the inventory's exact version is drift; a coarser
-pin (`php:8-fpm`, `redis:latest`) fails closed. The exact patch versions the AIO row names
-come from a read-only report of the running AIO (`php -v` in the Nextcloud container,
-`redis-server --version`, `postgres --version`) when the row is promoted. In CI the check sends
+pin (`php:8-fpm`, `redis:latest`) fails closed.
+The production AIO always runs the latest stable AIO release, because AIO updates itself
+whenever it starts (operator, 2026-12-18); nobody has to report its versions. When the row is
+promoted, its exact PHP, Redis and PostgreSQL patches come from the published images of the
+stable channel, read without a pull (`PHP_VERSION`, `REDIS_VERSION` and `PG_VERSION` in the
+output); APCu and phpredis come from the release's sources, as the check reports them:
+
+```bash
+docker buildx imagetools inspect ghcr.io/nextcloud-releases/aio-nextcloud:latest --format '{{json .Image}}'
+docker buildx imagetools inspect ghcr.io/nextcloud-releases/aio-redis:latest --format '{{json .Image}}'
+docker buildx imagetools inspect ghcr.io/nextcloud-releases/aio-postgresql:latest --format '{{json .Image}}'
+```
+
+The `NEXTCLOUD_VERSION` of the first image must be the one the check reports for the release
+(`aioNextcloud`); if it differs, the channel is moving and the promotion waits. In CI the check sends
 the workflow's read-only `GITHUB_TOKEN` to `api.github.com` only, because unauthenticated API
 reads from a shared runner hit the rate limit; a failed read names host and status, never the
 token.

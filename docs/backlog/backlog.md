@@ -734,12 +734,13 @@ inventory does not name.
 - [x] The check reads AIO's floating tags at the precision the release pins them and fails
       closed on anything coarser or unparsable; the exact form keeps working; Jest cases for both.
       (CS-PLAN-092 WP-R, 2026-12-08. AIO's containers carry no release tags, so the exact patch
-      versions come from the operator's read-only report at the promotion, D-092-10.)
+      versions come from the images of its stable channel at the promotion, D-092-10, D-092-93.)
 - [x] The workflow authenticates its GitHub API reads with the read-only workflow token, which
       goes only to `api.github.com` and is never logged. (2026-12-08; the scheduled run uses it
       once the change is on `master`.)
-- [ ] The inventory names the AIO release in production and the latest upstream stable of the
-      promotion day (before CS-PLAN-092's final review, D-092-11); both rows requalify; the weekly
+- [ ] The inventory names the latest stable AIO release, which is always the one in production
+      (D-092-93), and the latest upstream stable of the promotion day (before CS-PLAN-092's final
+      review, D-092-11); both rows requalify; the weekly
       check is green.
 
 ---

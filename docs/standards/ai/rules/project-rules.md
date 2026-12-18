@@ -73,6 +73,7 @@ Controllers (thin) → Services (business logic) → Mappers/Entities (persisten
 
 ### Runtime Currency (Nextcloud AIO)
 - Gates always cover the **latest upstream stable** Nextcloud *and* the **exact Nextcloud release of the operator's current AIO**, including its PHP, APCu, phpredis, Redis and PostgreSQL versions (`docker/test-runtime.json`). AIO components are tested as AIO runs them: the AIO row uses Redis for sessions, distributed cache and file locking.
+- The operator's current AIO is always the **latest stable AIO release**: AIO updates itself whenever it starts (operator, 2026-12-18). Read its versions from the official release and images; never ask the operator for them.
 - `npm run test:runtime:check` reports upstream/AIO drift (weekly CI + before every deployment). Drift is promoted promptly through a reviewed inventory update and requalification; never deploy to a runtime the inventory does not name.
 - Deploying to the production AIO requires a green AIO row (backend suites + browser gate) for the target version. Detail: [`testing.md`](../../../engineering/testing.md#aio-near-runtime-row), [`deployment.md`](../../../engineering/deployment.md#pre-deployment-checklist).
 

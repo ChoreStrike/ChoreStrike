@@ -39,7 +39,8 @@
 > reference, `ui-use-cases.md`); H1 to H3 implemented 2026-12-18 (D-092-86), H4 to H7 the
 > same day (D-092-87 to D-092-89); the operator accepted H4 to H7 in the GUI review of
 > 2026-12-18; WP-H reviewed 2026-12-18 (interim Full review `PASS-WITH-FIXES`, D-092-90 to
-> D-092-92 by the operator). The runtime promotion and WP-G are next.
+> D-092-92 by the operator). The runtime promotion and WP-G are next; the promotion needs no
+> version report from the operator (D-092-93).
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -171,7 +172,7 @@ WP-A and WP-B pass an operator GUI review on the canonical stack before their in
   to move again before the release (Nextcloud 35.0.4 is at rc3), so the exact versions stay open
   for now. WP-R delivers the check, the token and the dependency slice; the inventory moves to the
   AIO release in production and the latest upstream stable of that day in its own step before the
-  final review, with the operator's read-only report of the running AIO and the requalification
+  final review, with the exact versions of that release (D-092-93) and the requalification
   of both rows. Until then the interim gates run on the current rows (Nextcloud 35.0.3 on both,
   the AIO row with the components of v15.1.1), and the check reports the drift instead of failing.
 
@@ -264,8 +265,9 @@ review of WP-0 and WP-R.
   (none on the day of v15.2.0). The check reads the release tag's container sources and compares
   at the precision they pin: PHP and Redis at least to the minor, PostgreSQL at least to the
   major, APCu and phpredis exactly; a coarser pin or an unparsable source fails closed. The exact
-  patch versions in the inventory come from the operator's read-only report of the running AIO at
-  the promotion (D-092-11), and the deployment checklist asks for that match.
+  patch versions in the inventory come from the published images of the stable channel at the
+  promotion (D-092-93, which replaces the operator's report), and the deployment checklist asks
+  for that match.
 
 ### Implementation decisions (WP-A, for the GUI review and the interim review)
 
@@ -980,6 +982,20 @@ Taken at the amendment:
   for one refused task), the wake day offered up to the last one the server takes (366
   days), and a selected task whose row left the list leaves the selection.
 
+### Decision for the runtime promotion (2026-12-18)
+
+- **D-092-93 Production runs the latest stable AIO release (operator, 2026-12-18):** AIO
+  updates itself whenever it starts, so nothing else can run there. The highest stable AIO
+  release, which `test:runtime:check` reads already, is therefore the release in production,
+  and the operator is not asked for versions. The exact PHP, Redis and PostgreSQL patches come
+  from the image configuration of the stable channel
+  (`ghcr.io/nextcloud-releases/aio-{nextcloud,redis,postgresql}:latest`, read without a pull),
+  APCu and phpredis from the release's sources. This replaces the operator's report in
+  D-092-10 and D-092-11; the check, its comparison at the pinned precision and the
+  requalification of both rows stay. Because the release can move at any start, the promotion
+  takes the latest one of its day and the check has to report `current` again right before the
+  deployment.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -1013,8 +1029,8 @@ Taken at the amendment:
   set, only to `api.github.com`, never logged.
 - `.github/workflows/runtime-check.yml`: pass the workflow token with `contents: read`.
 - `docker/test-runtime.json` and the derived compose/environment files: moved to the runtime
-  promotion before the final review (D-092-11): the AIO row on the AIO release in production with
-  the operator's reported PHP, APCu, phpredis, Redis and PostgreSQL, the primary row on the latest
+  promotion before the final review (D-092-11): the AIO row on the latest stable AIO release with
+  its exact PHP, APCu, phpredis, Redis and PostgreSQL (D-092-93), the primary row on the latest
   upstream stable of that day, the moved PHP image digest; `docs/engineering/testing.md` names the
   rows.
 - Dependencies in range: `dompurify` 3.5.1 (PR #16), `http-proxy-middleware` ≥ 4.2.1 (PR #15),
@@ -1321,10 +1337,10 @@ commit.
 
 ### Runtime promotion (before the final review, D-092-11)
 
-The inventory and the derived compose/environment files move to the AIO release in production
-and the latest upstream stable of that day; the exact AIO components come from the operator's
-read-only report (`php -v` in the Nextcloud container, `redis-server --version`, `postgres
---version`). Both rows are rebuilt and requalified (backend suites and browser gate), and
+The inventory and the derived compose/environment files move to the latest stable AIO release,
+which is the one in production, and the latest upstream stable of that day; the exact AIO
+components come from the images of AIO's stable channel and the release's sources (D-092-93).
+Both rows are rebuilt and requalified (backend suites and browser gate), and
 `test:runtime:check` reports `current`.
 
 ### WP-G Release (RELEASE-002 slice)
@@ -1505,14 +1521,14 @@ WP-G, not before.
    operator's pick 2026-12-17; S4 done 2026-12-18.)
 8. WP-H by amendment and its own Standard A (2026-12-18), after the interim review of WP-S:
    H0; H1 to H3; H4 to H7; the operator's GUI review of H4 to H7; interim Full review.
-9. Runtime promotion with the operator's read-only report; both rows requalified (D-092-11).
+9. Runtime promotion to the latest stable AIO release; both rows requalified (D-092-11, D-092-93).
 10. Final Full review; WP-G on the operator's approvals.
 
 ## 7. Risks & Mitigations
 
 | Risk | Likelihood | Mitigation |
 |------|-----------|------------|
-| AIO images cannot be resolved to exact versions without pulling | Medium | Resolution path 2: compare at the precision the release pins, exact versions from the operator's read-only report; anything else fails closed; no deployment to an unnamed runtime |
+| AIO images cannot be resolved to exact versions without pulling | Medium | Resolution path 2: compare at the precision the release pins, exact versions from the images of the stable channel (D-092-93); anything else fails closed; no deployment to an unnamed runtime |
 | The derived cleanliness adds a query per task on hot reads | Medium | Reuse the inputs the window reads load; query-budget tests on the list, room and Insights reads |
 | A route keeps returning the stored value, and `reconcileRoom()` writes it over the derived one after a completion | Medium | One room serialization; a contract test over every route that returns a room; a browser check that a completion updates its room |
 | Placement up to the due day overloads single days | Medium | Buffer days stay available when nothing fits before; overload is shown, never refused (ADR-022) |
@@ -1548,8 +1564,8 @@ WP-G, not before.
 - [x] The operator accepted WP-A and WP-B in their GUI reviews. (WP-A 2026-12-09, WP-B
       2026-12-10.)
 - [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
-      in CI; the inventory names the AIO release in production and the latest upstream stable at
-      the promotion (D-092-11); the advisories of WP-R are resolved in range.
+      in CI; the inventory names the latest stable AIO release, the one in production, and the
+      latest upstream stable at the promotion (D-092-11, D-092-93); the advisories of WP-R are resolved in range.
 - [ ] Catalog content as picked by the operator; the level switch works in the picker
       (FEAT-UX-043).
 - [ ] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
