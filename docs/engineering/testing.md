@@ -68,16 +68,18 @@ concurrent changes; the measured actions run in the UI.
 
 `docker/test-runtime.json` is the single machine-readable frozen runtime
 inventory. CS-PLAN-082 promoted the current-stable baseline on 2026-10-06: the
-canonical `docker/compose.test.yml` stack now provisions **Nextcloud 35.0.3
-(internal 35.0.3.2, source revision
-`7764ef4927e5f85071e495ce7602ccd247bb6b30`) / PHP 8.4.28 / PostgreSQL 18.6**
+canonical `docker/compose.test.yml` stack now provisions **Nextcloud 35.0.4
+(internal 35.0.4.3, source revision
+`35fbfa08a0a68ab6eb940aaec12356160acebf82`) / PHP 8.4.29 / PostgreSQL 18.7**
 (was: Nextcloud 31 / PHP 8.2 / MariaDB 10.6; PHP 8.4.25 → 8.4.26 with AIO
 v14.3.0, CS-PLAN-084 D-084-09; NC 35.0.1 → 35.0.2, D-084-11; PHP 8.4.26 → 8.4.27 with
 AIO v14.4.2, CS-PLAN-088 RF-088-11; AIO v14.4.3 keeps Nextcloud 34.0.5 and its components,
 CS-PLAN-089; NC 35.0.2 → 35.0.3, and the AIO row to Nextcloud 35.0.2 and Redis
 8.10.3 with AIO v15.0.2, CS-PLAN-090 RF-090-12; PHP 8.4.27 → 8.4.28, and the AIO row to
-Nextcloud 35.0.3 with AIO v15.1.1, CS-PLAN-091 RF-091-16). `docker/Dockerfile.test` build
-defaults are pinned to the inventory (PHP image `php:8.4.28-apache` by digest,
+Nextcloud 35.0.3 with AIO v15.1.1, CS-PLAN-091 RF-091-16; both rows to Nextcloud 35.0.4,
+PHP 8.4.29 and PostgreSQL 18.7, and the AIO row to Redis 8.12.2, with AIO v15.3.2,
+CS-PLAN-092 D-092-94). `docker/Dockerfile.test` build
+defaults are pinned to the inventory (PHP image `php:8.4.29-apache` by digest,
 Composer 2.9.5 by digest, pinned server/notifications/viewer git revisions), so
 a plain `docker compose -f docker/compose.test.yml up --build` always builds
 this pinned runtime. The old disposable NC31 canonical stack was retired on
@@ -417,10 +419,10 @@ keeps the evidence a summary line loses:
 
 ```powershell
 node scripts/run-tests.js --matrix --run-id <id> `
-  cs082-<run>-mysql:mysql:cs082-runtime-35.0.3-local:8183 `
-  cs082-<run>-pgsql:pgsql:cs082-runtime-35.0.3-local:8182 `
-  cs082-<run>-sqlite:sqlite:cs082-runtime-35.0.3-local:8184 `
-  cs082-<run>-aio:pgsql:cs082-runtime-35.0.3-aio-local:8185:aio
+  cs082-<run>-mysql:mysql:cs082-runtime-35.0.4-local:8183 `
+  cs082-<run>-pgsql:pgsql:cs082-runtime-35.0.4-local:8182 `
+  cs082-<run>-sqlite:sqlite:cs082-runtime-35.0.4-local:8184 `
+  cs082-<run>-aio:pgsql:cs082-runtime-35.0.4-aio-local:8185:aio
 ```
 
 - Targets are `project:provider:runtime:port[:primary|aio]`. Every target first
@@ -475,7 +477,8 @@ resources remain historical evidence, not the default. The staging procedure
 below stays the way to run isolated, exclusively owned staging targets against
 the frozen inventory. `docker/test-runtime.json` pins the primary row (the latest upstream stable
 Nextcloud) and the separate AIO row (the Nextcloud release of the operator's
-AIO, 35.0.3 since AIO v15.1.1, 35.0.2 with AIO v15.0.2, Nextcloud 34 before). Since
+AIO, 35.0.4 since AIO v15.3.2, 35.0.3 with AIO v15.1.1, 35.0.2 with AIO v15.0.2, Nextcloud 34
+before). Since
 AIO v15.1.1 both rows hold the same patches, so their selections share one
 identity; the image names stay row-aware, and the AIO stage adds Redis.
 `test-runtime.js check` checks
@@ -486,16 +489,16 @@ exits 3, never green.
 ```powershell
 npm run test:runtime:validate
 npm run test:runtime:check
-node scripts/test-runtime.js build cs082-runtime-35.0.3-local
-node scripts/test-runtime.js verify-image cs082-runtime-35.0.3-local
+node scripts/test-runtime.js build cs082-runtime-35.0.4-local
+node scripts/test-runtime.js verify-image cs082-runtime-35.0.4-local
 
 # Use distinct fresh projects and unused loopback ports; start sequentially.
-node scripts/test-runtime-stage.js up cs082-example-pgsql pgsql cs082-runtime-35.0.3-local 8182
-node scripts/test-runtime-stage.js up cs082-example-mysql mysql cs082-runtime-35.0.3-local 8183
-node scripts/test-runtime-stage.js up cs082-example-sqlite sqlite cs082-runtime-35.0.3-local 8184
+node scripts/test-runtime-stage.js up cs082-example-pgsql pgsql cs082-runtime-35.0.4-local 8182
+node scripts/test-runtime-stage.js up cs082-example-mysql mysql cs082-runtime-35.0.4-local 8183
+node scripts/test-runtime-stage.js up cs082-example-sqlite sqlite cs082-runtime-35.0.4-local 8184
 
 # Read-only verification of the installed, enabled, seeded provider target.
-node scripts/test-runtime-stage.js verify cs082-example-pgsql pgsql cs082-runtime-35.0.3-local 8182
+node scripts/test-runtime-stage.js verify cs082-example-pgsql pgsql cs082-runtime-35.0.4-local 8182
 docker exec cs082-example-pgsql-nextcloud-pgsql-1 vendor/bin/phpunit --configuration phpunit.unit.xml --fail-on-skipped --do-not-cache-result
 docker exec cs082-example-pgsql-nextcloud-pgsql-1 vendor/bin/phpunit --configuration phpunit.integration.xml --fail-on-skipped --order-by=default --do-not-cache-result
 ```
@@ -578,9 +581,9 @@ cache factory, the Redis session handler and the owned, pinned, healthy Redis
 peer. The primary row and the canonical stack stay APCu-only.
 
 ```powershell
-node scripts/test-runtime.js build cs082-runtime-35.0.3-aio-local --runtime=aio
-node scripts/test-runtime.js verify-image cs082-runtime-35.0.3-aio-local --runtime=aio
-node scripts/test-runtime-stage.js up cs082-<run-id>-aio pgsql cs082-runtime-35.0.3-aio-local 8185 aio
+node scripts/test-runtime.js build cs082-runtime-35.0.4-aio-local --runtime=aio
+node scripts/test-runtime.js verify-image cs082-runtime-35.0.4-aio-local --runtime=aio
+node scripts/test-runtime-stage.js up cs082-<run-id>-aio pgsql cs082-runtime-35.0.4-aio-local 8185 aio
 docker exec cs082-<run-id>-aio-nextcloud-pgsql-1 vendor/bin/phpunit --configuration phpunit.unit.xml --fail-on-skipped --do-not-cache-result
 docker exec cs082-<run-id>-aio-nextcloud-pgsql-1 vendor/bin/phpunit --configuration phpunit.integration.xml --fail-on-skipped --order-by=default --do-not-cache-result
 ```
@@ -590,18 +593,14 @@ AIO's Apache httpd/Caddy proxy instead of mod_php, igbinary serializers,
 memcached/imagick extensions, Redis authentication/TLS, notify_push, Imaginary
 and AIO's other optional containers.
 
-The frozen rows retain one explicitly reviewed upstream limitation rather than
-silently changing upstream vendor trees. `verify-image` reports it as
-`upstreamLimitations`, never as a clean dependency gate:
-
-- The Notifications pin of Nextcloud 35.0.2 emits exactly one
-  stale-root-lock warning. That covers the update source of both rows
-  (35.0.2). Its upstream revision had no fixed artifact at review; the operator
-  approved keeping the original source/lock. Nextcloud 35.0.3, the current
-  patch of both rows since AIO v15.1.1, ships a current lock: its dry run must
-  stay free of warnings. Installed production packages
-  must equal the lock (19 on every row), and production dry-run warning sets
-  must match exactly.
+The frozen rows carry no upstream limitation since 2026-12-18. A reviewed one is
+recorded in `UPSTREAM_BUILD_CONDITIONS` rather than hidden by changing upstream vendor
+trees, and `verify-image` reports it as `upstreamLimitations`, never as a clean
+dependency gate. The last one, the stale root lock in the Notifications pin of Nextcloud
+35.0.2, left the inventory when 35.0.3 became the update source of both rows
+(CS-PLAN-092 D-092-94): 35.0.3 and 35.0.4 ship a current lock, so the dry run of every
+pin must stay free of warnings. Installed production packages must equal the lock (19 on
+every row), and production dry-run warning sets must match exactly.
 
 The `lcobucci/clock` 3.0.0 platform failure of Nextcloud 34 on PHP 8.4
 (approved 2026-10-06, D-084-09) left the inventory with that major version on
@@ -1149,8 +1148,8 @@ docker compose -f docker/compose.test.yml logs -f nextcloud-test
 ```
 
 The test environment includes:
-- **PostgreSQL 18.6** (`chorestrike-db`): Database with healthchecks
-- **Nextcloud Test** (`chorestrike-test`): Apache + PHP 8.4 with Nextcloud 35.0.3
+- **PostgreSQL 18.7** (`chorestrike-db`): Database with healthchecks
+- **Nextcloud Test** (`chorestrike-test`): Apache + PHP 8.4 with Nextcloud 35.0.4
   (pinned runtime; see [Runtime baseline](#runtime-baseline-cs-plan-082))
 - **Auto-setup**: Nextcloud installs automatically, ChoreStrike app is linked and enabled
 

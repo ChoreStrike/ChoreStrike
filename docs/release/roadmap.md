@@ -26,7 +26,7 @@ maintainer's family instance since 2026-11-24):
   opt-in daily Nextcloud digest; EN+DE.
 - **Verification**: WP9 cross-provider and consecutive browser gates passed;
   CS-PLAN-082 qualified the NC35/PHP8.4 baseline; since `0.8.0-alpha.5` both
-  runtime rows run Nextcloud 35 (the AIO row as AIO 15.1.1 ships it).
+  runtime rows run Nextcloud 35 (the AIO row as AIO 15.3.2 ships it).
   `0.8.0-alpha.1` was deployed and adopted as the first retained baseline on
   2026-10-17; `0.8.0-alpha.2` (2026-10-19), `0.8.0-alpha.3` (2026-10-29) and
   `0.8.0-alpha.4` (2026-11-05) followed as app updates without a migration,

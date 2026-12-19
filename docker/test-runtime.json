@@ -1,43 +1,43 @@
 {
   "schemaVersion": 1,
   "status": "qualified",
-  "verifiedAt": "2026-11-22",
+  "verifiedAt": "2026-12-18",
   "platform": "linux/amd64",
   "nextcloud": {
+    "version": "35.0.4",
+    "internalVersion": "35.0.4.3",
+    "ref": "v35.0.4",
+    "revision": "35fbfa08a0a68ab6eb940aaec12356160acebf82"
+  },
+  "previous": {
     "version": "35.0.3",
     "internalVersion": "35.0.3.2",
     "ref": "v35.0.3",
     "revision": "7764ef4927e5f85071e495ce7602ccd247bb6b30"
   },
-  "previous": {
-    "version": "35.0.2",
-    "internalVersion": "35.0.2.2",
-    "ref": "v35.0.2",
-    "revision": "ba900af933e61ffa005315b09d6454bfbbcbcc81"
-  },
   "notifications": {
-    "ref": "v35.0.3",
-    "revision": "cd6d2329d5dee2d183ad558fd9a75df822589471"
+    "ref": "v35.0.4",
+    "revision": "b93931144ead54b138f39e047054cce53e3a6bde"
   },
   "viewer": {
-    "ref": "v35.0.3",
-    "revision": "0ca47becdc2aaebb1057e04439d0641966009838"
+    "ref": "v35.0.4",
+    "revision": "43c1a18d7bfbf7346bb9bd36a8e39db15a50c92d"
   },
   "patches": {
     "previousNotifications": {
-      "ref": "v35.0.2",
-      "revision": "6490bd9c2d9f19e4f26f42eb8c50a745b6c01a24"
+      "ref": "v35.0.3",
+      "revision": "cd6d2329d5dee2d183ad558fd9a75df822589471"
     },
     "previousViewer": {
-      "ref": "v35.0.2",
-      "revision": "3509a539e695f21fd872434cbd3ee84d4bc2b605"
+      "ref": "v35.0.3",
+      "revision": "0ca47becdc2aaebb1057e04439d0641966009838"
     }
   },
   "php": {
-    "version": "8.4.28",
-    "image": "php:8.4.28-apache",
-    "digest": "sha256:3550aedd1c7bdfe26283c7b1550ef76509e6c2b1284aef814e6f2e325b7c9688",
-    "platformDigest": "sha256:053dffe7c9899af07527d1b31e87e27b0d83cfb7f588eb043499c90a76bcdae2"
+    "version": "8.4.29",
+    "image": "php:8.4.29-apache",
+    "digest": "sha256:5a8a9491b4fa5cd475b81d24d1e3000394d4aee785f112e08dbe8e925f3b9f30",
+    "platformDigest": "sha256:0d4fdbaff945a91c8e3da4ffa90909e50fa3978acfb18d00044bb23ac6214833"
   },
   "composer": {
     "version": "2.9.5",
@@ -53,10 +53,10 @@
       "platformDigest": "sha256:df764e5c6d6d3fcf4a6c298f9ab52d4e783d34f6dc0347da91933ad7f5f6ebb6"
     },
     "pgsql": {
-      "version": "18.6",
-      "image": "postgres:18.6-alpine",
-      "digest": "sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b",
-      "platformDigest": "sha256:300ebd02c6d4de9ee27ad7f6855d5d21b4d3a4a5117767c1197d284c635d9736"
+      "version": "18.7",
+      "image": "postgres:18.7-alpine",
+      "digest": "sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5",
+      "platformDigest": "sha256:e36f9d7e8a6e720033ec2c0e2592d0bcbdd805a9dc76f03345ff107388c4af79"
     },
     "sqlite": {
       "version": "3.46.1"
@@ -71,46 +71,46 @@
   },
   "cache": {
     "redis": {
-      "version": "8.10.3",
-      "image": "redis:8.10.3-alpine",
-      "digest": "sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3",
-      "platformDigest": "sha256:41ed50f5c0d9cf8b2151ad63df24ba96d018ccc84804d0688e9b9f1ed3d9f558"
+      "version": "8.12.2",
+      "image": "redis:8.12.2-alpine",
+      "digest": "sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2",
+      "platformDigest": "sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d"
     }
   },
   "aio": {
-    "version": "15.1.1",
-    "nextcloudVersion": "35.0.3"
+    "version": "15.3.2",
+    "nextcloudVersion": "35.0.4"
   },
   "compatibility": {
     "aio": {
       "nextcloud": {
+        "version": "35.0.4",
+        "internalVersion": "35.0.4.3",
+        "ref": "v35.0.4",
+        "revision": "35fbfa08a0a68ab6eb940aaec12356160acebf82"
+      },
+      "previous": {
         "version": "35.0.3",
         "internalVersion": "35.0.3.2",
         "ref": "v35.0.3",
         "revision": "7764ef4927e5f85071e495ce7602ccd247bb6b30"
       },
-      "previous": {
-        "version": "35.0.2",
-        "internalVersion": "35.0.2.2",
-        "ref": "v35.0.2",
-        "revision": "ba900af933e61ffa005315b09d6454bfbbcbcc81"
-      },
       "notifications": {
-        "ref": "v35.0.3",
-        "revision": "cd6d2329d5dee2d183ad558fd9a75df822589471"
+        "ref": "v35.0.4",
+        "revision": "b93931144ead54b138f39e047054cce53e3a6bde"
       },
       "viewer": {
-        "ref": "v35.0.3",
-        "revision": "0ca47becdc2aaebb1057e04439d0641966009838"
+        "ref": "v35.0.4",
+        "revision": "43c1a18d7bfbf7346bb9bd36a8e39db15a50c92d"
       },
       "patches": {
         "previousNotifications": {
-          "ref": "v35.0.2",
-          "revision": "6490bd9c2d9f19e4f26f42eb8c50a745b6c01a24"
+          "ref": "v35.0.3",
+          "revision": "cd6d2329d5dee2d183ad558fd9a75df822589471"
         },
         "previousViewer": {
-          "ref": "v35.0.2",
-          "revision": "3509a539e695f21fd872434cbd3ee84d4bc2b605"
+          "ref": "v35.0.3",
+          "revision": "0ca47becdc2aaebb1057e04439d0641966009838"
         }
       }
     }

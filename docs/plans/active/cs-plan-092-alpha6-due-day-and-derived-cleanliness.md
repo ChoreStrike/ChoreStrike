@@ -39,8 +39,8 @@
 > reference, `ui-use-cases.md`); H1 to H3 implemented 2026-12-18 (D-092-86), H4 to H7 the
 > same day (D-092-87 to D-092-89); the operator accepted H4 to H7 in the GUI review of
 > 2026-12-18; WP-H reviewed 2026-12-18 (interim Full review `PASS-WITH-FIXES`, D-092-90 to
-> D-092-92 by the operator). The runtime promotion and WP-G are next; the promotion needs no
-> version report from the operator (D-092-93).
+> D-092-92 by the operator). The runtime is promoted to AIO 15.3.2 with Nextcloud 35.0.4
+> (2026-12-19, D-092-93, D-092-94), both rows requalified; the final review and WP-G are next.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -995,6 +995,12 @@ Taken at the amendment:
   requalification of both rows stay. Because the release can move at any start, the promotion
   takes the latest one of its day and the check has to report `current` again right before the
   deployment.
+- **D-092-94 The promoted runtime (2026-12-18):** AIO v15.3.2 ships Nextcloud 35.0.4, the latest
+  upstream stable as well, so both rows keep one identity: Nextcloud 35.0.4 (internal
+  35.0.4.3), PHP 8.4.29 and PostgreSQL 18.7 on both, Redis 8.12.2 on the AIO row; APCu 5.1.28,
+  phpredis 6.3.0, Composer and MariaDB stay. The update source of both rows is Nextcloud
+  35.0.3. With 35.0.2 its stale Notifications lock leaves the inventory: no artifact carries a
+  recorded upstream limitation any more, and the warning fails closed on every row and patch.
 
 ## 3. Backend / Frontend Changes
 
@@ -1343,6 +1349,35 @@ components come from the images of AIO's stable channel and the release's source
 Both rows are rebuilt and requalified (backend suites and browser gate), and
 `test:runtime:check` reports `current`.
 
+*Done 2026-12-19 (D-092-94):* the four images are built and verified without an upstream
+limitation. The canonical stack moved from Nextcloud 35.0.3 to 35.0.4 on its kept volumes
+through the official upgrade and matches the inventory. PHPUnit unit (2043 tests) and
+integration (805, `--fail-on-skipped`) passed on MariaDB, PostgreSQL, SQLite and the AIO row
+(matrix run `cs092rt`); the browser gate passed in full on both rows, 373 tests each without skips or retries (`run-xlmGnD` on the AIO row, `run-8q33S2` on the primary row).
+Jest (2880 tests), lint and the documentation checks are green, and `test:runtime:check`
+reports `current`. The proofs P1 to P4 and the check right before the deployment stay with WP-G.
+
+The browser gate on the AIO row found two defects that depend on timing, not on the runtime.
+Both are fixed, and both gates ran again in full afterwards:
+
+- *The jump to the ranking (`run-f2rPzQ`):* `InsightsView.vue` brought the ranking into view
+  before the two sections of this release above it, the cleanliness history (WP-S) and the
+  regularity (WP-D), had their first answers. They then grew and pushed it out of view for
+  whoever opened the old Leaderboard address. The view now brings it back once when both have
+  an answer or failed (amends D-090-54). The browser test holds the two reads back, so it fails
+  on the old build every time; three component tests cover the return, kept answers and a
+  changed address.
+- *The room choice of the browser tests (`run-sGMXkS`):* `chooseFormRoom()` counted the floors
+  once, before they were loaded, and reported "no room". One scenario then failed on a disabled
+  *Save*, and two would have ended early and passed without checking anything. The helper now
+  waits for the floor, and a missing room fails the test. What the app shows in that moment is
+  BUG-UX-020 in the backlog.
+
+A third run on the AIO row with both fixes in (`run-k4XneP`) lost one test of
+`leaderboard.spec.ts`: the browser got no connection to the container in the second in which
+Windows reported that no temporary TCP port was free. No code changed for it; the complete
+rerun passed. The evidence is in TECH-TRANSPORT-001.
+
 ### WP-G Release (RELEASE-002 slice)
 
 Candidate commit, full gates on both rows, the four-row matrix, proofs P1–P4 (P4: populated
@@ -1501,6 +1536,14 @@ modified: lib/Service/PauseProjectionService.php, CommandService.php,
 modified: docs/adr/ADR-015 (note), docs/concepts/simplified-core.md, ui-use-cases.md,
           docs/api/README.md, docs/user-guide.md, docs/engineering/architecture.md,
           testing.md, l10n/, CHANGELOG.md
+modified: docker/test-runtime.json, Dockerfile.test, the compose files, docker/README.md;
+          scripts/test-runtime.js; testRuntime.spec.js, testRuntimeStage.spec.js;
+          .github/workflows/full-matrix.yml, release-gate.yml; README.md,
+          docs/engineering/testing.md, development.md, docs/release/roadmap.md, the
+          docker-dev skill (runtime promotion)
+modified: src/views/InsightsView.vue and its spec; tests/e2e/core-functionality.spec.ts,
+          fixtures/task-form.ts, task-completion.spec.ts, task-deep-links.spec.ts (the two
+          findings of the promotion's browser gate)
 ```
 
 `tests/migrations/applied-migrations.json` gets the two steps with the deployment record in
@@ -1522,6 +1565,7 @@ WP-G, not before.
 8. WP-H by amendment and its own Standard A (2026-12-18), after the interim review of WP-S:
    H0; H1 to H3; H4 to H7; the operator's GUI review of H4 to H7; interim Full review.
 9. Runtime promotion to the latest stable AIO release; both rows requalified (D-092-11, D-092-93).
+   (Done 2026-12-19, D-092-94.)
 10. Final Full review; WP-G on the operator's approvals.
 
 ## 7. Risks & Mitigations

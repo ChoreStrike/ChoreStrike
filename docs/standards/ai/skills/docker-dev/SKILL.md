@@ -16,7 +16,7 @@ description: Docker test environment setup, container workflow, and debugging fo
 
 ```
 docker/compose.test.yml
-├── db (PostgreSQL 18.6)     — container: chorestrike-db
+├── db (PostgreSQL 18.7)     — container: chorestrike-db
 └── nextcloud-test (custom)  — container: chorestrike-test
     ├── Dockerfile: docker/Dockerfile.test (pinned to docker/test-runtime.json)
     ├── Entrypoint: docker/test-entrypoint.sh
@@ -24,7 +24,7 @@ docker/compose.test.yml
     └── App mounted at: /var/www/html/custom_apps/chorestrike
 ```
 
-The app source is **bind-mounted** into the container — code changes on the host are immediately visible inside. The canonical runtime is the promoted CS-PLAN-082 baseline: Nextcloud 35.0.3 / PHP 8.4.28 / PostgreSQL 18.6 (was NC31 / PHP 8.2 / MariaDB 10.6, retired 2026-10-06).
+The app source is **bind-mounted** into the container — code changes on the host are immediately visible inside. The canonical runtime is the promoted CS-PLAN-082 baseline: Nextcloud 35.0.4 / PHP 8.4.29 / PostgreSQL 18.7 (was NC31 / PHP 8.2 / MariaDB 10.6, retired 2026-10-06).
 
 Canonical HTTP is published only on IPv4/IPv6 loopback. Named config, data and
 database volumes must travel together across recreation or `down`/`up`.
@@ -105,7 +105,7 @@ For isolated MySQL/MariaDB/PostgreSQL/SQLite fresh-install verification, use the
 standalone `docker/compose.test-matrix.yml` companion and the
 [matrix procedure](../../../../engineering/testing.md#isolated-supported-database-matrix).
 All three providers (mysql/pgsql/sqlite) are kept; the default DB images mirror
-the frozen inventory (`mariadb:11.8.6`, `postgres:18.6-alpine`), and explicit
+the frozen inventory (`mariadb:11.8.6`, `postgres:18.7-alpine`), and explicit
 `WP9_*` env overrides still take precedence.
 Never merge it with the canonical compose file or reuse another run's volumes.
 Start providers sequentially (shared Composer mount); run full suites with

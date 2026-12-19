@@ -15,7 +15,7 @@ const STALE_LOCK_WARNING = 'Warning: The lock file is not up to date with the la
 const STALE = { warnings: { stdout: `${STALE_LOCK_WARNING}\n` } }
 const LCOBUCCI_FAILURE = { name: 'php', version: '8.4.25', status: 'failed', failed_requirement: { source: 'lcobucci/clock', type: 'requires', target: 'php', constraint: '~8.1.0 || ~8.2.0' }, provider: null }
 
-/** Probe answers of one row's current image: only Nextcloud 35.0.2, the update source of both rows, carries the stale notifications lock. */
+/** Probe answers of one clean image: no recorded artifact carries a platform failure or the stale notifications lock any more. */
 function probeFixtures(_row = 'primary', overrides = {}) {
 	return jest.fn((command, args) => {
 		const line = args.join(' ')
@@ -73,6 +73,18 @@ function officialFixtures(inventory = frozen) {
 	}
 }
 
+/** Records the stale lock for one row's update source while `check` runs, as the inventory had it with Nextcloud 35.0.2. */
+function withRecordedStaleLock(row, check) {
+	const conditions = UPSTREAM_BUILD_CONDITIONS[row].previous
+	const recorded = conditions.notificationsWarnings
+	conditions.notificationsWarnings = [STALE_LOCK_WARNING]
+	try {
+		check()
+	} finally {
+		conditions.notificationsWarnings = recorded
+	}
+}
+
 describe('frozen runtime inventory', () => {
 	it('validates the checked-in qualified inventory without calling upstream services', () => {
 		expect(validateInventory(frozen)).toBe(frozen)
@@ -114,23 +126,23 @@ describe('frozen runtime inventory', () => {
 		const value = copy()
 		const primary = selectRuntime(value)
 		const aio = selectRuntime(value, 'aio')
-		expect(primary.nextcloud.version).toBe('35.0.3')
-		expect(aio.nextcloud.version).toBe('35.0.3')
-		expect(aio.previous.version).toBe('35.0.2')
-		// AIO v15.1.1 ships the primary row's patch: one identity, the AIO stage adds Redis.
-		expect(inventoryHash(aio)).toBe('aa8cf2cf106f00dffb1d8222ff9f873cf13a345e91d571bf37cba34e41e341d0')
+		expect(primary.nextcloud.version).toBe('35.0.4')
+		expect(aio.nextcloud.version).toBe('35.0.4')
+		expect(aio.previous.version).toBe('35.0.3')
+		// AIO v15.3.2 ships the primary row's patch: one identity, the AIO stage adds Redis.
+		expect(inventoryHash(aio)).toBe('ceab7b61c412add577e53a783ece190d84a07588d3aca4f540ab5d38ccee255d')
 		expect(inventoryHash(primary)).toBe(inventoryHash(aio))
 		expect(value).toEqual(frozen)
 		expect(() => selectRuntime(value, 'unknown')).toThrow('runtime selector')
 		expect(() => selectRuntime(primary, 'aio')).toThrow('missing compatibility row')
 	})
 	it.each([
-		['forged previous notifications ref', value => { value.patches.previousNotifications.ref = 'v35.0.3' }],
+		['forged previous notifications ref', value => { value.patches.previousNotifications.ref = 'v35.0.4' }],
 		['forged previous notifications revision', value => { value.patches.previousNotifications.revision = 'HEAD' }],
-		['forged previous viewer pin', value => { value.patches.previousViewer.ref = 'v35.0.3' }],
+		['forged previous viewer pin', value => { value.patches.previousViewer.ref = 'v35.0.4' }],
 		['unknown patches key', value => { value.patches.future = {} }],
 		['missing previous viewer pin', value => { delete value.patches.previousViewer }],
-		['AIO previous notifications pin', value => { value.compatibility.aio.patches.previousNotifications.ref = 'v35.0.3' }],
+		['AIO previous notifications pin', value => { value.compatibility.aio.patches.previousNotifications.ref = 'v35.0.4' }],
 		['viewer ref', value => { value.viewer.ref = 'v34.0.4' }],
 		['viewer revision', value => { value.viewer.revision = 'HEAD' }],
 		['AIO viewer pin', value => { value.compatibility.aio.viewer.revision = 'HEAD' }],
@@ -175,22 +187,22 @@ describe('pinned update-source (previous patch) selection', () => {
 		const currentAio = selectRuntimeSource(value, 'aio', 'current')
 		const previousPrimary = selectRuntimeSource(value, 'primary', 'previous')
 		const previousAio = selectRuntimeSource(value, 'aio', 'previous')
-		expect(previousPrimary.nextcloud.version).toBe('35.0.2')
-		expect(previousPrimary.previous.version).toBe('35.0.2')
-		expect(previousPrimary.notifications).toEqual({ ref: 'v35.0.2', revision: '6490bd9c2d9f19e4f26f42eb8c50a745b6c01a24' })
-		expect(previousPrimary.viewer).toEqual({ ref: 'v35.0.2', revision: '3509a539e695f21fd872434cbd3ee84d4bc2b605' })
-		expect(previousAio.nextcloud.version).toBe('35.0.2')
+		expect(previousPrimary.nextcloud.version).toBe('35.0.3')
+		expect(previousPrimary.previous.version).toBe('35.0.3')
+		expect(previousPrimary.notifications).toEqual({ ref: 'v35.0.3', revision: 'cd6d2329d5dee2d183ad558fd9a75df822589471' })
+		expect(previousPrimary.viewer).toEqual({ ref: 'v35.0.3', revision: '0ca47becdc2aaebb1057e04439d0641966009838' })
+		expect(previousAio.nextcloud.version).toBe('35.0.3')
 		expect(previousAio.notifications).toEqual(previousPrimary.notifications)
 		expect(previousAio.viewer).toEqual(previousPrimary.viewer)
-		expect(selectionHash(currentPrimary)).toBe('aa8cf2cf106f00dffb1d8222ff9f873cf13a345e91d571bf37cba34e41e341d0')
-		expect(selectionHash(previousPrimary)).toBe('9ea85d5c92675d040a739402a014b54afe48d3d9c022d885a5d9ee7c76cf7881')
-		// Both rows hold the same patches (AIO v15.1.1): same identities, row-aware image names.
+		expect(selectionHash(currentPrimary)).toBe('ceab7b61c412add577e53a783ece190d84a07588d3aca4f540ab5d38ccee255d')
+		expect(selectionHash(previousPrimary)).toBe('552c188ecde1053949e705b116619648cd3b24f615869fc0d76b94d451ca8301')
+		// Both rows hold the same patches (since AIO v15.1.1): same identities, row-aware image names.
 		expect(selectionHash(currentAio)).toBe(selectionHash(currentPrimary))
 		expect(selectionHash(previousAio)).toBe(selectionHash(previousPrimary))
-		expect(runtimeImageName(currentAio, 'aio')).toBe('cs082-runtime-35.0.3-aio-local')
-		expect(runtimeImageName(currentPrimary)).toBe('cs082-runtime-35.0.3-local')
-		expect(runtimeImageName(previousAio, 'aio')).toBe('cs082-runtime-35.0.2-aio-local')
-		expect(runtimeImageName(previousPrimary)).toBe('cs082-runtime-35.0.2-local')
+		expect(runtimeImageName(currentAio, 'aio')).toBe('cs082-runtime-35.0.4-aio-local')
+		expect(runtimeImageName(currentPrimary)).toBe('cs082-runtime-35.0.4-local')
+		expect(runtimeImageName(previousAio, 'aio')).toBe('cs082-runtime-35.0.3-aio-local')
+		expect(runtimeImageName(previousPrimary)).toBe('cs082-runtime-35.0.3-local')
 		expect(selectionHash(previousPrimary)).not.toBe(selectionHash(currentPrimary))
 		expect(selectionHash(previousAio)).not.toBe(selectionHash(currentAio))
 		expect(value).toEqual(frozen)
@@ -207,16 +219,16 @@ describe('pinned update-source (previous patch) selection', () => {
 	})
 	it('builds the pinned previous-patch source image with its own label hash', () => {
 		const previous = selectRuntimeSource(copy(), 'primary', 'previous')
-		const args = buildArguments(previous, 'cs082-runtime-35.0.2-local')
+		const args = buildArguments(previous, 'cs082-runtime-35.0.3-local')
 		expect(args).toEqual(expect.arrayContaining([
-			`NEXTCLOUD_REF=v35.0.2`, `NEXTCLOUD_REVISION=${frozen.previous.revision}`,
-			`NOTIFICATIONS_REF=v35.0.2`, `NOTIFICATIONS_REVISION=${previous.notifications.revision}`,
-			`VIEWER_REF=v35.0.2`, `VIEWER_REVISION=${previous.viewer.revision}`,
+			`NEXTCLOUD_REF=v35.0.3`, `NEXTCLOUD_REVISION=${frozen.previous.revision}`,
+			`NOTIFICATIONS_REF=v35.0.3`, `NOTIFICATIONS_REVISION=${previous.notifications.revision}`,
+			`VIEWER_REF=v35.0.3`, `VIEWER_REVISION=${previous.viewer.revision}`,
 		]))
 		expect(args.join(' ')).toContain(`RUNTIME_INVENTORY_SHA256=${selectionHash(previous)}`)
 		expect(args.join(' ')).not.toContain(frozen.nextcloud.revision)
 	})
-	it('threads the patch through verifyImage so a previous source image records its own named conditions', () => {
+	it('threads the patch through verifyImage so a previous source image reports its own recorded conditions', () => {
 		const previous = selectRuntimeSource(copy(), 'primary', 'previous')
 		const actual = {
 			nextcloud: previous.nextcloud.version, internalVersion: previous.nextcloud.internalVersion,
@@ -229,14 +241,18 @@ describe('pinned update-source (previous patch) selection', () => {
 			if (args.at(-1).includes('notifications-ready')) return 'notifications-ready'
 			return JSON.stringify(actual)
 		})
-		expect(verifyImage(previous, 'cs082-runtime-35.0.2-local', run, 'primary', probeFixtures('primary', STALE), 'previous')).toMatchObject({
-			status: 'frozen-image-identity-match', nextcloud: '35.0.2',
-			upstreamLimitations: [`${previous.notifications.ref}-notifications-stale-root-lock`],
+		expect(verifyImage(previous, 'cs082-runtime-35.0.3-local', run, 'primary', probeFixtures(), 'previous')).toMatchObject({
+			status: 'frozen-image-identity-match', nextcloud: '35.0.3', upstreamLimitations: [],
+		})
+		withRecordedStaleLock('primary', () => {
+			expect(verifyImage(previous, 'cs082-runtime-35.0.3-local', run, 'primary', probeFixtures('primary', STALE), 'previous')).toMatchObject({
+				upstreamLimitations: [`${previous.notifications.ref}-notifications-stale-root-lock`],
+			})
 		})
 		const mismatchedLabel = jest.fn((command, args) => args[0] === 'image'
 			? JSON.stringify([{ Id: `sha256:${'3'.repeat(64)}`, Os: 'linux', Architecture: 'amd64', Config: { Labels: { 'org.chorestrike.test-runtime.inventory': selectionHash(selectRuntime(copy())) } } }])
 			: run(command, args))
-		expect(() => verifyImage(previous, 'cs082-runtime-35.0.2-local', mismatchedLabel, 'primary', probeFixtures(), 'previous'))
+		expect(() => verifyImage(previous, 'cs082-runtime-35.0.3-local', mismatchedLabel, 'primary', probeFixtures(), 'previous'))
 			.toThrow('inventory/platform mismatch')
 	})
 })
@@ -258,9 +274,9 @@ describe('read-only stable discovery', () => {
 	it('reports newer upstream separately from the unchanged AIO bundle without rewriting the lock', async () => {
 		const value = copy()
 		const io = officialFixtures()
-		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases('35.0.4')
+		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases('35.0.5')
 			: url.includes('/releases') ? releases(frozen.aio.version) : aioDockerfile(url))
-		await expect(checkStable(value, io)).resolves.toMatchObject({ status: 'update-needed', upstream: '35.0.4', aioNextcloud: '35.0.3', drift: ['upstream-nextcloud'] })
+		await expect(checkStable(value, io)).resolves.toMatchObject({ status: 'update-needed', upstream: '35.0.5', aioNextcloud: '35.0.4', drift: ['upstream-nextcloud'] })
 		expect(value).toEqual(frozen)
 	})
 	it('reports a different AIO bundle even when its Nextcloud version stays unchanged', async () => {
@@ -280,8 +296,8 @@ describe('read-only stable discovery', () => {
 			`https://raw.githubusercontent.com/nextcloud/all-in-one/v${frozen.aio.version}/Containers/${name}/Dockerfile`))
 	})
 	it.each([
-		['php', '8.4.29', 'aio-php'], ['apcu', '5.1.29', 'aio-apcu'], ['phpredis', '6.3.1', 'aio-phpredis'],
-		['redis', '8.10.4', 'aio-redis'], ['postgres', '18.7', 'aio-postgres'],
+		['php', '8.4.30', 'aio-php'], ['apcu', '5.1.29', 'aio-apcu'], ['phpredis', '6.3.1', 'aio-phpredis'],
+		['redis', '8.12.3', 'aio-redis'], ['postgres', '18.8', 'aio-postgres'],
 	])('reports an AIO %s update as drift even when the bundled Nextcloud stays unchanged', async (component, version, label) => {
 		const io = officialFixtures()
 		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases(frozen.nextcloud.version)
@@ -309,8 +325,8 @@ describe('read-only stable discovery', () => {
 		} })
 	})
 	it.each([
-		// AIO v15.2.0 moved Redis to the 8.12 line while the inventory still names 8.10.
-		['php', '8.5', 'aio-php'], ['redis', '8.12', 'aio-redis'], ['postgres', '19', 'aio-postgres'],
+		// As AIO v15.2.0 moved Redis to the 8.12 line while the inventory still named 8.10.
+		['php', '8.5', 'aio-php'], ['redis', '8.14', 'aio-redis'], ['postgres', '19', 'aio-postgres'],
 	])('reports a floating AIO %s pin that no longer holds the inventory version (%s)', async (component, version, label) => {
 		const io = officialFixtures()
 		io.fetchMetadata.mockImplementation(async url => url.includes('/server/releases') ? releases(frozen.nextcloud.version)
@@ -460,12 +476,18 @@ describe('upstream build condition dispositions', () => {
 		expect(assertPlatformGate('primary', imageId, probeFixtures())).toEqual([])
 		expect(assertNotificationsBuild('primary', imageId, probeFixtures())).toEqual({ lockedPackages: 15, warnings: [] })
 	})
-	it('records the exact notifications stale-lock warning of Nextcloud 35.0.2, the update source of both rows', () => {
-		expect(assertPlatformGate('aio', imageId, probeFixtures('aio'))).toEqual([])
-		expect(assertNotificationsBuild('aio', imageId, probeFixtures('aio'))).toEqual({ lockedPackages: 15, warnings: [] })
-		expect(assertNotificationsBuild('aio', imageId, probeFixtures('aio', STALE), 'previous')).toEqual({ lockedPackages: 15, warnings: [STALE_LOCK_WARNING] })
-		expect(assertNotificationsBuild('primary', imageId, probeFixtures('primary', STALE), 'previous')).toEqual({ lockedPackages: 15, warnings: [STALE_LOCK_WARNING] })
-		expect(() => assertNotificationsBuild('aio', imageId, probeFixtures('aio'), 'previous')).toThrow('build warnings mismatch')
+	it.each(['primary', 'aio'])('expects a clean notifications build of both patches on the %s row and fails closed on the retired stale lock', row => {
+		for (const patch of ['current', 'previous']) {
+			expect(assertPlatformGate(row, imageId, probeFixtures(row), patch)).toEqual([])
+			expect(assertNotificationsBuild(row, imageId, probeFixtures(row), patch)).toEqual({ lockedPackages: 15, warnings: [] })
+			expect(() => assertNotificationsBuild(row, imageId, probeFixtures(row, STALE), patch)).toThrow('build warnings mismatch')
+		}
+	})
+	it('matches a recorded warning exactly, so its silent disappearance fails closed too', () => {
+		withRecordedStaleLock('aio', () => {
+			expect(assertNotificationsBuild('aio', imageId, probeFixtures('aio', STALE), 'previous')).toEqual({ lockedPackages: 15, warnings: [STALE_LOCK_WARNING] })
+			expect(() => assertNotificationsBuild('aio', imageId, probeFixtures('aio'), 'previous')).toThrow('build warnings mismatch')
+		})
 	})
 	it.each([
 		['unexpected core failure', 'primary', { core: { status: 1, stdout: JSON.stringify([LCOBUCCI_FAILURE]) } }, 'core platform gate mismatch'],
@@ -489,14 +511,10 @@ describe('upstream build condition dispositions', () => {
 	it('rejects unknown rows or patches instead of defaulting to permissive expectations', () => {
 		expect(() => assertPlatformGate('unknown', imageId, probeFixtures())).toThrow('Unknown runtime row/patch')
 		expect(() => assertPlatformGate('primary', imageId, probeFixtures(), 'unknown')).toThrow('Unknown runtime row/patch')
-		for (const conditions of [UPSTREAM_BUILD_CONDITIONS.primary.current, UPSTREAM_BUILD_CONDITIONS.aio.current]) {
-			expect(conditions).toEqual({ '3rdpartyFailures': [], notificationsWarnings: [] })
-		}
-		for (const conditions of [UPSTREAM_BUILD_CONDITIONS.primary.previous, UPSTREAM_BUILD_CONDITIONS.aio.previous]) {
-			expect(conditions).toEqual({ '3rdpartyFailures': [], notificationsWarnings: [STALE_LOCK_WARNING] })
-		}
+		const clean = { '3rdpartyFailures': [], notificationsWarnings: [] }
+		expect(UPSTREAM_BUILD_CONDITIONS).toEqual({ primary: { current: clean, previous: clean }, aio: { current: clean, previous: clean } })
 	})
-	it('threads the row and patch through verifyImage so the AIO update source records its named limitation', () => {
+	it('threads the row and patch through verifyImage so the AIO update source reports its recorded limitation', () => {
 		const aio = selectRuntimeSource(copy(), 'aio', 'previous')
 		const actual = {
 			nextcloud: aio.nextcloud.version, internalVersion: aio.nextcloud.internalVersion,
@@ -509,9 +527,11 @@ describe('upstream build condition dispositions', () => {
 			if (args.at(-1).includes('notifications-ready')) return 'notifications-ready'
 			return JSON.stringify(actual)
 		})
-		expect(verifyImage(aio, 'cs082-runtime-35.0.2-aio-local', run, 'aio', probeFixtures('aio', STALE), 'previous')).toMatchObject({
-			status: 'frozen-image-identity-match',
-			upstreamLimitations: [`${aio.notifications.ref}-notifications-stale-root-lock`],
+		withRecordedStaleLock('aio', () => {
+			expect(verifyImage(aio, 'cs082-runtime-35.0.3-aio-local', run, 'aio', probeFixtures('aio', STALE), 'previous')).toMatchObject({
+				status: 'frozen-image-identity-match',
+				upstreamLimitations: [`${aio.notifications.ref}-notifications-stale-root-lock`],
+			})
 		})
 	})
 })
@@ -565,8 +585,8 @@ describe('promoted canonical default stack (R7)', () => {
 
 	it('propagates the frozen build into the CI gates that consume the inventory', () => {
 		const releaseGate = fs.readFileSync(path.join(root, '.github/workflows/release-gate.yml'), 'utf8')
-		expect(releaseGate).toContain('node scripts/test-runtime.js build cs082-runtime-35.0.3-local')
-		expect(releaseGate).toContain('node scripts/test-runtime.js verify-image cs082-runtime-35.0.3-local')
+		expect(releaseGate).toContain('node scripts/test-runtime.js build cs082-runtime-35.0.4-local')
+		expect(releaseGate).toContain('node scripts/test-runtime.js verify-image cs082-runtime-35.0.4-local')
 		expect(releaseGate).toContain('docker compose -f docker/compose.test.yml up -d --build --wait --wait-timeout 900')
 		expect(releaseGate).toContain("php-version: '8.4'")
 		const test = fs.readFileSync(path.join(root, '.github/workflows/test.yml'), 'utf8')

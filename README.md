@@ -121,7 +121,7 @@ These bounds follow the pinned test runtime (CS-PLAN-082, 2026-10-06;
 Nextcloud 35 only since `0.8.0-alpha.5`): fresh NC35 installations
 and the complete backend suite are verified on all three providers, and the
 canonical Docker test environment provisions this pinned runtime by default
-(Nextcloud 35.0.3 / PHP 8.4.28 / PostgreSQL 18.6; frozen inventory in
+(Nextcloud 35.0.4 / PHP 8.4.29 / PostgreSQL 18.7; frozen inventory in
 `docker/test-runtime.json`). AIO deployment, production rollout and
 retained-baseline adoption remain separate, explicitly approved steps; see
 [CS-PLAN-082](docs/plans/done/cs-plan-082-current-stable-test-baseline-and-data-preservation.md)

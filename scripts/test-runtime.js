@@ -193,9 +193,10 @@ const PLATFORM_PROBE_NOTES = {
  * states of the same named upstream shapes. A failure listed here is a named,
  * visible upstream packaging limitation, never a passed dependency gate; any
  * deviation (extra, different or missing entries) fails closed so the disposition
- * is re-reviewed instead of drifting silently.
+ * is re-reviewed instead of drifting silently. Every recorded artifact is clean
+ * since the stale notifications lock of Nextcloud 35.0.2 left the inventory
+ * (2026-12-18, D-092-94); the lists stay so that a new condition needs a review.
  */
-const STALE_NOTIFICATIONS_LOCK = 'Warning: The lock file is not up to date with the latest changes in composer.json. You may be getting outdated dependencies. It is recommended that you run `composer update` or `composer update <package name>`.'
 const UPSTREAM_BUILD_CONDITIONS = {
 	primary: {
 		current: {
@@ -204,7 +205,7 @@ const UPSTREAM_BUILD_CONDITIONS = {
 		},
 		previous: {
 			'3rdpartyFailures': [],
-			notificationsWarnings: [STALE_NOTIFICATIONS_LOCK],
+			notificationsWarnings: [],
 		},
 	},
 	aio: {
@@ -214,7 +215,7 @@ const UPSTREAM_BUILD_CONDITIONS = {
 		},
 		previous: {
 			'3rdpartyFailures': [],
-			notificationsWarnings: [STALE_NOTIFICATIONS_LOCK],
+			notificationsWarnings: [],
 		},
 	},
 }
