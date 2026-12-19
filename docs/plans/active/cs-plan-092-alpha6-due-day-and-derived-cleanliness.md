@@ -42,8 +42,9 @@
 > D-092-92 by the operator). The runtime is promoted to AIO 15.3.2 with Nextcloud 35.0.4
 > (2026-12-19, D-092-93, D-092-94), both rows requalified. Final Full review
 > `PASS-WITH-FIXES` 2026-12-19 (D-092-95 and D-092-96 by the operator; the first adds a
-> third schema step). WP-G in progress since 2026-12-19: the candidate is prepared
-> (D-092-97 to D-092-99), its qualification runs on the committed candidate.
+> third schema step). WP-G in progress since 2026-12-19: the candidate `605e398e` is prepared
+> (D-092-97 to D-092-99) and passed its qualification the same day; RF-092-07, the export, the
+> deployment and its record are open.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1820,6 +1821,14 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       again right before the deployment (D-092-93).
       *Taken 2026-12-19 (D-092-98):* the inventory names the new digest and the four images are
       rebuilt and verified; the check reported no drift.
+- [ ] **RF-092-07 (WP-G, the runtime check of the qualified candidate):** later on 2026-12-19
+      the tag `php:8.4.29-apache` got another index digest (`54b559e3…`), so
+      `test:runtime:check` reports `update-needed` with `moved-php-image` as its only drift.
+      Compared entry by entry, the published index differs from the pinned one in armv5, armv7,
+      ppc64le and s390x only; the `linux/amd64` image that every row runs is the pinned
+      `bacabc3a…` in both. The release pipeline asks for `current`, so the operator decides
+      before the export: accept the difference for this candidate (recommended), or take the new
+      digest and repeat the qualification.
 
 ## Review Outcome
 
@@ -2163,3 +2172,45 @@ open.
   cause, TECH-TRANSPORT-001); backlog, encoding, adapter and whitespace checks green.
 - **Commit:** the review commit carries the fixes, the third step and the records.
 - **Next:** WP-G, each step with the operator's approval; no merge or push.
+
+**Qualification, 2026-12-19 (WP-G): every test gate passed on `605e398e`; the runtime check
+reports one drift, RF-092-07.** The plan stays active for that decision, the export, the
+deployment, the record import and the closing review.
+
+- **Candidate commit:** `605e398e1c90aaf0342606c11a388bcdc9633b3a` on `feat/alpha6-round`, clean
+  tree, 0 behind `master`. It is the third commit of WP-G: `d0743a92` prepared the candidate,
+  and the package build then failed twice before an archive existed. The source archive had
+  outgrown the 16 MiB buffer of the build script (`768f97ee`), and the stored licence text of the
+  icon package belonged to the version before (`605e398e`); each fix has a regression test. No
+  app file changed between the three commits.
+- **Runtime:** upstream 35.0.4, AIO 15.3.2 with Nextcloud 35.0.4, PHP 8.4.29, APCu 5.1.28,
+  phpredis 6.3.0, Redis 8.12.2 and PostgreSQL 18.7, all as in the inventory. The check of
+  2026-12-19 12:28 reports `update-needed` for the index of the PHP image alone (RF-092-07).
+- **Frontend and style:** Jest 200 suites / 2893 tests, ESLint, docs encoding on `605e398e`;
+  Stylelint, l10n, build and php-cs-fixer (0 of 578 files) on `d0743a92`, whose app files are the
+  same.
+- **Backend matrix `cs092g`:** fresh rows `cs082-cs092g-{mysql,pgsql,sqlite}` on
+  `cs082-runtime-35.0.4-local` (`fbfbd716…`) and `cs082-cs092g-aio` on
+  `cs082-runtime-35.0.4-aio-local` (`4ed5667d…`, Redis for sessions, cache and locking),
+  inventory `de480f1b…`, each verified before its suites. Unit 2047 and integration 811 on all
+  four rows, no failure, error or skip.
+- **Preservation proofs:** P1 (the same build recreated) `173c21c9` MariaDB, `3e2ff9cf`
+  PostgreSQL, `04564fa7` SQLite; P2 (Nextcloud 35.0.3.2 → 35.0.4.3) `a9751eb9`, `072d76fe`,
+  `813b5385` and `6ecd2485` on the AIO row; P3 (whole-instance recovery) `e7326b29`, each with 35
+  app table snapshots equal. P4 (`0.8.0-alpha.5` from `2fe6cc11` → `0.8.0-alpha.6`, unstamped)
+  `07b16947`, `8db5bd82`, `61a94f9d` and `d299fd45` on the AIO row's image: 31 → 34 steps, 34
+  other row sets identical in every stored column, one empty table and four empty columns added,
+  a second `occ upgrade` without change. The round an undo had left behind was recorded as missed
+  once by the first pass after its window (1 of 1, D-092-99).
+- **Browser gates,** five projects each, `workers=1`, no retries, 373 tests each (chromium 105,
+  chromium-serial-db 201, chromium-scheduling-owner 33, mobile-chromium 17, mobile-webkit 17),
+  none failed, skipped or flaky: primary on the canonical stack `run-DLNozN`, AIO row on
+  `cs082-cs092g-aio` `run-3iZ1sh`, one after the other on a quiet Docker host.
+- **Package:** `test:package:build --verify-reproducible` from the clean candidate:
+  `reproducible` (run `run-mxu86qpf`, 625 files). `test:package:smoke` run `run-mxu89zci`:
+  `package-qualified` at 2026-12-19T09:46Z on `primary@35.0.4` and `aio@35.0.4` from the same
+  extracted archive, setup and six owner cases per row, post-qualification rehash ok.
+  `chorestrike.tar.gz` SHA-256
+  `c6668fb7e8a91ef1ca41e0b576893d2802b0778734c8c797bb3e534eba4f1f38` (1,772,162 bytes).
+- **Next:** the decision on RF-092-07, then the export of smoke run `mxu89zci`, the operator's
+  deployment and its verified record, each on its own approval; no merge or push before.
