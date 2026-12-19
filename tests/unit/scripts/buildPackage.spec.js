@@ -11,6 +11,7 @@ const {
 const root = path.resolve(__dirname, '../../..')
 const fixtures = path.join(root, 'tests/package/fixtures')
 const config = JSON.parse(fs.readFileSync(path.join(root, 'docker/package-build.json'), 'utf8'))
+const { spawnSync } = require('node:child_process')
 const os = require('node:os')
 const zlib = require('node:zlib')
 const { collectPackageLicenses, hasCompleteLicense } = require('../../../scripts/package-licenses')
@@ -54,6 +55,20 @@ describe('package candidate and builder lifecycle', () => {
 			return { status: 0, stdout: args[0] === 'archive' ? buildTar([]) : '' }
 		})
 		expect(calls).toEqual([['archive', state.head], ['ls-tree', '-r', state.head]])
+	})
+	it('reads a source archive larger than the buffer of ordinary command output', () => {
+		const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-archive-'))
+		try {
+			const archive = path.join(directory, 'source.tar')
+			fs.writeFileSync(archive, buildTar([{ type: 'file', name: 'large.bin', mode: 0o644, mtime: 0, data: Buffer.alloc(17 * 1024 * 1024, 1) }]))
+			const write = 'process.stdout.write(require("node:fs").readFileSync(process.argv[1]))'
+			const { tree } = captureCandidateSource(state, (command, args, options) => args[0] === 'archive'
+				? spawnSync(process.execPath, ['-e', write, archive], { maxBuffer: 16 * 1024 * 1024, ...options })
+				: { status: 0, stdout: '' })
+			expect(tree.map(entry => [entry.name, entry.data.length])).toEqual([['large.bin', 17 * 1024 * 1024]])
+		} finally {
+			fs.rmSync(directory, { recursive: true, force: true })
+		}
 	})
 	it('refuses candidate drift after the build', () => {
 		expect(() => assertCandidateUnchanged(state, (command, args) => ({ status: 0, stdout: args[0] === 'rev-parse' ? 'd'.repeat(40) : args[0] === 'symbolic-ref' ? state.branch : args[0] === 'show' ? String(state.epoch) : '' }))).toThrow(/identity drift/)

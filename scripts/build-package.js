@@ -68,6 +68,9 @@ function sha1Hex(buffer) {
 // Git state (clean-HEAD gate)
 // ---------------------------------------------------------------------------
 
+/** Whole archives arrive on stdout; the source alone passed the 16 MiB of other output with 0.8.0-alpha.6. */
+const ARCHIVE_MAX_BUFFER = 512 * 1024 * 1024
+
 function run(command, args, options = {}) {
 	const result = spawnSync(command, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...options })
 	if (result.error) throw new Error(`Failed to execute ${command}: ${result.error.message}`)
@@ -110,7 +113,7 @@ function readTree(probe = run, head) {
 }
 
 function captureCandidateSource(state, invoke = run) {
-	const source = invoke('git', ['archive', state.head], { encoding: 'buffer' })
+	const source = invoke('git', ['archive', state.head], { encoding: 'buffer', maxBuffer: ARCHIVE_MAX_BUFFER })
 	if (source.status !== 0 || source.signal || source.error) throw new Error('Git archive probe failed; refusing to package')
 	return { archiveBuffer: source.stdout, tree: readTar(source.stdout), tracked: readTree(invoke, state.head) }
 }
@@ -523,7 +526,7 @@ function runOwnedBuilder(head, args, options, invoke = run) {
 /** Build js/vendor + stats inside the pinned builder from a captured archive. */
 function buildInContainer(config, state, archivePath, invoke = run) {
 	const result = runOwnedBuilder(state.head, ['-v', `${archivePath}:/inputs/source.tar:ro`, '-e', `SOURCE_DATE_EPOCH=${state.epoch}`, '--command', 'bash', '-c', CONTAINER_BUILD_SCRIPT],
-		{ encoding: 'buffer', timeout: 900000, maxBuffer: 512 * 1024 * 1024 }, invoke)
+		{ encoding: 'buffer', timeout: 900000, maxBuffer: ARCHIVE_MAX_BUFFER }, invoke)
 	const stdout = result.stdout ?? Buffer.alloc(0)
 	const stderr = result.stderr ? result.stderr.toString('utf8') : ''
 	if (result.status !== 0 || !stdout.length) {
@@ -548,7 +551,7 @@ function compressInBuilder(tar, state, invoke = run) {
 		const input = path.join(directory, 'runtime.tar')
 		fs.writeFileSync(input, tar)
 		const result = runOwnedBuilder(state.head, ['-v', `${input}:/inputs/runtime.tar:ro`, '--command', 'node', '-e', 'process.stdout.write(require("node:zlib").gzipSync(require("node:fs").readFileSync("/inputs/runtime.tar"),{level:9,mtime:0}))'],
-			{ encoding: 'buffer', timeout: 120000, maxBuffer: 512 * 1024 * 1024 }, invoke)
+			{ encoding: 'buffer', timeout: 120000, maxBuffer: ARCHIVE_MAX_BUFFER }, invoke)
 		if (result.status !== 0 || !result.stdout?.length) throw new Error('Pinned package compression failed')
 		if (result.stdout[9] !== 3 || !zlib.gunzipSync(result.stdout).equals(tar)) throw new Error('Pinned compressor output identity mismatch')
 		return result.stdout
