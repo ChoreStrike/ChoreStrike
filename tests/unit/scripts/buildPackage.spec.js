@@ -106,6 +106,12 @@ describe('package candidate and builder lifecycle', () => {
 })
 
 describe('complete bundled dependency license collection', () => {
+	it('keeps every stored license text on the installed version of its package', () => {
+		const overrides = JSON.parse(fs.readFileSync(path.join(root, 'docker/package-license-overrides.json'), 'utf8'))
+		const { packages } = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'))
+		const installed = new Set(Object.entries(packages).map(([location, entry]) => `${location.split('node_modules/').pop()}@${entry.version}`))
+		expect(Object.keys(overrides).filter(key => !installed.has(key))).toEqual([])
+	})
 	it('packages full license and attribution for a bundled module and rejects missing or notice-only text', () => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-license-'))
 		try {

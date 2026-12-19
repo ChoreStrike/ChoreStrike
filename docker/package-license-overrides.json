@@ -1,7 +1,7 @@
 {
-  "@fluentui/svg-icons@1.1.345": {
+  "@fluentui/svg-icons@1.1.347": {
     "file": "fluentui-svg-icons.txt",
-    "source": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/9eb184e96268d3293462f9d9d19225b4c7b07774/LICENSE"
+    "source": "https://raw.githubusercontent.com/microsoft/fluentui-system-icons/6c2c9075cf8952ef48369b2475233b6e9761efed/LICENSE"
   },
   "@vue/devtools-api@6.6.4": {
     "file": "vue-devtools-api.txt",
