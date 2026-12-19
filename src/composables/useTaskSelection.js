@@ -15,7 +15,7 @@ const SELECTION = Symbol('taskSelection')
  * meanwhile) leaves the selection, so the count names only what can be seen.
  *
  * @param {?function(): number[]} [presentIds] The ids of the room tasks the list holds.
- * @return {object} The selection: `active`, `ids`, `count`, `isSelected(id)`, `toggle(id)`, `start()`, `stop()`, `keep(ids)`.
+ * @return {object} The selection: `active`, `ids`, `count`, `isSelected(id)`, `toggle(id)`, `start()`, `stop()`, `drop(ids)`.
  */
 export function provideTaskSelection(presentIds = null) {
 	const active = ref(false)
@@ -37,11 +37,12 @@ export function provideTaskSelection(presentIds = null) {
 			active.value = false
 		},
 		/**
-		 * After a run: only the refused tasks stay selected.
-		 * @param {number[]} remaining Ids of the refused room tasks.
+		 * After a run: the changed tasks leave the selection. The refused ones
+		 * stay, and so does what was ticked while it ran.
+		 * @param {number[]} changed Ids of the changed room tasks.
 		 */
-		keep(remaining) {
-			ids.value = [...remaining]
+		drop(changed) {
+			ids.value = ids.value.filter((id) => !changed.includes(id))
 		},
 	}
 	if (presentIds) {

@@ -114,6 +114,11 @@ owner (409 `CANNOT_LEAVE_LAST_OWNER`) are refused, both checked again on the
 locked house and membership rows; the cleanup is a removal's, and the wallet
 and every recorded fact stay.
 
+**The role under the lock:** a service that receives the acting member as an
+argument got it before the house lock. It reads the membership again with
+`AuthorizationService::liveMember()` under that lock and decides on the result,
+never on the argument (CS-PLAN-092 D-092-96).
+
 ---
 
 ## Input Validation

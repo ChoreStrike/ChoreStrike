@@ -52,6 +52,7 @@ class ChecklistService {
 	private HouseMapper $houseMapper;
 	private TransactionExecutor $transactions;
 	private RoomTaskAccess $roomTaskAccess;
+	private AuthorizationService $authorization;
 	private CycleProjection $cycleProjection;
 	private CalendarService $calendarService;
 	private IL10N $l10n;
@@ -66,6 +67,7 @@ class ChecklistService {
 		HouseMapper $houseMapper,
 		TransactionExecutor $transactions,
 		RoomTaskAccess $roomTaskAccess,
+		AuthorizationService $authorization,
 		CycleProjection $cycleProjection,
 		CalendarService $calendarService,
 		IL10N $l10n,
@@ -79,6 +81,7 @@ class ChecklistService {
 		$this->houseMapper = $houseMapper;
 		$this->transactions = $transactions;
 		$this->roomTaskAccess = $roomTaskAccess;
+		$this->authorization = $authorization;
 		$this->cycleProjection = $cycleProjection;
 		$this->calendarService = $calendarService;
 		$this->l10n = $l10n;
@@ -189,7 +192,8 @@ class ChecklistService {
 	 * the house row lock, then the room-task row lock, then the locked
 	 * progress row read-modify-write. Two concurrent toggles still
 	 * serialize; a concurrent completion or member removal now serializes
-	 * with the toggle instead of interleaving.
+	 * with the toggle instead of interleaving, and the member's access is
+	 * read again under those locks.
 	 *
 	 * @param string|null $cycleKey The cycle the client shows (null = the current one)
 	 * @param int|null $expectedRevision Stale-mutation guard (409 when the row moved on)
@@ -202,11 +206,13 @@ class ChecklistService {
 
 		return $this->transactions->run(function () use ($roomTask, $cycleKey, $itemId, $expectedRevision, $houseId, $viewer, $itemIds) {
 			// FIRST locks of the documented order: house → room_task. The
-			// definition is read under them: its rule decides the cycle.
+			// access and the definition are read under them: its rule
+			// decides the cycle.
 			$house = $this->houseMapper->findForUpdate($houseId);
 			$locked = $this->roomTaskMapper->lockForUpdate($roomTask->getId());
+			[, $task] = $this->assertRoomTaskAccessible((int)$locked->getId(), $houseId, $this->authorization->liveMember($houseId, $viewer));
 
-			$cycle = $this->currentCycle($locked, $this->taskMapper->find($locked->getTaskId()), $house);
+			$cycle = $this->currentCycle($locked, $task, $house);
 			if ($cycle === null) {
 				throw new NotFoundException($this->l10n->t('Room task not found'));
 			}

@@ -77,7 +77,9 @@ derivations** of that fact.
 - `completion_revs` is the append-only audit chain (completion, attribution,
   undo) with revision counters, actor house-user id, action and bounded
   `reason_code`. A departed (not erased) actor id stays immutable; the read
-  model renders a localized placeholder.
+  model renders a localized placeholder. An account erasure after the departure
+  clears it, because the wallet keeps the ids of the memberships that ended
+  (CS-PLAN-092 D-092-95).
 - `wallet_entries` is the immutable ledger: one row per wallet, source kind
   (completion / completion_undo / attribution / manual), source id and
   revision, signed `delta_minor`, bounded reason code and actor. The internal

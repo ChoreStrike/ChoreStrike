@@ -444,7 +444,8 @@ all. **Entry points:** `/calendar` route (CalendarView).
 **Goal:** answer "how are we doing?" and "who did what when". **Personas:**
 all. **Entry points:** `/insights` route (InsightsView, navigation entry). Shipped with
 CS-PLAN-040; dense since CS-PLAN-090 WP-E: four key figures, fairness bars, the ranking and
-the activity list.
+the activity list. Since CS-PLAN-092 also *Cleanliness over time* and *Regularity* (their rows
+stand with the house statistics under UC-02).
 
 | Action | Where | Endpoint | Status |
 |---|---|---|---|

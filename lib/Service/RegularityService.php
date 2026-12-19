@@ -22,9 +22,7 @@ use OCA\ChoreStrike\Db\HouseUser;
  * Tasks are compared, not people: nothing here names or sums a member. A
  * viewer gets the tasks they may see, and every category figure is the sum
  * of those tasks only, so a category never reveals a hidden task. Pure
- * reads: five statements whatever the period. The read of the cycles has no
- * index for its bound yet and walks the closed cycles of the house
- * (RF-092-04, CS-PLAN-092 WP-S).
+ * reads: six statements whatever the period.
  */
 class RegularityService {
 	/** The periods the evaluation offers, in weeks. */

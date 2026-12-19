@@ -280,7 +280,7 @@ Data minimisation, not a remote exposure.
   with the update, see the next point but one.)
 - [x] An erasure test shows that no receipt of the house is derived from the erased user ID.
   (Since WP-S the hashes are keyed or forgotten, so an erasure leaves them alone.)
-- [ ] The update forgets the unkeyed hash of every older receipt, also for accounts erased
+- [x] The update forgets the unkeyed hash of every older receipt, also for accounts erased
   before `0.8.0-alpha.6` (operator, 2026-12-10; WP-S, RF-092-02 of CS-PLAN-092).
   (Implemented 2026-12-17: the data step `Version1040` with its test on populated rows and
   the app-upgrade proof from `0.8.0-alpha.5` on every provider; the comparison with unkeyed
@@ -599,10 +599,10 @@ cleanliness over time, with a choice of what the axes show (house, floor or room
 period). It needs the derived cleanliness of FEAT-UX-071 and a value kept per room and day,
 because a past day cannot be derived again once rules and assignees have changed.
 
-- [ ] Chart of cleanliness over time with its choices; drawn in the app, no external
+- [x] Chart of cleanliness over time with its choices; drawn in the app, no external
       service. (Implemented 2026-12-17, CS-PLAN-092 WP-S: one line for the household, a
-      floor or a room over 4 or 12 weeks, with a table view; open until the operator's GUI
-      review and the interim review.)
+      floor or a room over 4 or 12 weeks, with a table view; accepted in the operator's GUI
+      review and reviewed 2026-12-18, interim Full review `PASS-WITH-FIXES`.)
 
 ---
 
@@ -756,8 +756,9 @@ inventory does not name.
       once the change is on `master`.)
 - [x] The inventory names the latest stable AIO release, which is always the one in production
       (D-092-93), and the latest upstream stable of the promotion day; both rows requalify.
-      (2026-12-19: AIO 15.3.2, Nextcloud 35.0.4, D-092-94; `test:runtime:check` reports
-      `current`.)
+      (2026-12-19: AIO 15.3.2, Nextcloud 35.0.4, D-092-94; `test:runtime:check` reported
+      `current`. Later that day the tag of the pinned PHP image got a new digest; WP-G takes it
+      with its candidate, RF-092-06.)
 - [ ] The weekly check in CI is green (after the merge into `master`).
 
 ---
@@ -850,6 +851,17 @@ gates (`run-xlmGnD`, `run-8q33S2`, both passed) never exceeded 549 TCP connectio
 endpoints of 16384 temporary ports each. What took the ports at the time of the failure is
 unknown, because the count was not running yet. Next step: let the count run beside the gates
 and record the owning processes as soon as the number rises.
+
+**One slow request inside the server (2026-12-19, CS-PLAN-092, primary row):** `run-OYn84g`
+lost "the all-tasks list pages by 20" of `family-core-ux.spec.ts`, because
+`GET /users/current` took 5.4 s instead of about 0.4 s and the list still showed its
+placeholders. Unlike the entries above, the request reached Apache at once, so the time was
+spent behind it. No port shortage (538 TCP connections), no database checkpoint in those
+seconds, and the tests before and after it ran at their usual speed. It did not come back: 400
+such requests stayed below 0.9 s, 244,000 lookups of the database's name below 10 ms, and the
+complete rerun on the same code passed (`run-Frz8Pi`) without a database query longer than one
+second. Cause unknown. Next step: if it happens again, log the duration of each request in
+Apache and the waits of the database beside the gate.
 
 **Deferral reason / scope:** attribution needs separate test-runtime/transport
 instrumentation and load comparison; it is not an outstanding bootstrap or
@@ -1273,7 +1285,9 @@ fix and keeps the disposition above. CS-PLAN-092 WP-H takes `semver` and reads `
 again at the runtime promotion (D-092-82). Taken 2026-12-18: `npm update semver` moves every
 7.x copy to 7.8.6 and the 6.x copy of the Babel chain to 6.3.2, nothing else; `npm audit
 --omit=dev` then reports 5 low and 2 moderate (`minimatch`, `webdav`), the full audit 6 low and
-24 moderate, none higher.
+24 moderate, none higher. Read again at the runtime promotion (2026-12-19): the same two
+moderate and five low, 9.0.9 is still the last release of its line and `webdav` 5.12.0 still
+pins 11.0.3, so the disposition stays.
 
 `http-proxy-middleware` 4.2.0 (development server only), `dompurify` 3.4.17 (bundled; no
 bundled caller sets the affected `SAFE_FOR_TEMPLATES` option), `terser` 5.51.2 (build chain),

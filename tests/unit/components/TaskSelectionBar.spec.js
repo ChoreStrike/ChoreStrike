@@ -116,6 +116,18 @@ describe('TaskSelectionBar', () => {
 		expect(get(wrapper, 'task-selection-result').text()).toBe('Put to sleep: 0. Not changed: 2. They stay selected.')
 	})
 
+	it('keeps a task selected that was ticked while the run was under way', async () => {
+		let finish
+		mockCycle.setSleepingMany.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
+		await get(wrapper, 'task-selection-wake').trigger('click')
+
+		wrapper.vm.selection.toggle(9)
+		finish({ done: [7], refused: [3] })
+		await flushPromises()
+
+		expect(wrapper.vm.selection.ids.value).toEqual([3, 9])
+	})
+
 	it('lets go of a selected task whose row left the list', async () => {
 		mockCycle.setSleepingMany.mockResolvedValue({ done: [7], refused: [3] })
 		await get(wrapper, 'task-selection-wake').trigger('click')
@@ -130,7 +142,7 @@ describe('TaskSelectionBar', () => {
 	})
 
 	it('offers no action without a selected task', async () => {
-		wrapper.vm.selection.keep([])
+		wrapper.vm.selection.drop([7, 3])
 		await flushPromises()
 
 		expect(get(wrapper, 'task-selection-sleep').attributes('disabled')).toBeDefined()

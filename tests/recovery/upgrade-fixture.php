@@ -53,11 +53,14 @@ const RECEIPTS = 'chorestrike_commands';
 const BEFORE = '/evidence/upgrade-before.json';
 const FIXTURE = '/evidence/upgrade-fixture.json';
 // What the update adds (CS-PLAN-092 WP-S, `Version1039`): the table of the
-// cleanliness history and the appearance of floors and rooms.
+// cleanliness history and the appearance of floors and rooms. A wallet can
+// keep the memberships that ended (`Version1041`); nobody left the fixture's
+// house, so that column is empty too.
 const NEW_TABLES = ['chorestrike_room_days'];
 const NEW_COLUMNS = [
 	'chorestrike_floors' => ['icon', 'color'],
 	'chorestrike_rooms' => ['color'],
+	'chorestrike_wallets' => ['former_member_ids'],
 ];
 // What the update changes (`Version1040`): every receipt forgets the hash of
 // its payload, which the source build computed without a key.
@@ -234,8 +237,9 @@ function seed(): string {
 
 /**
  * The expected changes and nothing else. The update adds the table of the
- * cleanliness history, empty, and the appearance columns of floors and
- * rooms, all null: nothing is chosen for anybody. Every receipt carries
+ * cleanliness history, empty, the appearance columns of floors and rooms,
+ * all null: nothing is chosen for anybody, and the former memberships of a
+ * wallet, null while nobody left. Every receipt carries
  * the marker of a forgotten hash where the source build stored its
  * unkeyed one, with or without an actor. Every other column of every
  * table the source build had and the app config are identical.

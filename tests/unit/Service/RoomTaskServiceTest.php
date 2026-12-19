@@ -207,9 +207,10 @@ class RoomTaskServiceTest extends TestCase {
 		$this->stubTaskDefinition($this->createTask());
 		$this->stubOwningHouseChain(5, 9, 1);
 
-		// The visibility gate and the tombstone re-read resolve the room task.
+		// The visibility gate resolves the room task before and under the house
+		// lock, the owning house needs it once more.
 		$this->roomTaskMapper
-			->expects($this->exactly(2))
+			->expects($this->exactly(3))
 			->method('find')
 			->with($roomTaskId)
 			->willReturn($roomTask);

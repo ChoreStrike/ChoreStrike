@@ -306,6 +306,18 @@ describe('InsightsView.vue', () => {
 			expect(scrolled).toHaveLength(2)
 		})
 
+		it.each(['wheel', 'touchmove', 'pointerdown', 'keydown'])('stays where the member went by themselves before the answers came (%s)', async (input) => {
+			const wrapper = mount(InsightsView, { global: { mocks: { $route: { hash: '#ranking' } } } })
+			await flushPromises()
+
+			window.dispatchEvent(new Event(input))
+			wrapper.vm.cleanlinessHistoryStore.view = { weeks: 4 }
+			wrapper.vm.regularityStore.view = { weeks: 4 }
+			await flushPromises()
+
+			expect(scrolled).toHaveLength(1)
+		})
+
 		it('scrolls once when the sections above already have their answers', async () => {
 			useCleanlinessHistoryStore().view = { weeks: 4 }
 			useRegularityStore().view = { weeks: 4 }
@@ -571,6 +583,44 @@ describe('InsightsView.vue', () => {
 			expect(showError).toHaveBeenCalledWith('The completion changed since it was displayed')
 			expect(api.get.mock.calls.filter(([path]) => path === '/api/v1/house/activity')).toHaveLength(before + 2)
 			expect(api.post).toHaveBeenCalledTimes(2)
+		})
+
+		it('reads every section again that an undo moved, each for its own period', async () => {
+			mockActivityBackend()
+			const wrapper = await mountView()
+			wrapper.vm.cleanlinessHistoryStore.weeks = 12
+			wrapper.vm.regularityStore.weeks = 4
+			wrapper.vm.rankingStore.rankingEnabled = true
+			wrapper.vm.rankingStore.weeks = 12
+			api.post.mockResolvedValueOnce({ completionId: 1, undone: true })
+			api.get.mockClear()
+
+			await openActivity(wrapper, 1)
+			await wrapper.find('[data-testid="activity-undo-1"]').trigger('click')
+			await flushPromises()
+
+			const reads = api.get.mock.calls.map(([path, options]) => [path, options?.params?.weeks])
+			expect(reads).toEqual(expect.arrayContaining([
+				['/api/v1/house/stats', undefined],
+				['/api/v1/house/cleanliness-history', 12],
+				['/api/v1/house/regularity', 4],
+				['/api/v1/ranking', 12],
+			]))
+		})
+
+		it('keeps the page when the key figures cannot be read again after an undo', async () => {
+			mockActivityBackend()
+			const wrapper = await mountView()
+			const backend = api.get.getMockImplementation()
+			api.get.mockImplementation((path) => path === '/api/v1/house/stats' ? Promise.reject(new Error('offline')) : backend(path))
+			api.post.mockResolvedValueOnce({ completionId: 1, undone: true })
+
+			await openActivity(wrapper, 1)
+			await wrapper.find('[data-testid="activity-undo-1"]').trigger('click')
+			await flushPromises()
+
+			expect(wrapper.find('[data-testid="insights-error"]').exists()).toBe(false)
+			expect(wrapper.find('[data-testid="insights-ranking"]').exists()).toBe(true)
 		})
 
 		it('offers a read-only refresh when the post-undo history fetch fails', async () => {

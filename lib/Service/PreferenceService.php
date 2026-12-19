@@ -51,6 +51,7 @@ class PreferenceService {
 	public function __construct(
 		private MemberPreferenceMapper $prefMapper,
 		private CommandService $commandService,
+		private AuthorizationService $authorization,
 		private IL10N $l10n,
 	) {
 	}
@@ -74,7 +75,8 @@ class PreferenceService {
 	/**
 	 * Update the caller's own delivery preferences (self-only, children
 	 * included). Idempotent per commandId; a stale expectedVersion throws
-	 * ConflictException (409) without any write.
+	 * ConflictException (409) without any write. The membership is read
+	 * again under the house lock: a member who left gets no row any more.
 	 *
 	 * @param array<string, mixed> $input Raw client fields (whitelisted
 	 *                                    keys only; unknown keys are a 400
@@ -82,6 +84,7 @@ class PreferenceService {
 	 * @return array<string, mixed> The fresh preference payload
 	 * @throws ConflictException on a stale expectedVersion or a reused
 	 *                           command key with different input
+	 * @throws ForbiddenException if the caller left the house
 	 */
 	public function updateOwnPreferences(
 		int $houseId,
@@ -131,6 +134,7 @@ class PreferenceService {
 
 				return ['version' => $pref->getVersion()];
 			},
+			fn () => $this->authorization->liveMember($houseId, $actor),
 		);
 
 		$fresh = $this->prefMapper->findByHouseAndUser($houseId, (int)$actor->getId());

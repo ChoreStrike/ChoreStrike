@@ -16,6 +16,7 @@ use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\RegularityService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
+use OCA\ChoreStrike\Tests\Integration\Support\PinnedDay;
 use OCA\ChoreStrike\Tests\Integration\Support\QueryCounter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 
@@ -47,7 +48,7 @@ class RegularityTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->regularity = \OC::$server->get(RegularityService::class);
-		$this->today = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+		$this->today = PinnedDay::today();
 	}
 
 	protected function tearDown(): void {

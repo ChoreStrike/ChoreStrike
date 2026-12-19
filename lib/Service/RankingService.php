@@ -137,7 +137,7 @@ class RankingService {
 			$locked = $this->houseUserMapper->findForUpdate((int)$actor->getId());
 
 			$tz = $this->calendar->getTimeZone($house);
-			$monday = $this->nextMonday($now, $tz);
+			$monday = $this->calendar->nextWeekStart($now, $tz);
 			// The generation watermark lives on the locked house row (consent
 			// states are resettable — the max-row heuristic cannot survive a
 			// withdrawal, the watermark can).
@@ -197,23 +197,13 @@ class RankingService {
 	private function weekFacts(House $house, \DateTime $now): array {
 		$tz = $this->calendar->getTimeZone($house);
 		$start = $this->calendar->weekStart($now, $tz);
-		$end = (clone $start)->modify('+7 days');
+		$end = $this->calendar->nextWeekStart($now, $tz);
 		return [
 			'weekKey' => (clone $start)->setTimezone($tz)->format('Y-m-d'),
 			'weekStart' => $start->format('c'),
 			'weekEnd' => $end->format('c'),
 			'provisional' => $now < $end,
 		];
-	}
-
-	/**
-	 * The next Monday 00:00 strictly after `$now`, in the house zone (the
-	 * Monday of the FOLLOWING house-local week — a consent never activates
-	 * mid-week).
-	 */
-	private function nextMonday(\DateTime $now, \DateTimeZone $tz): \DateTime {
-		$monday = $this->calendar->weekStart($now, $tz);
-		return (clone $monday)->modify('+7 days');
 	}
 
 	/**

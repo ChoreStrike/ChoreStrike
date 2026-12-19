@@ -59,9 +59,11 @@ use OCA\ChoreStrike\Db\WorkShareMapper;
  *    personal absences and work-share bindings.
  *
  * Ordinary departure NEVER runs this path (decision D3): removal keeps the
- * wallet as dormant financial identity. The final sweep erases every wallet
- * still bound to the UID (an already-departed account) with the same two
- * steps under that wallet's house lock (BUG-SEC-003). Minigame scores, the
+ * wallet as dormant financial identity, with the id of the membership that
+ * ended. The final sweep erases every wallet still bound to the UID (an
+ * already-departed account) with the same two steps under that wallet's
+ * house lock (BUG-SEC-003), and the wallet step takes what the memberships
+ * of before left behind as well. Minigame scores, the
  * arcade start point and the colour scheme are swept by UID for every
  * account (CS-PLAN-090 WP-J, WP-K).
  *
@@ -204,7 +206,7 @@ class AccountErasureService {
 
 			$this->taskAssigneeMapper->deleteByUserForHouse($ncUserId, $houseId);
 			$this->eraseUserReferencesUnderLock($houseId, $ncUserId);
-			$this->medalMapper->deleteByUserIds([$houseUserId]);
+			$this->eraseMemberReferencesUnderLock($houseId, $houseUserId);
 			$this->minigameScoreMapper->deleteByUserIds([$ncUserId]);
 
 			// Personal finances removed (no active reservations survive:
@@ -213,7 +215,6 @@ class AccountErasureService {
 			if ($wallet !== null) {
 				$this->eraseWalletUnderLock($houseUserId, $wallet);
 			}
-			$this->pauseMapper->anonymizeActor($houseUserId);
 
 			// CS-PLAN-070 WP4 (Q-075-01 A): the ranking consent row is
 			// personal data — purged with the membership, never rebound.
@@ -225,29 +226,39 @@ class AccountErasureService {
 			$this->digestChangeMapper->deleteByHouseAndUser($houseId, $houseUserId);
 			$this->digestSlotMapper->deleteByHouseAndUser($houseId, $houseUserId);
 
-			// The receipts survive as anonymous facts.
-			$this->commandReceiptMapper->anonymizeActor($houseId, $houseUserId);
-			$this->walletEntryMapper->anonymizeActor($houseUserId);
-
-			// Timeline agreement evidence survives, the actor does not.
-			$this->agreementMapper->anonymizeActor($houseUserId);
-
-			// Retain the anonymous shared work facts, lose the actor.
-			$this->completedTaskMapper->anonymizeActor($houseUserId);
-			// Sub-task ticks stay; the member who ticked them goes (both the
-			// per-cycle rows of ADR-021 and the retained per-occurrence rows).
-			$this->cycleProgressMapper->anonymizeChecker($houseUserId);
-			$this->checklistProgressMapper->anonymizeChecker($houseUserId);
-
-			// CS-PLAN-070 WP3 (§3.6): correction audit rows lose the actor
-			// (bounded facts stay); the work shares lost their wallet binding
-			// with the wallet above. The room journal carries no actor
-			// references.
-			$this->completionRevisionMapper->anonymizeActor($houseUserId);
-
 			// The membership row (and its scheduling preferences) dies last.
 			$this->houseUserMapper->delete($membership);
 		});
+	}
+
+	/**
+	 * Remove one membership id from the rows its member caused, under the
+	 * held house lock. The medals go, every shared fact stays and loses the
+	 * member. The same step serves the membership that is erased and the
+	 * ones that ended before ({@see Wallet::getFormerMemberIds()}).
+	 */
+	private function eraseMemberReferencesUnderLock(int $houseId, int $houseUserId): void {
+		$this->medalMapper->deleteByUserIds([$houseUserId]);
+		$this->pauseMapper->anonymizeActor($houseUserId);
+
+		// The receipts survive as anonymous facts.
+		$this->commandReceiptMapper->anonymizeActor($houseId, $houseUserId);
+		$this->walletEntryMapper->anonymizeActor($houseUserId);
+
+		// Timeline agreement evidence survives, the actor does not.
+		$this->agreementMapper->anonymizeActor($houseUserId);
+
+		// Retain the anonymous shared work facts, lose the actor.
+		$this->completedTaskMapper->anonymizeActor($houseUserId);
+		// Sub-task ticks stay; the member who ticked them goes (both the
+		// per-cycle rows of ADR-021 and the retained per-occurrence rows).
+		$this->cycleProgressMapper->anonymizeChecker($houseUserId);
+		$this->checklistProgressMapper->anonymizeChecker($houseUserId);
+
+		// CS-PLAN-070 WP3 (§3.6): correction audit rows lose the actor
+		// (bounded facts stay); the work shares lose their wallet binding
+		// with the wallet. The room journal carries no actor references.
+		$this->completionRevisionMapper->anonymizeActor($houseUserId);
 	}
 
 	/**
@@ -277,6 +288,9 @@ class AccountErasureService {
 	private function eraseWalletUnderLock(?int $houseUserId, Wallet $wallet): void {
 		$houseId = (int)$wallet->getHouseId();
 		$walletId = (int)$wallet->getId();
+		foreach ($wallet->getFormerMemberIds() ?? [] as $formerMemberId) {
+			$this->eraseMemberReferencesUnderLock($houseId, $formerMemberId);
+		}
 		// CS-PLAN-070 WP7 (CS-PLAN-078 §3.4): release/cancel holds, purge the
 		// person's requests/events/wishes, remove queued references to them
 		// from ALL recipients and anonymize the actor on other retained

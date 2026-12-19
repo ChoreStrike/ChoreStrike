@@ -84,8 +84,9 @@ ChoreStrike/
 │   │                           #   cutover), Version1037 (the coin multipliers) and
 │   │                           #   Version1038 (the daily snapshot of the live suggestion),
 │   │                           #   CS-PLAN-091; Version1039 (the cleanliness history, the
-│   │                           #   appearance columns, two indexes) and Version1040 (data
-│   │                           #   only, the unkeyed receipt hashes), CS-PLAN-092 WP-S
+│   │                           #   appearance columns, two indexes), Version1040 (data
+│   │                           #   only, the unkeyed receipt hashes) and Version1041 (the
+│   │                           #   ended memberships of a wallet), CS-PLAN-092
 │   ├── Notification/           # ChoreStrikeNotifier (renders localized notifications;
 │   │                           #   registered via Application::registerNotifierService —
 │   │                           #   the legacy info.xml <notifications> tag is not wired
@@ -108,8 +109,11 @@ ChoreStrike/
 │   │                           #   completion aggregate and its collaborators),
 │   │                           #   Postpone, Sleep, RoomTaskEdit and
 │   │                           #   TaskCreation (the one form), CoinMultiplier,
-│   │                           #   TodayRows; Regularity, CleanlinessHistory and
-│   │                           #   AppearanceCatalog of CS-PLAN-092). The job bodies take an injected
+│   │                           #   TodayRows; of CS-PLAN-092: Cleanliness and
+│   │                           #   RoomCleanliness (the derived cleanliness),
+│   │                           #   CleanlinessHistory, Regularity,
+│   │                           #   EvaluationPeriods, AppearanceCatalog,
+│   │                           #   RankingOrder and PauseHistory). The job bodies take an injected
 │   │                           #   reference time (CS-PLAN-023 / CS-PLAN-030).
 │   ├── Templates/              # TaskTemplates.json (built-in task templates)
 │   └── Titles/                 # TitleCatalog — 3 packs × 3 tiers, server-authoritative
@@ -126,11 +130,13 @@ ChoreStrike/
 │   │   ├── Settings/           # SettingsCategory and one component per category: Title,
 │   │   │                       #   NotificationPreferences, Appearance, Planning, House,
 │   │   │                       #   Structure, TaskCategory, Arcade (CS-PLAN-090; DangerZone
-│   │   │                       #   went with the house reset, CS-PLAN-092 WP-B);
+│   │   │                       #   went with the house reset, CS-PLAN-092 WP-B),
+│   │   │                       #   LeaveHousehold (CS-PLAN-092 WP-H);
 │   │   │                       #   RewardSettings with CoinFactorSettings and
 │   │   │                       #   BonusDaysSettings above the catalog (CS-PLAN-091 WP-B5)
 │   │   ├── Insights/           # HouseStatsCards, MemberFairnessTable, ActivityFeed,
 │   │   │                       #   TaskRegularity with RegularityRow (CS-PLAN-092 WP-D),
+│   │   │                       #   CleanlinessHistory with CleanlinessChart (WP-S),
 │   │   │                       #   RankingPanel (the former Leaderboard page),
 │   │   │                       #   CorrectionReview (CS-PLAN-090 WP-E)
 │   │   ├── Setup/              # SetupWizard, SetupWizardEntry (the way in, on Today
@@ -148,7 +154,8 @@ ChoreStrike/
 │   │   │                       #   with the live suggestion, CS-PLAN-091 WP-C),
 │   │   │                       #   CompletionPicker (a short tap on Done), PostponeButton,
 │   │   │                       #   TaskHistory (CS-PLAN-091 WP-B2/WP-B3), SleepControl (waking
-│   │   │                       #   a sleeping task from its row, WP-B4)
+│   │   │                       #   a sleeping task from its row, WP-B4), TaskSelectionBar
+│   │   │                       #   (several tasks to sleep or awake, CS-PLAN-092 WP-H)
 │   │   ├── Minigames/          # ArcadeCatalog, GameShell (+Header, Overlay, Dpad), GameLeaderboard,
 │   │   │                       #   ArcadeGateSetting (owner switch), ArcadeThresholdSettings and
 │   │   │                       #   ArcadeResetList (owner thresholds and reset), gameRegistry,
@@ -203,8 +210,10 @@ ChoreStrike/
 │   │                           #   grid), Settings, Rewards, Arcade, Absence
 │   └── utils/                  # currentUser, dateKeys, icons, roomIcons, appearance (the
 │                               #   catalog of place icons and colours and what a place
-│                               #   shows without a choice), logger,
-│                               #   confetti, sound, energyBudgets, todaySections (the
+│                               #   shows without a choice), logger, l10n (the one
+│                               #   translation import: Vue text takes names unescaped),
+│                               #   toast (the one toast import), regularity (the shares of
+│                               #   a statistics row), confetti, sound, energyBudgets, todaySections (the
 │                               #   sections of Today as pure functions), calendarAgenda (the
 │                               #   days of the calendar's week), windowLabels (how Today,
 │                               #   the task list and the calendar name a due day and its
@@ -447,7 +456,7 @@ summary below covers the core tables. Column types map to the entity PHP type
 | `chorestrike_chk_progress` | Checklist progress keyed by an occurrence `(schedule_rev_id, ordinal, item_id)` — history; no writer since ADR-021 | `RoomTaskChecklistProgress` |
 | `chorestrike_task_assignees` | Canonical multi-assignee join table (room-task ↔ Nextcloud user) (CS-PLAN-002; sole assignee store since CS-PLAN-060 WP1 D2) | `TaskAssignee` |
 | `chorestrike_commands` | CommandService command log (house, actor, UUID, action, payload hash, result refs) — the execute-or-replay/conflict authority (WP3 generalized the receipt to every mutation) | `CommandReceipt` |
-| `chorestrike_wallets` | Persistent per-house work wallets (WP0/WP3: one per member, binding under lock; survive departure, never re-bind erased facts; cached booked/reserved/available + funding-hold watermark) | `Wallet` |
+| `chorestrike_wallets` | Persistent per-house work wallets (WP0/WP3: one per member, binding under lock; survive departure, never re-bind erased facts; cached booked/reserved/available + funding-hold watermark). `former_member_ids` (a JSON list in a text column, `Version1041`) holds the ids of the memberships that ended, written by the departure and read by the account erasure only; no payload carries it (CS-PLAN-092 D-092-95) | `Wallet` |
 | `chorestrike_wallet_entries` | Immutable value ledger (wallet, source kind/id/revision, signed `delta_minor`, reason, actor; unique key = idempotency identity) | `WalletEntry` |
 | `chorestrike_work_shares` | Per-completion allocation revisions (wallet, share pct, energy/coin minor, actor, allocation_reviewed) — every selected revision auditable | `WorkShare` |
 | `chorestrike_completion_revs` | Append-only completion audit chain (revision counters, actor house-user id, action complete/attribution/date/undo, bounded reason_code) | `CompletionRevision` |
@@ -1107,13 +1116,17 @@ on; the domain behavior stays dormant until its owning package lands.
   `AccountErasureService` deletes memberships/assignees/medals/scores and
   the wallet with its ledger per house (house-first), nulls receipt actors
   and completion actor references, and sweeps already-departed wallets.
-  Two steps serve both paths under the house lock, so a departed account
+  The same steps serve both paths under the house lock, so a departed account
   loses the same links as a member (BUG-SEC-003): the wallet step
   (appointment members, the account binding in rule-default, agreement and
   consent snapshots including the planner's plain user-id subjects,
   personal absences, closed-cycle members, frozen coin factors, work-share
   bindings) and the user-id step (the creator of definitions, the takeover
   names of room tasks, the assigner of assignments; D-091-164 to D-091-166).
+  A third step removes a membership id from the rows its member caused
+  (medals, receipts, completions, ticks, agreements, pauses, revisions). The
+  wallet names the ids of the memberships that ended before
+  (`former_member_ids`), so the step runs for those too (CS-PLAN-092 D-092-95).
   The agreement scan pages by id through the house's occurrences. The frozen
   coin factors and the members of the closed cycles are JSON columns of a
   history that grows by thousands of rows a year: `Db/JsonColumnRewriter`
@@ -1254,8 +1267,13 @@ retired, their tables stay as history.
   normalizer of `TaskService`.
 - **`RoomTaskAccess`** — the one resolution of a room task for a member who
   acts on it or reads its history: scoped to the house, not deleted, visible
-  under the ADR-010 matrix, otherwise the same `404`; and the acting
-  membership read fresh.
+  under the ADR-010 matrix, otherwise the same `404`.
+- **`AuthorizationService::liveMember()`** — the acting membership read again
+  under the house lock. A mutation that takes the member as an argument asks it
+  before any write, because the member may have been removed or given another
+  role while the request waited: every task command (`RoomTaskCommand`), the
+  deletion of a room task, the own preferences and the tick of a sub-task
+  (CS-PLAN-092 D-092-96).
 - **`CycleReceipt`** — the boundary validation of the receipt a cycle command
   sends (complete, postpone, sleep, the form's save): the closed body, the command id, the cycle
   key the command requires or allows, and `expectedVersion` as a whole number
@@ -1497,12 +1515,14 @@ replay and commits domain facts, versions and the receipt in ONE transaction.
   list is an explicit field whitelist — personal reason and illness marker
   are self/owner data in every state (RF-073-WP2-28). Departure cancels
   pending personal requests (Q-073-03).
-- **`PauseProjectionService`** — the projection math: only recognized
-  (acknowledged) revisions have effects, resolved with PER-GROUP PRECEDENCE —
-  the latest acknowledged revision governs every date from its next-local-day
-  decision boundary, so a shortening or deletion frees the following days
-  while today's recognized excuse stays (RF-073-WP2-23). For derived windows
-  `walletsAbsentThroughout` decides **on read**: a window that lies entirely
+- **`PauseHistory`** — the revisions of one read, grouped once, and the rule
+  which of them governs a day: only recognized (acknowledged) revisions have
+  effects, resolved with PER-GROUP PRECEDENCE — the latest acknowledged
+  revision governs every date from its next-local-day decision boundary, so a
+  shortening or deletion frees the following days while today's recognized
+  excuse stays (RF-073-WP2-23).
+- **`PauseProjectionService`** — the projection math on that history. For
+  derived windows `walletsAbsentThroughout` decides **on read**: a window that lies entirely
   inside the absence of a responsible member is neutral for that member —
   neither kept nor missed (D-091-03) — also when the absence was entered
   after the window ended. It is asked for the members the window counted
@@ -1849,6 +1869,16 @@ accepted above); the print button keeps `views/CalendarView.vue` below it
 `Tasks/TaskSelectionBar.vue`, `Settings/LeaveHouseholdSettings.vue`,
 `composables/useTaskSelection.js`, `composables/usePeriodSwitch.js`,
 `store/periodRead.js` and `styles/print.css` stay below the guideline.
+Re-measured on 2026-12-19 with the runtime promotion and the fixes of the final
+Full review of CS-PLAN-092: `views/InsightsView.vue` 512 → 567 keeps the
+ranking in view while the sections above it load and rereads every figure an
+undo changes; `store/roomTasks.js` 1243 → 1272 joins a reread that arrives
+during a running one; `RoomTaskService` 357 → 361 and `HouseService` 602 → 603
+grew by the reread of the acting member and the id an ended membership leaves
+on the wallet; `RankingService` 373 → 364 gave its week start to
+`CalendarService`. `AccountErasureService` 283 → 296, `AuthorizationService`
+255 → 270, `WalletService` 274 → 283, `PreferenceService` 278 → 282 and
+`ChecklistService` 265 → 271 stay below the guideline.
 
 Dispositions: **accepted** (cohesive unit or static/data surface — splitting
 would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
@@ -1864,11 +1894,11 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `Controller/HouseController.php` | 335 | House route surface (read, settings, the catalog and arcade gates, stats, activity); every stored house payload adds the app-config arcade flag, the task categories and the bonus period; thin methods | accepted (endpoint breadth) |
 | `Controller/RoomController.php` | — | Room route surface; the manual cleanliness delta went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (269 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
 | `Service/CompletionService.php` | 647 | The three WP3 ledger aggregates — completion, undo, attribution — with the WP5 transactional takeover queue and the frozen coin multipliers; the date correction, the correction skeleton, the locks, the evidence, the recognition tail, the read model and the split are collaborators (RF-091-07) | **named** (CS-PLAN-067 §3.5 / ADR-014: one visible ordered aggregate per command; further splitting would hide the lock/order contract) |
-| `Service/RoomTaskService.php` | 357 | Room-task ownership checks, deletion, calendar-range projection of the cycles (the room stats went with CS-PLAN-091 WP-B7) | **remainder** (CR-SVC-15: range projection extraction candidate) |
+| `Service/RoomTaskService.php` | 361 | Room-task ownership checks, deletion, calendar-range projection of the cycles (the room stats went with CS-PLAN-091 WP-B7) | **remainder** (CR-SVC-15: range projection extraction candidate) |
 | `Service/RoomTaskReadService.php` | 500 | Batched read/enrichment cluster (house/room/scope/due/bonus + timezone); WP8 product; batched cycle blocks and the status derived from them; the daily rows of *Today* are `TodayRows` (RF-091-14) | accepted (read-surface breadth, one owner per D1) |
 | `Service/HouseSetupService.php` | 518 | WP3 first-run setup transaction aggregate (first-run gate, structure, a definition per room and template, invites; first windows of the seeded tasks, ADR-021) | accepted (transaction aggregate) |
 | `Service/TaskService.php` | 547 | The definition's validation set and its one update path: prepared, applied under lock, the changed fields, and the revision of every mounted room task (a rule, flex or energy edit moves its current cycle) | accepted (one validation authority; the former `createTask` candidate of CR-SVC-15 left with CS-PLAN-063) |
-| `Service/HouseService.php` | 602 | House aggregate: membership with the removal and the leave sharing one departure under the lock (D-092-81), stats with the derived house health (`RoomCleanliness`, ADR-024), timezone revision passes, ranking flag and consent-only reset, membership-keyed preference/digest cleanup | accepted (cohesive aggregate) |
+| `Service/HouseService.php` | 603 | House aggregate: membership with the removal and the leave sharing one departure under the lock (D-092-81), stats with the derived house health (`RoomCleanliness`, ADR-024), timezone revision passes, ranking flag and consent-only reset, membership-keyed preference/digest cleanup | accepted (cohesive aggregate) |
 | `Service/SchedulingService.php` | 355 | Scheduling preferences domain surface: availability, energy, preferred days, a child's limit | accepted (cohesive domain) |
 | `Service/TemplateService.php` | 334 | Task catalog templates, topics + level presets | accepted (catalog surface) |
 | `Service/RewardConfigService.php` | — | Static reward configuration registry — the WP4 retirement of the weekly-goal/threshold override keys dropped it BELOW the guideline (164 non-blank lines); entry retired | removed from the inventory (2026-09-27) |
@@ -1878,7 +1908,7 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `Service/RecurrenceCalculator.php` | — | Pure calendar math: interval steps, fixed weekdays and month days with clamping, day-key helpers; the enumeration of stored revisions went with CS-PLAN-091 WP-B7, which took it BELOW the guideline (148 non-blank lines); entry retired | removed from the inventory (2026-11-21) |
 | `Service/MedalService.php` | 335 | Retained rhythm/weekly recognition, correction reconciliation and in-app weekly receipt; WP5 removes external award bells | accepted (cohesive recognition domain, one award writer) |
 | `Service/RoomService.php` | — | Room domain: structure mutations, the baseline of a new room in the room journal, the dependents cascade of a deleted room task; the removals of CR-SVC-67 (CS-PLAN-092 WP-H) took it BELOW the guideline (295 non-blank lines); entry retired | removed from the inventory (2026-12-18) |
-| `Service/RankingService.php` | 373 | Consent-filtered ranking over the current week or 4 or 12 weeks, each member counted from the effective Monday (D-092-80), and next-Monday generations; WP5 preserves delivery settings through every in-place consent transition; the exact order is `RankingOrder` | accepted (cohesive ranking authority, ADR-015) |
+| `Service/RankingService.php` | 364 | Consent-filtered ranking over the current week or 4 or 12 weeks, each member counted from the effective Monday (D-092-80), and next-Monday generations; WP5 preserves delivery settings through every in-place consent transition; the exact order is `RankingOrder` | accepted (cohesive ranking authority, ADR-015) |
 | `Service/TestDataService.php` | 727 | Test-only seeding/reset tooling, including the WP5 digest table inventory, the seeded cleanliness history and the opt-in ranking consents | accepted (test tooling, explicitly classified) |
 | `Service/DigestService.php` | 334 | WP5 five-minute pass with one suggestion per house, current-source/visibility relevance, house-first claim, commit-before-notify and outcome bookkeeping | accepted (one visible at-most-once delivery choreography; scheduling and persistence remain in their existing owners) |
 | `Service/RewardRequestService.php` | 974 | WP7 C4 request lifecycle: one ordered lock/authorization/receipt/effect/queue sequence per command, the role/departure/erasure hooks and the viewer-safe serialization |
@@ -1922,8 +1952,8 @@ would damage cohesion), **named** (exception ratified in CS-PLAN-067 §3.5),
 | `services/api.js` | 312 | The shared API client: one URL prefix, envelope unwrap, ApiError normalization and the named endpoint helpers | accepted (one client surface) |
 | `store/rewards.js` | 561 | Catalog and request state with the WP8 command receipts | accepted (cohesive store) |
 | `store/user.js` | 381 | The current user, the house members with their coin factor, the own wallet and leaving the household | accepted (cohesive store) |
-| `views/InsightsView.vue` | 512 | Insights composition root (CS-PLAN-090 WP-E: key figures, the chart and the statistics sections of CS-PLAN-092 WP-S and WP-D, fairness bars, the ranking section and the activity list; the correction review is `Insights/CorrectionReview.vue`) + the WP3 §3.6 history-correction session (feed action, reused dialog, 409 draft retention) | accepted (composition root) |
-| `store/roomTasks.js` | 1243 | Canonical instance store: projections (the bonus rows and the load of *Today* included), generations, reconciliation (CS-PLAN-066 D3 one-owner rule) with the reads in flight that a creation supersedes (BUG-UX-016); WP1 receipt contract + pending-command cache; WP3 completion correction actions | accepted (D3: splitting would duplicate cache/reconciliation ownership) |
+| `views/InsightsView.vue` | 567 | Insights composition root (CS-PLAN-090 WP-E: key figures, the chart and the statistics sections of CS-PLAN-092 WP-S and WP-D, fairness bars, the ranking section and the activity list; the correction review is `Insights/CorrectionReview.vue`) + the WP3 §3.6 history-correction session (feed action, reused dialog, 409 draft retention) | accepted (composition root) |
+| `store/roomTasks.js` | 1272 | Canonical instance store: projections (the bonus rows and the load of *Today* included), generations, reconciliation (CS-PLAN-066 D3 one-owner rule) with the reads in flight that a creation supersedes (BUG-UX-016); WP1 receipt contract + pending-command cache; WP3 completion correction actions | accepted (D3: splitting would duplicate cache/reconciliation ownership) |
 | `store/house.js` | 409 | House state: the house payload with its gates and bonus period, insights, the activity feed, the bonus-days receipt | accepted (cohesive store) |
 | `store/rooms.js` | 355 | Floor/room state (WP3 journal receipt flows) | accepted (cohesive store) |
 | `components/Tasks/TaskRow.vue` | 334 | The one task row of *Today* and the task list: hold-to-complete or, while the list selects, a box (D-092-78), the due line and the expandable details; the due day of CS-PLAN-092 WP-A took it over the guideline | accepted (one row surface; template and CSS dominant) |

@@ -68,37 +68,15 @@ test.describe('Fast Core Tests', () => {
 		expect(contentElements).toBeGreaterThan(0)
 	})
 
-	test('No critical JavaScript errors', async ({ page }: { page: Page }) => {
+	test('No JavaScript errors while moving through the app', async ({ page }: { page: Page }) => {
 		const errors: string[] = []
-
-		page.on('console', (msg: { type: () => string, text: () => string }) => {
-			if (msg.type() === 'error') {
-				const text = msg.text()
-				const nonCriticalPatterns = [
-					'favicon',
-					'404',
-					'net::ERR',
-					'Unable to preload',
-					'chunk load',
-					'module not found',
-					'webpack',
-					'source map',
-					'.map',
-					'Content Security Policy',
-					'csp',
-					'resource loading',
-					'undefined is not an object',
-					'cannot read property',
-				]
-				const isNonCritical = nonCriticalPatterns.some((pattern) => text.toLowerCase().includes(pattern.toLowerCase()))
-				if (!isNonCritical) {
-					errors.push(text)
-					console.log('Captured JS Error:', text)
-				}
+		page.on('pageerror', (error) => errors.push(String(error)))
+		page.on('console', (message) => {
+			if (message.type() === 'error') {
+				errors.push(`${message.text()} (${message.location().url})`)
 			}
 		})
 
-		// Navigate around to trigger any errors.
 		await page.getByTestId('nav-tasks').click()
 		await expect(page.getByTestId('task-manager-view')).toBeVisible({ timeout: 15000 })
 
@@ -108,7 +86,6 @@ test.describe('Fast Core Tests', () => {
 		await page.getByTestId('nav-today').click()
 		await expect(page.getByTestId('today-view')).toBeVisible({ timeout: 15000 })
 
-		// Allow up to 5 non-critical errors for flakiness tolerance.
-		expect(errors.length).toBeLessThan(5)
+		expect(errors).toEqual([])
 	})
 })

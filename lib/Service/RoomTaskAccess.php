@@ -9,13 +9,11 @@ declare(strict_types=1);
 namespace OCA\ChoreStrike\Service;
 
 use OCA\ChoreStrike\Db\HouseUser;
-use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\RoomTask;
 use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Db\Task;
 use OCA\ChoreStrike\Db\TaskAssigneeMapper;
 use OCA\ChoreStrike\Db\TaskMapper;
-use OCA\ChoreStrike\Exception\ForbiddenException;
 use OCA\ChoreStrike\Exception\NotFoundException;
 use OCP\IL10N;
 
@@ -31,24 +29,9 @@ class RoomTaskAccess {
 		private RoomTaskMapper $roomTaskMapper,
 		private TaskMapper $taskMapper,
 		private TaskAssigneeMapper $taskAssigneeMapper,
-		private HouseUserMapper $houseUserMapper,
 		private TaskAccessPolicy $taskAccessPolicy,
 		private IL10N $l10n,
 	) {
-	}
-
-	/**
-	 * The acting membership, read fresh: the entity a caller resolved
-	 * before a lock never decides the current role.
-	 *
-	 * @throws ForbiddenException the member left the house
-	 */
-	public function liveMember(int $houseId, HouseUser $actor): HouseUser {
-		$live = $this->houseUserMapper->findByHouseAndUser($houseId, $actor->getNextcloudUserId());
-		if ($live === null || (int)$live->getId() !== (int)$actor->getId()) {
-			throw new ForbiddenException($this->l10n->t('Not a member of this house'));
-		}
-		return $live;
 	}
 
 	/**

@@ -203,12 +203,13 @@ class RoomTaskService {
 	 * Service-level gates (CS-PLAN-061 §3.4): the acting user must be able
 	 * to see the room task's definition (404 for invisible tasks) and may
 	 * not be a child (403). Tombstone deletion stays owner/managers-only
-	 * via the same actor policy as before.
+	 * via the same actor policy as before. Membership, role and visibility
+	 * are read again under the house lock.
 	 *
 	 * @param int $roomTaskId The room task ID
 	 * @param HouseUser $actor The acting user's house membership
 	 * @throws NotFoundException if the room task or its definition is invisible to the actor
-	 * @throws ForbiddenException if the actor is a child
+	 * @throws ForbiddenException if the actor is a child or left the house
 	 */
 	public function deleteRoomTask(int $roomTaskId, HouseUser $actor): void {
 		$this->assertRoomTaskVisible($roomTaskId, $actor);
@@ -216,9 +217,12 @@ class RoomTaskService {
 		$roomTask = $this->findRoomTaskOrNotFound($roomTaskId);
 		$owningHouseId = $this->readService->houseIdForRoom($roomTask->getRoomId());
 
-		$this->transactions->run(function () use ($roomTaskId, $owningHouseId): void {
+		$this->transactions->run(function () use ($roomTaskId, $owningHouseId, $actor): void {
 			// FIRST lock of the documented order: the house row.
 			$this->houseMapper->findForUpdate($owningHouseId);
+			$live = $this->authorization->liveMember($owningHouseId, $actor);
+			$this->assertRoomTaskVisible($roomTaskId, $live);
+			$this->authorization->assertCanManageTasks($live);
 
 			$locked = $this->roomTaskMapper->lockForUpdate($roomTaskId);
 			if ($locked->getDeletedAt() !== null) {

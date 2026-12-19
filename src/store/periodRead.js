@@ -24,6 +24,8 @@ export function definePeriodReadStore(id, path, failure) {
 		state: () => ({
 			/** The latest answer; it names its `weeks`. */
 			view: null,
+			/** The period asked for last. */
+			weeks: null,
 			loading: false,
 			failed: false,
 			requestSeq: 0,
@@ -36,6 +38,7 @@ export function definePeriodReadStore(id, path, failure) {
 			 */
 			async fetch(weeks) {
 				const requestSeq = ++this.requestSeq
+				this.weeks = weeks
 				this.loading = true
 				this.failed = false
 				try {
@@ -55,12 +58,20 @@ export function definePeriodReadStore(id, path, failure) {
 				}
 			},
 
+			/** Read the period asked for last again: a correction moved its figures. */
+			async reread() {
+				if (this.weeks !== null) {
+					await this.fetch(this.weeks)
+				}
+			},
+
 			/**
 			 * Reset store state (identity/house switch).
 			 */
 			reset() {
 				this.requestSeq++
 				this.view = null
+				this.weeks = null
 				this.loading = false
 				this.failed = false
 			},

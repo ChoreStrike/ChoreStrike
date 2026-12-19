@@ -40,7 +40,9 @@
 > same day (D-092-87 to D-092-89); the operator accepted H4 to H7 in the GUI review of
 > 2026-12-18; WP-H reviewed 2026-12-18 (interim Full review `PASS-WITH-FIXES`, D-092-90 to
 > D-092-92 by the operator). The runtime is promoted to AIO 15.3.2 with Nextcloud 35.0.4
-> (2026-12-19, D-092-93, D-092-94), both rows requalified; the final review and WP-G are next.
+> (2026-12-19, D-092-93, D-092-94), both rows requalified. Final Full review
+> `PASS-WITH-FIXES` 2026-12-19 (D-092-95 and D-092-96 by the operator; the first adds a
+> third schema step); WP-G is next.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1002,6 +1004,27 @@ Taken at the amendment:
   35.0.3. With 35.0.2 its stale Notifications lock leaves the inventory: no artifact carries a
   recorded upstream limitation any more, and the warning fails closed on every row and patch.
 
+### Decisions of the final Full review (2026-12-19)
+
+- **D-092-95 A wallet keeps the memberships that ended (operator, 2026-12-19):** the rows a
+  member caused name the membership by its id. After a departure nothing led from the account
+  to that id, so deleting the account later left the id on those rows and the medals in place.
+  A removal and a leave now store the id on the wallet, which outlives the membership, and the
+  account erasure runs the same step for the current and for every ended membership. The step
+  `Version1041` adds `wallets.former_member_ids` and fills it for members who left earlier from
+  the rows that name wallet and membership together (the ledger and the rewards); somebody who
+  left without such a row stays without an id. The column is a text column with a JSON list:
+  SQLite loses the type of a JSON column added to an existing table, which P4 reported through
+  the schema check (D-092-82). No payload carries the ids. This amends D-092-52: a third step
+  after the two, with its data part in `postSchemaChange()`, because a fresh install has
+  nobody who left.
+- **D-092-96 The acting member is read again under the lock (operator, 2026-12-19):** deleting
+  a room task, saving the own preferences and ticking a sub-task decided on the membership the
+  request had resolved before it waited for the house lock. They now read it again under the
+  lock through `AuthorizationService::liveMember()`, as the task commands did before, and
+  refuse a member who left; the deletion of a room task also checks role and visibility there.
+  The rule is written down in `security.md`.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -1341,6 +1364,8 @@ shares their period handling instead of copying it (RF-092-05).
 Full review of WP-H (routing, authorization and membership are touched) with its review
 commit.
 
+The final review added one schema step of its own later (D-092-95).
+
 ### Runtime promotion (before the final review, D-092-11)
 
 The inventory and the derived compose/environment files move to the latest stable AIO release,
@@ -1399,6 +1424,7 @@ and deployment.
 | E | per item: entity escaping cases, route patterns, the two corrections, receipt hash, batched erasure, *last cleaned* without private and owner-only work | three providers for BUG-UX-018; erasure statement count; a member's *last cleaned* day after a private completion | member edit with a space and an apostrophe |
 | S | the writer of the day: the first pass inserts, a later one changes only the rooms that differ, a lost value removes today's row, a past day is never touched; the means of house and floor from stored values and their rounding; the appearance catalog: server and client lists equal, every key named and translated, every icon of the room types in it, unknown values refused; the chart component with its table view, the picker; `CommandService` without the unkeyed comparison | a step test per step on populated rows of the installed build, rolled back, on all providers (row counts unchanged, new columns null, the table empty, every unkeyed hash forgotten and no keyed one touched); fresh and upgraded schema equal (`SupportedDatabaseSchemaTest`, 35 tables); the pass across a day change with `--as-of`: yesterday's rows stay and today's are written, a second pass writes nothing, a completion changes its room's row only, a correction of yesterday's work leaves yesterday's row, the statement count of a pass; the house's value of a past day after a room was deleted; the history read: membership, the period, statement count; floor and room creation, setup and update: the right of a rename, another house, unknown keys, a field left out, the empty value; P4 from `0.8.0-alpha.5` with the extended fixture | the structure settings choose an icon and a colour for a floor and a room and the task list shows them; the chart after a recorded day, its choices and its table; the palette in `color-contrast.spec.ts` for both themes; the phone projects |
 | H | the leave rule: a member and an owner beside another owner leave, a child and the last owner are refused, another member's id cannot be sent; the shared departure block still serves the removal (`HouseServiceTest`); `UserControllerTest` and `RouteMatrixTest` (95); the ranking's period: weeks before the effective Monday never count, a new consent starts anew, the entry names where its weeks begin, `weeks` without a value answers as today, any other value is refused; the store action of several commands: order, one reread, a refused task stays selected and is counted; the selection bar and its dialog, the Settings action and its confirmation, the panel's switch, the *Print* button; the store test of BUG-UX-016 (a read that started before the creation lands after it); `TaskMapper::findByIds()` over more than one chunk; the pause grouping with a long history; the specs of the split methods unchanged | leaving on all providers: the cleanup equals a removal's, the wallet and the recorded facts stay, two owners leaving at once leave one (`HouseMemberRemovalIntegrationTest` pattern); the ranking over 12 weeks: membership, statement count, a consent that became effective inside the period; BUG-UX-019 with a task created in the second of the day's first read; `CycleCommandQueryBudgetTest` exact on every weekday and `DerivedCleanlinessTest` from one pinned day; the schema check in P1 and P4 on every provider; `FixtureCleanupTest`-style proof that a left membership leaves no row behind | an adult leaves and sees the state without a membership, a child finds no such action; several tasks put to sleep until a date and woken again from the task list, on a phone project too; the calendar week under `emulateMedia({ media: 'print' })` shows the days and hides navigation and buttons; the ranking's switch with a member whose weeks begin inside the period |
+| Final review | one refresh that joins a running one; the figures of Insights after an undo; the scroll that stops for the reader; the ranking's announcement with its period; the week across a change of the clocks; the day recorded after a failing step | `FormerMemberStepTest`, `LostAccessGuardsTest`, an erasure after two departures; P4 with the third step | four specs that could not fail now can: the medals, the superseded read, the error handling, the console errors |
 | G | — | four-row matrix, P1–P4 | complete gates on both rows, package smoke |
 
 The light and dark contrast of the buffer accent is checked by `color-contrast.spec.ts`.
@@ -1458,7 +1484,7 @@ modified: lib/Templates/TaskTemplates.json, l10n/de.json, l10n/en.json,
           l10n/templates/chorestrike.pot
 modified: docs/concepts/simplified-core.md, gamification-and-rewards.md,
           house-setup-and-templates.md; docs/api/README.md; docs/user-guide.md;
-          docs/engineering/testing.md, deployment.md; CHANGELOG.md;
+          docs/engineering/testing.md, deployment.md;
           docs/adr/ADR-014, ADR-021, ADR-022 (notes only), docs/adr/README.md;
           docs/concepts/energy-and-balancing.md, ui-use-cases.md
 new:      lib/Db/JsonColumnRewriter.php, src/utils/l10n.js, src/utils/toast.js and their
@@ -1511,42 +1537,97 @@ modified: docs/adr/ADR-024 (note), README.md; docs/api/README.md;
           testing.md; docs/user-guide.md
 ```
 
-WP-H (expected; its interim review records the exact set):
+WP-H (as reviewed in its interim Full review of 2026-12-18):
 
 ```
-new:      the selection bar and its dialog (src/components/Tasks/), a print style sheet
-          (src/styles/), the leave action of Settings; their specs; the integration and
-          browser tests of §4 row H
-modified: lib/Service/HouseService.php, lib/Controller/UserController.php,
-          appinfo/routes.php, tests/unit/RouteMatrixTest.php (H4)
-modified: src/store/taskCycle.js, src/views/TaskManager.vue,
-          src/components/Tasks/TaskRow.vue, TaskGroupList.vue (H5)
-modified: src/views/CalendarView.vue (H6)
-modified: lib/Service/RankingService.php, lib/Controller/RankingController.php,
-          src/components/Insights/RankingPanel.vue, its store, the consent text and
-          the help entry (H7)
-modified: package-lock.json; scripts/test-runtime-preservation.ps1 and the proof
-          scripts that read the schema check; CycleCommandQueryBudgetTest.php,
-          DerivedCleanlinessTest.php (H1)
-modified: src/store/roomTasks.js, lib/Service/SuggestionService.php,
-          lib/Db/TaskMapper.php (H2)
-modified: lib/Service/PauseProjectionService.php, CommandService.php,
-          RoomTaskEditService.php, CompletionDateCommand.php, the classes of the
-          CR-SVC-67 list with their tests (H3)
-modified: docs/adr/ADR-015 (note), docs/concepts/simplified-core.md, ui-use-cases.md,
-          docs/api/README.md, docs/user-guide.md, docs/engineering/architecture.md,
-          testing.md, l10n/, CHANGELOG.md
-modified: docker/test-runtime.json, Dockerfile.test, the compose files, docker/README.md;
+new:      lib/Exception/CannotLeaveAsChildException.php, CannotLeaveLastOwnerException.php;
+          lib/Service/EvaluationPeriods.php, PauseHistory.php, RankingOrder.php
+new:      src/components/Settings/LeaveHouseholdSettings.vue;
+          src/components/Tasks/TaskSelectionBar.vue; src/composables/usePeriodSwitch.js,
+          useTaskSelection.js; src/store/periodRead.js; src/styles/print.css
+new:      tests/integration/Db/RecognitionBatchReadTest.php, TaskMapperBatchReadTest.php;
+          tests/integration/Service/HouseLeaveIntegrationTest.php, RankingPeriodTest.php;
+          tests/integration/Support/PinnedDay.php, PinnedDayTest.php;
+          tests/unit/Db/Entity/MemberPreferenceTest.php;
+          tests/unit/Service/PauseHistoryTest.php; LeaveHouseholdSettings.spec.js,
+          TaskSelectionBar.spec.js, usePeriodSwitch.spec.js;
+          tests/e2e/fixtures/task-selection.ts
+modified: appinfo/routes.php; lib/Controller/RankingController.php, TestController.php,
+          UserController.php; lib/Titles/TitleCatalog.php; lib/Db/CompletedTaskMapper.php,
+          CompletionRevisionMapper.php, HouseUser.php, HouseUserMapper.php,
+          MemberPreference.php, MemberPreferenceMapper.php, OccurrenceMemberMapper.php,
+          PauseMapper.php, RewardRequest.php, RoomEventMapper.php, RoomTaskMapper.php,
+          Task.php, TaskAssigneeMapper.php, TaskChecklistItemMapper.php, TaskMapper.php,
+          WorkShareMapper.php
+modified: lib/Service/AuthorizationService.php, CleanlinessHistoryService.php,
+          CommandService.php, CompletionDateCommand.php, HouseService.php,
+          PauseProjectionService.php, PreferenceService.php, RankingService.php,
+          RecognitionFactsService.php, RecognitionPass.php, RegularityService.php,
+          RewardConfigService.php, RoomService.php, RoomTaskEditService.php,
+          RoomTaskService.php, SuggestionInputs.php, SuggestionService.php,
+          TaskService.php, TestDataService.php
+modified: src/components/Help/HelpGlossary.vue;
+          src/components/Insights/CleanlinessHistory.vue, RankingPanel.vue,
+          TaskRegularity.vue; src/components/Tasks/TaskRow.vue; src/main.js;
+          src/store/cleanlinessHistory.js, game.js, ranking.js, regularity.js, rewards.js,
+          roomTasks.js, taskCycle.js, tasks.js, user.js; src/styles/tokens.css;
+          src/utils/minorUnits.js, sound.js; src/views/CalendarView.vue, Settings.vue,
+          TaskManager.vue; l10n/
+modified: package-lock.json; scripts/test-runtime-preservation.ps1;
+          tests/e2e/calendar.spec.ts, mobile-core.spec.ts, ranking-consent.spec.ts,
+          release-task-lifecycle.spec.ts, settings.spec.ts, required-scenarios.json,
+          fixtures/database-fixtures.ts, fixtures/settings.ts;
+          tests/integration/Support/CycleFixtures.php, QueryBudgets.php; the unit,
+          component and integration tests of the touched classes
+modified: docs/adr/ADR-006, ADR-010, ADR-011, ADR-015, ADR-022; docs/api/README.md;
+          docs/concepts/simplified-core.md, ui-use-cases.md;
+          docs/engineering/architecture.md, testing.md;
+          docs/standards/guidelines/security.md; docs/user-guide.md
+```
+
+Runtime promotion (2026-12-19):
+
+```
+modified: docker/test-runtime.json, Dockerfile.test, compose.test.yml,
+          compose.test-matrix.yml, compose.package-smoke.yml, README.md;
           scripts/test-runtime.js; testRuntime.spec.js, testRuntimeStage.spec.js;
-          .github/workflows/full-matrix.yml, release-gate.yml; README.md,
-          docs/engineering/testing.md, development.md, docs/release/roadmap.md, the
-          docker-dev skill (runtime promotion)
+          .github/workflows/full-matrix.yml, release-gate.yml; README.md;
+          docs/engineering/deployment.md, development.md, testing.md;
+          docs/release/roadmap.md; the project rules and the docker-dev skill
 modified: src/views/InsightsView.vue and its spec; tests/e2e/core-functionality.spec.ts,
           fixtures/task-form.ts, task-completion.spec.ts, task-deep-links.spec.ts (the two
           findings of the promotion's browser gate)
 ```
 
-`tests/migrations/applied-migrations.json` gets the two steps with the deployment record in
+Final Full review (2026-12-19):
+
+```
+new:      lib/Migration/Version1041Date20261219000000.php;
+          tests/integration/Db/FormerMemberStepTest.php;
+          tests/integration/Service/LostAccessGuardsTest.php
+modified: lib/BackgroundJob/TimelineJob.php; lib/Db/HouseUser.php, RoomDayMapper.php,
+          Wallet.php; lib/Service/AccountErasureService.php, AuthorizationService.php,
+          CalendarService.php, ChecklistService.php, HouseService.php,
+          PreferenceService.php, RankingService.php, RegularityService.php,
+          RoomTaskAccess.php, RoomTaskCommand.php, RoomTaskService.php,
+          WalletService.php, WeeklyGoalService.php
+modified: src/components/Insights/RankingPanel.vue; src/components/Tasks/TaskSelectionBar.vue;
+          src/composables/useTaskSelection.js; src/store/periodRead.js, roomTasks.js;
+          src/views/InsightsView.vue; l10n/
+modified: tests/e2e/error-handling.spec.ts, fast-core-tests.spec.ts, leaderboard.spec.ts,
+          workflow-state-reconciliation.spec.ts, required-scenarios.json (two titles);
+          tests/recovery/upgrade-cycles.php, upgrade-fixture.php; the unit, component and integration tests of the touched
+          classes
+modified: docs/README.md; docs/adr/ADR-014, ADR-022, README.md; docs/api/README.md;
+          docs/concepts/gamification-and-rewards.md, household-statistics.md,
+          task-model-and-sync.md, ui-use-cases.md; docs/engineering/architecture.md,
+          deployment.md, development.md, testing.md;
+          docs/standards/guidelines/security.md; docs/testing/release-test-plan.md
+```
+
+`CHANGELOG.md` and the version files change with WP-G.
+
+`tests/migrations/applied-migrations.json` gets the three steps with the deployment record in
 WP-G, not before.
 
 ## 6. Implementation Order
@@ -1566,7 +1647,7 @@ WP-G, not before.
    H0; H1 to H3; H4 to H7; the operator's GUI review of H4 to H7; interim Full review.
 9. Runtime promotion to the latest stable AIO release; both rows requalified (D-092-11, D-092-93).
    (Done 2026-12-19, D-092-94.)
-10. Final Full review; WP-G on the operator's approvals.
+10. Final Full review (done 2026-12-19, D-092-95, D-092-96); WP-G on the operator's approvals.
 
 ## 7. Risks & Mitigations
 
@@ -1599,10 +1680,10 @@ WP-G, not before.
 
 ## 8. Acceptance Criteria
 
-- [ ] *Today*, the task list, the calendar and the form name the due day; the buffer reads as a
+- [x] *Today*, the task list, the calendar and the form name the due day; the buffer reads as a
       buffer; red stays for an ended window (FEAT-UX-072).
-- [ ] The suggestion follows Q-092-02 as answered.
-- [ ] Task, room, floor and house cleanliness follow ADR-024; every room payload carries the
+- [x] The suggestion follows Q-092-02 as answered.
+- [x] Task, room, floor and house cleanliness follow ADR-024; every room payload carries the
       derived value and the stored one is no longer shown; Q-092-03..07 implemented as answered
       (FEAT-UX-071).
 - [x] The operator accepted WP-A and WP-B in their GUI reviews. (WP-A 2026-12-09, WP-B
@@ -1610,52 +1691,53 @@ WP-G, not before.
 - [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
       in CI; the inventory names the latest stable AIO release, the one in production, and the
       latest upstream stable at the promotion (D-092-11, D-092-93); the advisories of WP-R are resolved in range.
-- [ ] Catalog content as picked by the operator; the level switch works in the picker
+      (Open for CI, which runs the check from `master`, and for RF-092-06.)
+- [x] Catalog content as picked by the operator; the level switch works in the picker
       (FEAT-UX-043).
-- [ ] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
+- [x] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
       first part).
-- [ ] BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69 and BUG-SEC-005 meet their
+- [x] BUG-I18N-002, BUG-API-002, BUG-UX-018, BUG-SEC-004, CR-SVC-69 and BUG-SEC-005 meet their
       criteria.
-- [ ] WP-S: two new ordered steps; no applied step edited; step tests, fresh/upgrade parity
+- [x] WP-S: two new ordered steps, and a third from the final review (D-092-95); no applied step edited; step tests, fresh/upgrade parity
       and P4 from `0.8.0-alpha.5` green on all supported providers; the expected data change
       of the update is in `deployment.md`.
-- [ ] Every unkeyed receipt hash is forgotten at the update and the comparison with it is
+- [x] Every unkeyed receipt hash is forgotten at the update and the comparison with it is
       gone (RF-092-02); the two index decisions are recorded with their numbers (RF-092-03,
       RF-092-04).
-- [ ] The timeline pass keeps each room's cleanliness of the day and never changes a past
+- [x] The timeline pass keeps each room's cleanliness of the day and never changes a past
       day; Insights shows the chart for house, floor or room over 4 or 12 weeks with a table
       view (FEAT-UX-058, complete).
-- [ ] Floors and rooms have an icon and a colour with defaults and a manual choice as picked
+- [x] Floors and rooms have an icon and a colour with defaults and a manual choice as picked
       by the operator from mockups; the palette passes contrast in both themes
       (FEAT-UX-055).
 - [x] The operator accepted the chart and the appearance in the GUI review of WP-S.
       (2026-12-18, as shown.)
-- [ ] An adult or an owner who is not the last leaves the household on their own; a child and
+- [x] An adult or an owner who is not the last leaves the household on their own; a child and
       the last owner are refused; the cleanup equals a removal's and the wallet stays
       (FEAT-UX-015).
-- [ ] Adults and owners put several tasks to sleep until a date and wake them from the task
+- [x] Adults and owners put several tasks to sleep until a date and wake them from the task
       list with the existing command; a refused task stays selected and is counted in the
       result (D-092-92); the bulk rescheduling of overdue work is declined with its reason
       (FEAT-UX-029).
-- [ ] The calendar's week prints without navigation and buttons, dark on white
+- [x] The calendar's week prints without navigation and buttons, dark on white
       (FEAT-UX-027).
-- [ ] The ranking shows 1, 4 or 12 weeks and never counts a week from before a member's
+- [x] The ranking shows 1, 4 or 12 weeks and never counts a week from before a member's
       consent applied; ADR-015 carries the amendment; no stored consent changed
       (FEAT-UX-060).
-- [ ] BUG-UX-016, BUG-UX-019, CR-SVC-66, CR-SVC-67, CR-SVC-70, CR-SVC-71, TECH-TEST-016 and
+- [x] BUG-UX-016, BUG-UX-019, CR-SVC-66, CR-SVC-67, CR-SVC-70, CR-SVC-71, TECH-TEST-016 and
       TECH-TEST-017 meet their criteria; `semver` is fixed in range and the reading of
       `minimatch` is recorded (D-092-82).
-- [ ] FEAT-UX-018, FEAT-UX-019 and FEAT-UX-028 are archived as closed by decision, and the
+- [x] FEAT-UX-018, FEAT-UX-019 and FEAT-UX-028 are archived as closed by decision, and the
       concepts say so (D-092-75).
 - [x] The operator accepted H4 to H7 in the GUI review of WP-H. (2026-12-18, as shown.)
-- [ ] Build gate green (`npm test` + lint + backend tests)
-- [ ] Required tests ran without new or unapproved skips
-- [ ] All implementation decisions and review questions resolved and recorded
+- [x] Build gate green (`npm test` + lint + backend tests)
+- [x] Required tests ran without new or unapproved skips
+- [x] All implementation decisions and review questions resolved and recorded
 - [ ] All plan-owned review findings (§9) resolved or user-rescoped to `backlog.md`
 - [ ] Owning backlog items updated or archived according to their actual completion state
-- [ ] Durable concepts/decisions integrated into the permanent docs (`docs/concepts/`, `docs/adr/`, `docs/engineering/`, `docs/api/`, `docs/standards/`) — plans are temporary
-- [ ] Final Standard B or Full review is `PASS` or `PASS-WITH-FIXES`
-- [ ] `docs/backlog/ACTIVE_TASKS.md` updated
+- [x] Durable concepts/decisions integrated into the permanent docs (`docs/concepts/`, `docs/adr/`, `docs/engineering/`, `docs/api/`, `docs/standards/`) — plans are temporary
+- [x] Final Standard B or Full review is `PASS` or `PASS-WITH-FIXES`
+- [x] `docs/backlog/ACTIVE_TASKS.md` updated
 
 ## 9. Review Findings (plan-owned)
 
@@ -1707,6 +1789,12 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       of copying it a third time.
       *Fixed in H7 (D-092-89):* `EvaluationPeriods::WEEKS`, `usePeriodSwitch.js` with
       the periods and the switch of all three sections, and `definePeriodReadStore()`.
+- [ ] **RF-092-06 (WP-G, final Full review, minor):** during the final review Docker Hub
+      republished `php:8.4.29-apache`, the same PHP with a new digest, so
+      `test:runtime:check` reports `moved-php-image` a few hours after the promotion. The
+      candidate of WP-G takes the new digest into `docker/test-runtime.json` and rebuilds the
+      images before its gates, which run on both rows anyway; the check reports `current`
+      again right before the deployment (D-092-93).
 
 ## Review Outcome
 
@@ -2023,3 +2111,30 @@ go directly to `backlog.md` (or fold into an existing item) instead.
 - **Commit:** the review commit carries WP-H with the fixes and the record of the GUI review.
 - **Next:** the runtime promotion (the operator's read-only report of the AIO versions) and
   WP-G; no merge or push.
+
+**Full (final), 2026-12-19: `PASS-WITH-FIXES`.** The plan stays in `active/`, because WP-G is
+open.
+
+- **Scope:** the whole branch against `master` (`175494e4`): HEAD `89696207`, 12 commits, 487
+  files, the working tree clean, fingerprint `57abae5591ea7593`. Four reviewers in parallel;
+  all four returned a valid result. They looked at how the parts fit together and read
+  completely what came after the interim review of WP-H. Record:
+  [CODE_REVIEW_2026-12-19](../../backlog/archive/CODE_REVIEW_2026-12-19.md#full-final---cs-plan-092-due-day-and-derived-cleanliness).
+- **Fixed (39 of 40):** an account deleted after its departure stayed on the rows it had caused
+  by the id of the ended membership (D-092-95); three mutations decided on the membership from
+  before the lock (D-092-96); a reread that arrived during a running one was dropped; the
+  figures of Insights after an undo; the ranking's second scroll against a reader who moved on;
+  the day of the history after a failing step; the week in which the clocks change; a tick lost
+  during a run over several tasks; the ranking's announcement without its period; four browser
+  tests that could not fail; the JSON column of the new step on SQLite, found by P4; a mapper
+  method without a caller; docblocks, two German texts and the documents.
+- **Plan-owned (1):** RF-092-06 for WP-G, the new digest of the pinned PHP image.
+- **Decisions:** D-092-95 and D-092-96 by the operator, each the recommended option.
+- **Gates:** Jest 2891 tests, lint, Stylelint, build and l10n clean; PHPUnit unit 2047 and
+  integration 811 with `--fail-on-skipped` on the canonical stack and on four fresh installs
+  (MariaDB, PostgreSQL, SQLite, the AIO row); P4 from `0.8.0-alpha.5` on the same four; the
+  browser gate PASSED on the primary row over 5 projects (53 required specs, 373 tests,
+  `run-Frz8Pi`; the complete run before it lost one test to a single slow request without a known
+  cause, TECH-TRANSPORT-001); backlog, encoding, adapter and whitespace checks green.
+- **Commit:** the review commit carries the fixes, the third step and the records.
+- **Next:** WP-G, each step with the operator's approval; no merge or push.

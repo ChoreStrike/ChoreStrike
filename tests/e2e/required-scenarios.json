@@ -331,7 +331,7 @@
   "fast-core-tests.spec.ts": [
     "fast-core-tests.spec.ts > Fast Core Tests > App loads successfully",
     "fast-core-tests.spec.ts > Fast Core Tests > Basic navigation works",
-    "fast-core-tests.spec.ts > Fast Core Tests > No critical JavaScript errors",
+    "fast-core-tests.spec.ts > Fast Core Tests > No JavaScript errors while moving through the app",
     "fast-core-tests.spec.ts > Fast Core Tests > Settings page loads",
     "fast-core-tests.spec.ts > Fast Core Tests > Task Manager basic functionality",
     "fast-core-tests.spec.ts > Fast Core Tests > Today shows content"
@@ -350,7 +350,7 @@
     "leaderboard.spec.ts > Leaderboard and Gamification (consent-filtered) > Disabled ranking shows the opt-in/closed state (default seed)",
     "leaderboard.spec.ts > Leaderboard and Gamification (consent-filtered) > No freeze indicators or contribution score column remain",
     "leaderboard.spec.ts > Leaderboard and Gamification (consent-filtered) > User can view leaderboard with rankings",
-    "leaderboard.spec.ts > Leaderboard and Gamification (consent-filtered) > Weekly medals render from the game store when medals exist"
+    "leaderboard.spec.ts > Leaderboard and Gamification (consent-filtered) > Weekly medals render with their recipient"
   ],
   "minimal-smoke-tests.spec.ts": [
     "minimal-smoke-tests.spec.ts > Minimal Smoke Tests > App loads with title and visible shell",

@@ -12,6 +12,7 @@ use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\MemberPreference;
 use OCA\ChoreStrike\Db\MemberPreferenceMapper;
 use OCA\ChoreStrike\Exception\ConflictException;
+use OCA\ChoreStrike\Service\AuthorizationService;
 use OCA\ChoreStrike\Service\CommandService;
 use OCA\ChoreStrike\Service\PreferenceService;
 use OCP\IL10N;
@@ -79,7 +80,7 @@ class PreferenceServiceTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text) => $text);
 
-		$this->service = new PreferenceService($this->prefMapper, $commands, $l10n);
+		$this->service = new PreferenceService($this->prefMapper, $commands, $this->createMock(AuthorizationService::class), $l10n);
 	}
 
 	private function actor(): HouseUser {

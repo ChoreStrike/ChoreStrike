@@ -321,6 +321,17 @@ describe('RankingPanel (consent-filtered ranking, a section of Insights)', () =>
 		expect(wrapper.find('[data-testid="ranking-provisional"]').exists()).toBe(true)
 	})
 
+	it('announces the period that is shown, and whether its ranking is final', async () => {
+		rankingState.entries = [{ houseUserId: 2, displayName: 'Alice', eligible: 9, onTime: 8, neutral: false, rank: 1, tied: false, isMe: false, countsFrom: null }]
+		const status = (wrapper) => wrapper.get('[role="status"]').text()
+		expect(status(await mountView())).toBe('Current week: provisional, days are still open')
+
+		Object.assign(rankingState, { weeks: 4, from: '2026-08-31', week: { ...rankingState.week, provisional: false } })
+		const final = await mountView()
+		expect(status(final)).toBe(`${final.get('[data-testid="ranking-period"]').text()}: the ranking is final`)
+		expect(status(final)).toMatch(/^Last 4 weeks, since \S/)
+	})
+
 	it('lists pending consents without a rank (C5l)', async () => {
 		rankingState.pending = [
 			{ houseUserId: 7, displayName: 'Zoe', effectiveMonday: '2026-09-28' },

@@ -34,6 +34,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setReservedMinor(int $reservedMinor)
  * @method int getVersion()
  * @method void setVersion(int $version)
+ * @method int[]|null getFormerMemberIds()
+ * @method void setFormerMemberIds(?array $formerMemberIds)
  * @method \DateTime getCreatedAt()
  * @method void setCreatedAt(\DateTime $createdAt)
  * @method \DateTime getUpdatedAt()
@@ -55,6 +57,15 @@ class Wallet extends Entity implements JsonSerializable {
 	/** @var int Optimistic-concurrency version. */
 	protected $version = 0;
 
+	/**
+	 * The memberships of this account that ended: the rows a member caused
+	 * name the membership alone, so an account erasure after the departure
+	 * finds them through the wallet.
+	 *
+	 * @var int[]|null
+	 */
+	protected $formerMemberIds;
+
 	/** @var \DateTime */
 	protected $createdAt;
 
@@ -68,6 +79,7 @@ class Wallet extends Entity implements JsonSerializable {
 		$this->addType('bookedMinor', 'integer');
 		$this->addType('reservedMinor', 'integer');
 		$this->addType('version', 'integer');
+		$this->addType('formerMemberIds', 'json');
 		$this->addType('createdAt', 'datetime');
 		$this->addType('updatedAt', 'datetime');
 	}

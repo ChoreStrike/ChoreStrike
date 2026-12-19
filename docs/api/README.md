@@ -1227,7 +1227,8 @@ from the one form after a confirmation (D-091-86).
 > governing) and `GET /house/health` (the statistics compute the health).
 > CS-PLAN-092 WP-B retires `POST /house/reset` with ADR-024, and WP-D adds
 > `GET /house/regularity` for the statistics section of Insights; WP-S adds
-> `GET /house/cleanliness-history` for its chart.
+> `GET /house/cleanliness-history` for its chart; WP-H adds
+> `POST /users/leave`.
 > Re-adding a route requires a consumer.
 > This document covers the core CRUD + completion
 > flows; the `RouteMatrixTest` contract test guards route↔controller drift.
@@ -2036,9 +2037,11 @@ and foreign consent states are never exposed.
 }
 ```
 
-The facts of all weeks of the period are read in one recognition pass, so a
-period of 12 weeks costs no more statements than one of 4, pinned by a test;
-the batch reads send their ids in chunks of 500.
+The facts of all weeks of the period are read in one recognition pass. Once the
+household's cutover to derived cycles lies more than a year back, a period of 12
+weeks costs no more statements than one of 4; before that the stored occurrences
+of the period add up to four statements. Both cases are pinned by tests. The
+batch reads send their ids in chunks of 500.
 
 #### POST /ranking/consent
 Give the CALLING person's ranking consent (children included — C5i). The
@@ -2255,7 +2258,7 @@ Limits supplement those checks, not replace them. Never trust client resource
 IDs or an earlier role snapshot as authorization for a later mutation/replay.
 
 The [owner-operation logging contract](../standards/guidelines/logging.md#owner-operation-events)
-covers membership, house settings/reset, setup/structure, checklist definitions,
+covers membership, house settings, setup/structure, checklist definitions,
 planner/agreement/pause and catalog/reward-request operations. Successful change
 events follow commit, use minimal numeric actor/resource context and contain no
 authored content or sensitive payload. Denial/rollback is not success; replay or

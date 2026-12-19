@@ -78,6 +78,16 @@ class WalletService {
 	}
 
 	/**
+	 * Keep the id of a membership that ends with the wallet that outlives
+	 * it. Runs under the house lock of the departure.
+	 */
+	public function rememberFormerMember(int $walletId, int $houseUserId): void {
+		$wallet = $this->walletMapper->findForUpdate($walletId);
+		$wallet->setFormerMemberIds([...($wallet->getFormerMemberIds() ?? []), $houseUserId]);
+		$this->walletMapper->update($wallet);
+	}
+
+	/**
 	 * Post ONE additive ledger entry per (wallet, source, revision) and
 	 * move the booked cache by the same amount — the caller passes the
 	 * exact delta map (walletId => signed delta minor). A repeated call

@@ -18,6 +18,7 @@ use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\FloorService;
 use OCA\ChoreStrike\Service\RoomService;
 use OCA\ChoreStrike\Tests\Integration\IntegrationTestCase;
+use OCA\ChoreStrike\Tests\Integration\Support\PinnedDay;
 use OCA\ChoreStrike\Tests\Integration\Support\QueryCounter;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 
@@ -45,7 +46,7 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 		$this->history = \OC::$server->get(CleanlinessHistoryService::class);
 		$this->days = \OC::$server->get(RoomDayMapper::class);
 		$this->completions = \OC::$server->get(CompletionService::class);
-		$this->today = (new \DateTime('now', new \DateTimeZone('UTC')))->format('Y-m-d');
+		$this->today = PinnedDay::today();
 	}
 
 	private function day(int $offset): string {
@@ -82,6 +83,13 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 		return compact('houseId', 'house', 'ground', 'upper', 'kitchen', 'bath', 'attic', 'overdue', 'done');
 	}
 
+	/** @return array<int, int> What is stored for today, by room. */
+	private function storedToday(array $fixture): array {
+		$stored = array_column($this->days->findSince($fixture['houseId'], $this->today), 'cleanliness', 'roomId');
+		ksort($stored);
+		return $stored;
+	}
+
 	/** @return list<array<string, mixed>> The stored rows of a day, by room. */
 	private function rowsOf(int $houseId, string $dayKey): array {
 		$qb = $this->db->getQueryBuilder();
@@ -99,7 +107,7 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 		$f = $this->household();
 
 		self::assertSame(2, $this->history->record($f['house'], $this->noon(0)));
-		self::assertSame([$f['kitchen'] => 3750, $f['bath'] => 10000], $this->days->findDay($f['houseId'], $this->today), 'unrounded, in hundredths; the Attic has no value and no row');
+		self::assertSame([$f['kitchen'] => 3750, $f['bath'] => 10000], $this->storedToday($f), 'unrounded, in hundredths; the Attic has no value and no row');
 
 		$counter = QueryCounter::attach($this->db);
 		try {
@@ -134,7 +142,7 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 		// The five reads of a pass and one update: a room with a row of today is not inserted first.
 		self::assertSame(6, $statements);
 		$after = $this->rowsOf($f['houseId'], $this->today);
-		self::assertSame([$f['kitchen'] => 6250, $f['bath'] => 10000], $this->days->findDay($f['houseId'], $this->today));
+		self::assertSame([$f['kitchen'] => 6250, $f['bath'] => 10000], $this->storedToday($f));
 		self::assertSame($before[1], $after[1], 'the Bath keeps its row as the first pass wrote it');
 		self::assertNotSame($before[0]['recorded_at'], $after[0]['recorded_at']);
 	}
@@ -149,7 +157,7 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 			->executeStatement();
 
 		self::assertSame(1, $this->history->record($f['house'], $this->noon(0)));
-		self::assertSame([$f['kitchen'] => 3750], $this->days->findDay($f['houseId'], $this->today));
+		self::assertSame([$f['kitchen'] => 3750], $this->storedToday($f));
 	}
 
 	/**
@@ -171,7 +179,7 @@ class CleanlinessHistoryTest extends IntegrationTestCase {
 		self::assertSame(2, $this->history->record($f['house'], $this->noon(0)), 'the first pass of today');
 		self::assertSame($yesterday, $this->rowsOf($f['houseId'], $this->day(-1)), 'yesterday is history');
 		// The task done "yesterday": 100 - 50 / 7 for it today.
-		self::assertSame(6071, $this->days->findDay($f['houseId'], $this->today)[$f['kitchen']], '((100 - 50 / 7) x 1 + 50 x 3) / 4 = 60.71');
+		self::assertSame(6071, $this->storedToday($f)[$f['kitchen']], '((100 - 50 / 7) x 1 + 50 x 3) / 4 = 60.71');
 	}
 
 	public function testHistory_ReadsTheStoredDaysAndTodayLive(): void {

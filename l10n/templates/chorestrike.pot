@@ -3518,9 +3518,6 @@ msgstr ""
 msgid "The wake date must lie after today and within one year"
 msgstr ""
 
-msgid "The weekly ranking is final."
-msgstr ""
-
 msgid "The whole household is away"
 msgstr ""
 
@@ -4440,6 +4437,12 @@ msgid "{n}h ago"
 msgstr ""
 
 msgid "{percent}%"
+msgstr ""
+
+msgid "{period}: provisional, days are still open"
+msgstr ""
+
+msgid "{period}: the ranking is final"
 msgstr ""
 
 msgid "{placed} of {budget} energy placed"

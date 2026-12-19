@@ -84,4 +84,24 @@ class TimelineJobTest extends TestCase {
 		(new TimelineJob($time, $cycles, $rhythm, $medals, $suggestions, $history))->reconcileAt($now);
 		self::assertSame(['cycles', 'rhythm', 'closedWeeks', 'oldSuggestionDays', 'cleanlinessHistory'], $order);
 	}
+
+	/** A later pass cannot fill the day in: only today's rows are ever written. */
+	public function testReconcileAt_AFailingStep_StillRecordsTheDay_AndReachesTheJobRunner(): void {
+		$now = new \DateTime('2026-10-05T00:01:00+00:00');
+		$medals = $this->createMock(MedalService::class);
+		$medals->method('reconcileClosedWeeksForJobs')->willThrowException(new \RuntimeException('closed weeks'));
+		$history = $this->createMock(\OCA\ChoreStrike\Service\CleanlinessHistoryService::class);
+		$history->expects($this->once())->method('recordForJobs')->with($now);
+		$job = new TimelineJob(
+			$this->createMock(ITimeFactory::class),
+			$this->createMock(CycleAdvanceService::class),
+			$this->createMock(RhythmService::class),
+			$medals,
+			$this->createMock(\OCA\ChoreStrike\Service\SuggestionService::class),
+			$history,
+		);
+
+		$this->expectExceptionMessage('closed weeks');
+		$job->reconcileAt($now);
+	}
 }

@@ -46,23 +46,25 @@ test.describe('Leaderboard and Gamification (consent-filtered)', () => {
 		expect(html).not.toContain('streak-badge')
 	})
 
-	test('Weekly medals render from the game store when medals exist', async ({ page }) => {
+	test('Weekly medals render with their recipient', async ({ page }) => {
+		// Medals are weekly awards and the seeded house has none yet, so the
+		// answer is given here.
+		await page.route('**/api/v1/game/medals', (route) => route.fulfill({
+			json: {
+				success: true,
+				data: [
+					{ id: 1, userId: 1, userName: 'Mom', medalType: 'rhythm_6', value: 6, weekStart: '2026-12-07' },
+					{ id: 2, userId: 2, userName: 'Dad', medalType: 'weekly_milestone', value: 10, weekStart: '2026-12-07' },
+				],
+			},
+		}))
 		await page.goto('/apps/chorestrike/#/leaderboard')
-		await expect(page.getByTestId('ranking-panel')).toBeVisible({ timeout: 20000 })
 
-		const medalSummary = page.getByTestId('medal-summary')
-		await medalSummary.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {
-			// Medals are weekly awards; an empty house legitimately has none.
-		})
-
-		if (await medalSummary.isVisible()) {
-			const badges = page.getByTestId('medal-badge')
-			const count = await badges.count()
-			// WP4 cutover: the retained recognition catalog is the rhythm
-			// tiers plus the household weekly milestone.
-			for (let i = 0; i < count; i++) {
-				await expect(badges.nth(i)).toHaveAttribute('data-medal-type', /rhythm_(3|6|12)|weekly_milestone/)
-			}
-		}
+		const badges = page.getByTestId('medal-summary').getByTestId('medal-badge')
+		await expect(badges).toHaveCount(2, { timeout: 20000 })
+		await expect(badges.nth(0)).toHaveAttribute('data-medal-type', 'rhythm_6')
+		await expect(badges.nth(0)).toContainText('Mom')
+		await expect(badges.nth(1)).toHaveAttribute('data-medal-type', 'weekly_milestone')
+		await expect(badges.nth(1)).toContainText('Dad')
 	})
 })

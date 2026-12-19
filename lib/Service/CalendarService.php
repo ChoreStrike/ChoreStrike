@@ -99,6 +99,16 @@ class CalendarService {
 	}
 
 	/**
+	 * Monday 00:00 of the following house-local week: the end of the week
+	 * containing $now. Seven calendar days after {@see weekStart()}, which
+	 * are 167 or 169 hours in a week with a clock change.
+	 */
+	public function nextWeekStart(\DateTimeInterface $now, \DateTimeZone $timeZone): \DateTime {
+		return $this->weekStart($now, $timeZone)->setTimezone($timeZone)->modify('+7 days')
+			->setTimezone(new \DateTimeZone(self::DEFAULT_TIMEZONE));
+	}
+
+	/**
 	 * The house-local `Y-m-d` day key of the given instant.
 	 */
 	public function dayKey(\DateTimeInterface $now, \DateTimeZone $timeZone): string {

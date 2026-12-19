@@ -295,11 +295,12 @@ isolated disposable SQLite environment.
 | `TaskCreationService::runAggregate` | house | house (unchanged, verified) |
 | `CompletionService::complete` / `undo` | room_task → room → house_user | house → room_task → room → house_user (supersedes ADR-011/012 entry order) |
 | `RoomTaskService::setAssignees` / `bulkAssignTasks` (per item) | room_task | house → room_task (both retired with CS-PLAN-091 WP-B6: the form's save `RoomTaskEditService::edit` takes house → room_task → definition) |
-| `RoomTaskService::deleteRoomTask` | none (auto-commit deletes) | house → room_task (tombstone) |
-| `ChecklistService::toggleItem` (via progress mapper transaction) | progress row | house → room_task → progress row |
+| `RoomTaskService::deleteRoomTask` | none (auto-commit deletes) | house → acting membership, role and visibility read again (CS-PLAN-092 D-092-96) → room_task (tombstone) |
+| `ChecklistService::toggleItem` (via progress mapper transaction) | progress row | house → acting membership read again (CS-PLAN-092 D-092-96) → room_task → progress row |
 | `ChecklistService` definition mutations (add/update/delete/reorder items) | none | house (retired with CS-PLAN-091 WP-B6: `SubTaskWriter` writes under the form's locks) |
 | `HouseService::inviteMember` | none (`createOrGet` auto-commit) | house → membership → wallet |
-| `HouseService::removeHouseMember` | none | house → assignees/house_user deletes (wallet preserved) |
+| `HouseService::removeHouseMember` | none | house → wallet (release, the ended membership's id stored, CS-PLAN-092 D-092-95) → assignees/house_user deletes (wallet preserved) |
+| `HouseService::leaveHouse` (CS-PLAN-092 WP-H) | new | house → house_user (role and last owner checked again) → the same departure (`departUnderLock`) as a removal |
 | `HouseService::updateUserRole` | none | house → house_user |
 | `HouseService::updateHouse` (name/timezone) | none | house (+ `timezone_version` bump on timezone change) |
 | `FloorService::createFloor` / `updateFloor` / `reorderFloors` | none | house |
@@ -309,13 +310,14 @@ isolated disposable SQLite environment.
 | `RoomService::updateRoomCleanliness` | none (CR-SVC-63) | house → room (journal is WP3; retired with CS-PLAN-091 WP-B7: the route had no client) |
 | `MinigameService::saveScore` / boost purchase | house_user only | house → score/user writes |
 | `SchedulingService` preference writes | none | house → house_user |
+| `PreferenceService::updateOwnPreferences` | house (existing command) | house → acting membership read again (CS-PLAN-092 D-092-96) → preference row |
 | `TaskService::updateTask` | none | house → task definition (retired with CS-PLAN-091 WP-B6: the definition changes under the save's locks, `TaskService::applyUnderLock`) |
 | `StreakFreezeService` / `StreakRestockService` jobs | none (auto-commit updates) | house → house_user (converted; retired in WP4) |
 | `TestDataService::reset` + seeds | test-mode only | test-mode only; includes `commands`/`wallets`/`wallet_entries`; seeds create wallets |
 | `RewardService::createItem` / `updateItem` / `setCatalogEnabled` (WP7) | none | house → owner membership (`findForUpdate` guard) → item/house writes |
 | `RewardRequestService::create/approve/reject/cancel/fulfill/correct` (WP7) | none | house → actor membership → wallet (locked before the request row) → request/event rows → digest rows |
 | `RewardRequestService::handleRequesterRoleChangedUnderLock` (WP7 hook) | called inside `HouseService::updateUserRole` (house → house_user) | house → house_user → request/event rows |
-| `RewardRequestService::handleMembershipRemovedUnderLock` (WP7 hook) | called inside `HouseService::removeHouseMember` (house) | house → wallet (release) → request/event rows |
+| `RewardRequestService::handleMembershipRemovedUnderLock` (WP7 hook) | called inside `HouseService::departUnderLock`, for a removal and for leaving (house) | house → wallet (release) → request/event rows |
 | `AccountErasureService` reward purge (WP7) | house (existing erasure aggregate) | house → wallet (release) → request/event/item deletes + digest-row deletes |
 | `TriggerJobs` paths | delegate to the services above | inherit |
 | `GameLogicService` / `MedalService` / `TitleService` / `CompletionEffectService` | inside the completion transaction | inherit (house-first via `CompletionService`) |
@@ -343,10 +345,11 @@ Tombstoned rows (`deleted_at` set / room tasks also `is_active = 0`,
 | `medals.user_id` | membership id | rows deleted |
 | `minigame_scores.user_id` | raw UID | rows deleted |
 | `wallets.nextcloud_user_id` | raw UID | row deleted (with `wallet_entries`) |
-| `wallet_entries.actor_house_user_id` | membership id | deleted with the wallet |
+| `wallets.former_member_ids` (CS-PLAN-092 D-092-95) | ids of ended memberships | read by the erasure, which treats each one like the current membership id; deleted with the wallet |
+| `wallet_entries.actor_house_user_id` | membership id | nulled in other members' entries; the own ones are deleted with the wallet |
 | `commands.actor_house_user_id` | membership id | nulled (receipt retained) |
 | `completed_tasks.user_id` / `.combo_with_user_id` | membership id | nulled (anonymous shared work facts retained) |
-| `chk_progress.checked_by_user_id` | membership id | NOT WP0-scoped: dangling attribution is a pre-existing orphan pattern (same as before WP0); adopted by the WP3 completion reshape |
+| `cycle_progress` and `chk_progress`, the member who ticked | membership id | nulled (the tick stays) |
 
 History references internal bigint IDs only (never raw UIDs), so a recreated
 same-name account gets a fresh `house_users.id` / `wallets.id` and cannot

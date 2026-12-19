@@ -672,8 +672,9 @@ before the update, and afterwards find the expected changes and nothing else:
 the 34 app tables of the source build and the app config (except
 `installed_version`) are compared row by row in every column that build had.
 The expected changes of the update from `0.8.0-alpha.5` to `0.8.0-alpha.6`
-(CS-PLAN-092 WP-S) are one new, empty table (the cleanliness history), three
-new columns that are null in every row (the appearance of floors and rooms),
+(CS-PLAN-092) are one new, empty table (the cleanliness history), four
+new columns that are null in every row (the appearance of floors and rooms, and
+the ended memberships of a wallet, because nobody left the fixture's household),
 and the payload hash of every command receipt, which is the forgotten marker
 where the source build stored its unkeyed hash; every other column of the
 receipts is identical. A second `occ upgrade` finds no work and changes nothing,
@@ -1615,7 +1616,8 @@ fixtures or lock choreography elsewhere:
   room and a floor through their services, which keeps their past days, and
   the read with its seven statements for 4 and for 12 weeks. `CleanlinessHistoryControllerTest`
   pins the envelope, the refused period and that a failure gives no detail;
-  `TimelineJobTest` that the history is the job's last step.
+  `TimelineJobTest` that the history is the job's last step and that the day
+  is stored even when a step before it failed.
   `tests/integration/Db/HistoryAndAppearanceStepTest.php` pins the schema
   step `Version1039` (the table with its keys, the three appearance columns,
   the two indexes of the statistics read; the runner leaves a populated
@@ -1673,6 +1675,18 @@ fixtures or lock choreography elsewhere:
   leave one owner behind. `LeaveHouseholdSettings.spec.js`, `Settings.spec.js`
   and `user.spec.js` pin the action and its confirmation; `settings.spec.ts`
   leaves as an adult in the browser and finds no way out as a child.
+- What a departure leaves for a later account deletion (CS-PLAN-092 D-092-95):
+  `AccountErasureTest` removes a member, adds them again, lets them leave and
+  deletes the account: no row of the household names either membership, and the
+  shared facts stay.
+  `tests/integration/Db/FormerMemberStepTest.php` pins the step `Version1041`
+  on populated rows: a wallet gets the ended memberships that the ledger and the
+  rewards name with it, a current membership is never stored, and a second run
+  changes nothing.
+- The acting member after the lock (CS-PLAN-092 D-092-96):
+  `tests/integration/Service/LostAccessGuardsTest.php` changes the membership
+  after the caller resolved it: deleting a room task, saving the own
+  preferences and ticking a sub-task are refused and write nothing.
 - Several tasks put to sleep (CS-PLAN-092 WP-H, D-092-78): `taskCycle.spec.js`
   pins `setSleepingMany()` (one command after another, one reread at the end,
   a refused task kept and counted), `TaskSelectionBar.spec.js`,

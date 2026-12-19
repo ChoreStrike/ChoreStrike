@@ -292,6 +292,17 @@ class CalendarServiceTest extends TestCase {
 		self::assertSame($expected, $this->service->isRealDay($value));
 	}
 
+	/** A week with a clock change lasts 167 or 169 hours and still ends at local midnight. */
+	public function testNextWeekStart_Berlin_IsLocalMondayMidnightAcrossTheClockChange(): void {
+		$berlin = new \DateTimeZone('Europe/Berlin');
+		// Monday 2026-10-19 00:00 CEST to Monday 2026-10-26 00:00 CET.
+		self::assertSame('2026-10-25 23:00:00', $this->service->nextWeekStart(new \DateTime('2026-10-21 12:00:00 UTC'), $berlin)->format('Y-m-d H:i:s'));
+		// Monday 2026-03-23 00:00 CET to Monday 2026-03-30 00:00 CEST.
+		self::assertSame('2026-03-29 22:00:00', $this->service->nextWeekStart(new \DateTime('2026-03-29 21:59:59 UTC'), $berlin)->format('Y-m-d H:i:s'));
+		// At local midnight of Monday the next week is the one after.
+		self::assertSame('2026-11-01 23:00:00', $this->service->nextWeekStart(new \DateTime('2026-10-25 23:00:00 UTC'), $berlin)->format('Y-m-d H:i:s'));
+	}
+
 	public function testDayStartInstant_UTC_IsLabelMidnight(): void {
 		$instant = $this->service->dayStartInstant('2030-05-10', new \DateTimeZone('UTC'));
 		self::assertSame('2030-05-10 00:00:00', $instant->format('Y-m-d H:i:s'));

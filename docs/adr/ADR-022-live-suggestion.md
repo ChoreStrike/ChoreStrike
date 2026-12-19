@@ -79,7 +79,9 @@ absences (`PauseProjectionService`) and today's valid completions.
   `created_at`; unique `(house_id, day_key)`; `Version1038`). `placements` is
   bounded JSON, one `{r, k, u, p, o}` per cycle: the room task, the key of the
   cycle, the house-user ids it is placed on (the one who carries it first),
-  the cycle's postponement count and whether it was placed as overload. No
+  the cycle's postponement count and whether it was placed as overload. Since
+  `0.8.0-alpha.6` one more entry, `{n: [...]}`, holds the ids of the room tasks
+  the read knew; it places nothing and serves the joining rule below. No
   name and no Nextcloud user id is stored. Concurrent first reads converge on
   one row (insert-or-ignore, then read). The row is a cache, not a fact: no
   actor, no effect, no history value. The timeline job deletes rows older than

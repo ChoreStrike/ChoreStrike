@@ -475,8 +475,8 @@ Completion, undo and attribution share one transactional aggregate with one
 lock order and one command-receipt seam (every mutation carries a client
 `commandId` UUID; an identical retry replays the stored outcome, a changed
 payload under the same UUID conflicts, and so does the retry of a command
-whose stored payload hash an account erasure forgot, BUG-SEC-004). The domain
-model:
+from before `0.8.0-alpha.6`, because the update to it forgot the payload hashes
+stored until then, BUG-SEC-004). The domain model:
 
 - **Work is the immutable fact.** A completion freezes the attributed work
   evidence — the occurrence identity (`schedule_rev_id`, `occurrence_ordinal`),
@@ -552,7 +552,9 @@ Domain behavior of the WP0 substrate (mechanism detail in
   assignment it made (CS-PLAN-091 D-091-165, D-091-166). The
   anonymous shared work facts (when, what, room effects) remain visible in
   the activity feed rendered as "Former member". An ordinary departure keeps
-  the wallet as dormant financial identity; a re-invitation reattaches it; a
+  the wallet as dormant financial identity and stores the id of the ended
+  membership on it, so an account deleted after the departure loses the same
+  references (CS-PLAN-092 D-092-95); a re-invitation reattaches the wallet; a
   recreated same-name account starts with a fresh identity and cannot claim
   prior data.
 

@@ -466,6 +466,30 @@ class RankingServiceTest extends TestCase {
 	}
 
 	/**
+	 * Monday 2026-10-19 00:00 CEST to Monday 2026-10-26 00:00 CET is 169
+	 * hours: 168 of them would end the week, and start the consent, on
+	 * Sunday at 23:00.
+	 */
+	public function testConsentAndWeek_InAWeekWithAClockChange_KeepTheLocalMonday(): void {
+		$house = $this->house();
+		$house->setTimezone('Europe/Berlin');
+		$actor = $this->member(3, 'Carol');
+		$this->houseMapper->method('findForUpdate')->willReturn($house);
+		$this->houseMapper->method('update')->willReturnArgument(0);
+		$this->houseUserMapper->method('findForUpdate')->willReturn($actor);
+		$this->prefMapper->method('insertOrGet')->willReturnArgument(0);
+
+		$this->prefMapper->method('findByHouseId')->willReturn([]);
+		$this->seedWeek([], [], []);
+
+		$state = $this->service->consent(1, $actor, new \DateTime('2026-10-21 12:00:00 UTC'));
+		$week = $this->service->getRankingView(1, $actor, 1, new \DateTime('2026-10-25 22:30:00 UTC'))['week'];
+
+		$this->assertSame('2026-10-26', $state['effectiveMonday']);
+		$this->assertSame(['2026-10-19', '2026-10-25T23:00:00+00:00', true], [$week['weekKey'], $week['weekEnd'], $week['provisional']]);
+	}
+
+	/**
 	 * Consent_UpdatesTheExistingRowInPlace (Q-076-03 A)
 	 *
 	 * First consent and re-consent update the membership's preference row

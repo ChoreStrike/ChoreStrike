@@ -84,7 +84,7 @@
 					</span>
 				</div>
 
-				<!-- A11y pass (CS-PLAN-070 WP6 §3.6, T7): week and
+				<!-- A11y pass (CS-PLAN-070 WP6 §3.6, T7): period and
 				     provisional-state changes are announced politely without
 				     moving focus. -->
 				<p class="visually-hidden"
@@ -230,8 +230,8 @@ export default {
 	computed: {
 		/**
 		 * A11y pass (T7): the polite live-region text mirrors the visible
-		 * week/provisional state so screen-reader users hear state
-		 * changes without focus movement.
+		 * period and its provisional state, so screen-reader users hear a
+		 * switched period and state changes without focus movement.
 		 */
 		statusAnnouncement() {
 			if (!this.rankingStore.rankingEnabled) {
@@ -241,8 +241,8 @@ export default {
 				return this.t('chorestrike', 'Nobody is ranked yet')
 			}
 			return this.isProvisional
-				? this.t('chorestrike', 'Provisional — days are still open')
-				: this.t('chorestrike', 'The weekly ranking is final.')
+				? this.t('chorestrike', '{period}: provisional, days are still open', { period: this.periodHeading })
+				: this.t('chorestrike', '{period}: the ranking is final', { period: this.periodHeading })
 		},
 
 		hasConsented() {

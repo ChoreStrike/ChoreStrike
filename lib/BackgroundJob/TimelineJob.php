@@ -35,7 +35,9 @@ use OCP\BackgroundJob\TimedJob;
  * Then the daily snapshots of the live suggestion that are older than a
  * week go (ADR-022 decision 3): they are a cache without history value.
  * Last, today's rows of the cleanliness history follow the live values
- * (ADR-025), after the cycles advanced.
+ * (ADR-025), after the cycles advanced, and also when an earlier step
+ * failed: only today's rows are ever written, so a day without a pass
+ * stays a gap.
  */
 class TimelineJob extends TimedJob {
 	private CycleAdvanceService $cycleService;
@@ -72,10 +74,13 @@ class TimelineJob extends TimedJob {
 
 	/** Shared cron/CLI seam; --as-of passes the simulated instant here. */
 	public function reconcileAt(\DateTime $now): void {
-		$this->cycleService->advanceForJobs($now);
-		$this->rhythmService->refreshForJobs($now);
-		$this->medalService->reconcileClosedWeeksForJobs($now);
-		$this->suggestionService->deleteOldDaysForJobs($now);
-		$this->cleanlinessHistory->recordForJobs($now);
+		try {
+			$this->cycleService->advanceForJobs($now);
+			$this->rhythmService->refreshForJobs($now);
+			$this->medalService->reconcileClosedWeeksForJobs($now);
+			$this->suggestionService->deleteOldDaysForJobs($now);
+		} finally {
+			$this->cleanlinessHistory->recordForJobs($now);
+		}
 	}
 }

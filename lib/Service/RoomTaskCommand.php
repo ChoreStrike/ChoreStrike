@@ -86,12 +86,12 @@ class RoomTaskCommand {
 				return $aggregate($live);
 			},
 			function () use ($houseId, $actor, $roomTaskId, $adultsOnly, &$live): void {
-				$live = $this->access->liveMember($houseId, $actor);
+				$live = $this->authorization->liveMember($houseId, $actor);
 				$this->visibleTo($houseId, $live, $roomTaskId, $adultsOnly);
 			},
 			$audited,
 		);
-		$fresh = $this->visibleTo($houseId, $this->access->liveMember($houseId, $actor), $roomTaskId, $adultsOnly);
+		$fresh = $this->visibleTo($houseId, $this->authorization->liveMember($houseId, $actor), $roomTaskId, $adultsOnly);
 		$timeZone = $this->roomTaskReads->timeZoneForHouse($houseId);
 		$cycle = $this->roomTaskReads->cycleBlockOf($houseId, $fresh['roomTask'], $fresh['task'], $timeZone);
 		return [...$fresh, 'cycle' => $cycle, 'timeZone' => $timeZone, 'replay' => $command['replay']];

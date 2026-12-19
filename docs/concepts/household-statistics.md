@@ -136,5 +136,5 @@ a day.
 
 `GET /api/v1/house/cleanliness-history?weeks=4|12` (any member) returns the days with
 the value of the house, of every floor and of every room; `CleanlinessHistoryService`
-reads the stored days of the period, the rooms and the live value in six statements,
-whatever the period. *Insights* shows the section *Cleanliness over time*.
+reads the stored days of the period, the first stored day, the rooms and the live value
+in seven statements, whatever the period. *Insights* shows the section *Cleanliness over time*.

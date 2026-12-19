@@ -117,16 +117,22 @@ test.describe('Workflow state reconciliation (CS-PLAN-066)', () => {
 
 		const { context, page } = await createUserContext(browser, 'mom')
 		try {
-			// Delay only the FIRST daily read so a later, faster one wins the
-			// race — the delayed response must be DROPPED by the store's
-			// generation guard, never rendered.
+			// Hold back only the FIRST daily read so a later one wins the
+			// race. It answers without a task: rendered, it would empty the
+			// list, so the store's generation guard must DROP it.
 			let dailyCalls = 0
+			let answerFirst = () => {}
+			const held = new Promise<void>((resolve) => {
+				answerFirst = resolve
+			})
 			await page.route('**/api/v1/room-tasks/filtered-daily*', async (route) => {
 				dailyCalls++
-				if (dailyCalls === 1) {
-					await new Promise((resolve) => setTimeout(resolve, 3000))
+				if (dailyCalls > 1) {
+					await route.continue()
+					return
 				}
-				await route.continue()
+				await held
+				await route.fulfill({ json: { success: true, data: { rows: [], load: null } } })
 			})
 
 			await page.goto('/apps/chorestrike/#/tasks')
@@ -141,11 +147,15 @@ test.describe('Workflow state reconciliation (CS-PLAN-066)', () => {
 			await page.getByTestId('nav-today').click()
 			await page.getByTestId('today-view').waitFor({ state: 'visible' })
 
-			// After the slow response eventually lands, the view must still
-			// show the CURRENT daily payload (mom's dishes task visible) —
-			// the superseded result never replaced it.
-			await page.waitForTimeout(3500)
 			const row = page.getByTestId('today-task-item').filter({ hasText: 'Do the dishes' }).first()
+			await expect(row).toBeVisible()
+
+			// The slow response lands last, and the view still shows the
+			// CURRENT daily payload.
+			const landed = page.waitForResponse((response) => response.url().includes('/room-tasks/filtered-daily'))
+			answerFirst()
+			await (await landed).finished()
+			await page.waitForTimeout(500)
 			await expect(row).toBeVisible()
 		} finally {
 			await context.close()

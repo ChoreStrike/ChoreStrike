@@ -100,7 +100,7 @@ class HouseUser extends Entity implements JsonSerializable {
 	 * Single-series unlocked-tier marker (CS-PLAN-070 WP4, Q-075-02 A):
 	 * cache of `{pack}.{tier}` strings the user has EVER unlocked — the
 	 * first-earned celebration evidence (C3g no-repeat). Recomputable from
-	 * stats, so safe to clear on a house reset.
+	 * stats.
 	 *
 	 * @var array
 	 */
@@ -203,8 +203,7 @@ class HouseUser extends Entity implements JsonSerializable {
 	 * Append a `{pack}.{tier}` title id to the unlocked-titles cache.
 	 *
 	 * Idempotent: returns true only when the title was newly added. The
-	 * cache is a denormalized mirror of the stat-derived unlock set, so a
-	 * house reset clears it without data loss.
+	 * cache is a denormalized mirror of the stat-derived unlock set.
 	 *
 	 * @param string $tierId Canonical `{pack}.{tier}` identifier
 	 * @return bool True when the title was newly cached

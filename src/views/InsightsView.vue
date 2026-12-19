@@ -126,6 +126,7 @@ import RankingPanel from '../components/Insights/RankingPanel.vue'
 import TaskRegularity from '../components/Insights/TaskRegularity.vue'
 import { useCleanlinessHistoryStore } from '../store/cleanlinessHistory.js'
 import { useHouseStore } from '../store/house.js'
+import { useRankingStore } from '../store/ranking.js'
 import { useRegularityStore } from '../store/regularity.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useUserStore } from '../store/user.js'
@@ -155,7 +156,8 @@ export default {
 		const roomTasksStore = useRoomTasksStore()
 		const cleanlinessHistoryStore = useCleanlinessHistoryStore()
 		const regularityStore = useRegularityStore()
-		return { houseStore, userStore, roomTasksStore, cleanlinessHistoryStore, regularityStore }
+		const rankingStore = useRankingStore()
+		return { houseStore, userStore, roomTasksStore, cleanlinessHistoryStore, regularityStore, rankingStore }
 	},
 
 	data() {
@@ -281,15 +283,17 @@ export default {
 		}
 	},
 
+	beforeUnmount() {
+		this.waiting?.abort()
+	},
+
 	methods: {
 		t,
 
 		/**
 		 * Bring the ranking into view when the address names it: the old
 		 * Leaderboard address redirects to `#ranking` (D-090-54), and with
-		 * hash routing the browser cannot follow that anchor by itself. The
-		 * sections above grow with their first answer and push the ranking
-		 * down, so it is brought back once when they have it.
+		 * hash routing the browser cannot follow that anchor by itself.
 		 */
 		async showLinkedSection() {
 			if (this.$route?.hash !== '#ranking') {
@@ -298,8 +302,27 @@ export default {
 			await this.$nextTick()
 			this.$refs.ranking?.scrollIntoView?.({ block: 'start' })
 			if (!this.sectionsAboveRead) {
-				this.$watch('sectionsAboveRead', this.showLinkedSection, { once: true })
+				this.bringRankingBack()
 			}
+		},
+
+		/**
+		 * The sections above grow with their first answer and push the ranking
+		 * down, so it is brought back once when they have it, unless the
+		 * member moved on by themselves meanwhile.
+		 */
+		bringRankingBack() {
+			this.waiting = new AbortController()
+			const { signal } = this.waiting
+			for (const input of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+				window.addEventListener(input, () => this.waiting.abort(), { signal, passive: true })
+			}
+			this.$watch('sectionsAboveRead', () => {
+				if (!signal.aborted) {
+					this.waiting.abort()
+					this.showLinkedSection()
+				}
+			}, { once: true })
 		},
 
 		/** User-triggered retry of the failed house-users fetch. */
@@ -387,6 +410,7 @@ export default {
 				if (this.correction === session) {
 					this.correction = null
 				}
+				this.refreshRanking()
 				await this.refreshActivity()
 			} catch (error) {
 				if (error?.status === 409) {
@@ -454,6 +478,7 @@ export default {
 			this.undoingId = item.id
 			try {
 				await this.roomTasksStore.undoRoomTaskCompletion(item.id, item.version)
+				this.refreshFigures()
 			} catch (error) {
 				this.blockedUndoIds.push(item.id)
 				if (error?.status === 409) {
@@ -465,6 +490,26 @@ export default {
 			} finally {
 				await this.refreshActivity()
 				this.undoingId = null
+			}
+		},
+
+		/**
+		 * An undo also moves the key figures, today's cleanliness, the
+		 * statistics and the ranking. Each section keeps its answer until the
+		 * new one is there, and the stores log a failed read: a failed read
+		 * of the key figures must not replace a page that is shown.
+		 */
+		refreshFigures() {
+			this.houseStore.fetchInsights().catch(() => this.houseStore.clearError())
+			this.cleanlinessHistoryStore.reread()
+			this.regularityStore.reread()
+			this.refreshRanking()
+		},
+
+		/** The ranking again for the period it shows: whose work it was changed. */
+		refreshRanking() {
+			if (this.rankingStore.rankingEnabled) {
+				this.rankingStore.fetchRanking().catch(() => {})
 			}
 		},
 

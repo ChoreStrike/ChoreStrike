@@ -128,7 +128,7 @@ expected behaviour stays documented for exploratory spot-checks.
 
 ## 3. First-Run & House Setup
 
-Route surface: `page#index`, `house#get/update/stats/health/reset`, `setup#catalog/apply`.
+Route surface: `page#index`, `house#get/update/stats`, `setup#catalog/apply`.
 
 | Check | Steps | Expected | Automated? |
 |---|---|---|---|
@@ -160,6 +160,7 @@ Route surface: `floor#*`, `room#*`.
 | Edit room | Rename a room | Name updates | — |
 | Delete room (with tasks) | Delete a room that has tasks | Room and its room-tasks removed | — |
 | Room cleanliness | Complete tasks in a room | The percentage in the room heading updates | `task-grouping`, `task-completion-full-flow` |
+| Icon and colour | As an owner, edit a floor and a room in Settings, choose an icon and a colour, then *Automatic* again | The tile shows the choice in the settings and the task list for every member, readable in the light and the dark theme; *Automatic* brings the default back | `settings`, `color-contrast`, `PlaceAppearanceTest` |
 | Tasks by room | Switch the task list to *By room*, open a room; open an old room address (`/room/:id`) | Floors are headings, the room opens with its tasks; the address redirects to that room | `task-grouping`, `core-functionality` |
 
 ---
@@ -185,6 +186,8 @@ Route surface: `task#*`, `room_task#*`, `checklist#*`.
 | Assignees | Assign / unassign members in the form; multi-assign | Assignee set persists; multi-assign works | `family-core-ux`, `mobile-core` |
 | Reactivate on undo | Undo a completion that deactivated a one-time room-task | The undo aggregate restores the recorded `isActive` before-state (no separate reactivate step; `release-task-lifecycle` posts the once-restoration via the undo response) | `release-task-lifecycle`, `task-completion-full-flow` |
 | Sub-tasks | Add / rename / reorder / remove sub-tasks in the form; tick them in the opened row | One save writes the list; ticks of the current cycle count; a removed sub-task's ticks stay as facts | `task-checklist-and-features`, `RoomTaskEditTest` |
+| Several tasks to sleep | In the task list, *Select tasks*, tick several, *Sleep until…* a date; select them again and *Wake up* | The tasks leave the due lists and come back; a refused task stays selected and the result counts it | `release-task-lifecycle`, `mobile-core`, `TaskSelectionBar` Jest spec |
+| Level and topics of the templates | In *From template*, switch Putzmuffel ↔ Putzteufel and open a topic | Putzteufel offers at least every task of Putzmuffel, as often or more often; the browser remembers the level | `release-task-templates`, `TaskTemplateCatalogTest` |
 | Task templates (*From template*) | Open the form from a room, *From template*, pick a template of the room's type or the household's, adjust, save | The form is filled; the save creates a task of its own | `release-task-templates`, `task-checklist-and-features`, `TaskTemplateFill` Jest spec |
 
 ---
@@ -198,13 +201,15 @@ Route surface: `/calendar` view, `room_task#range/dueToday/dueWithinDays`.
 | Calendar renders | Open **Calendar** in nav | Week/rolling-30-day grid renders with member/task rows | `calendar` |
 | Week navigation | Move to next/previous week | Range label and grid update | `calendar` |
 | Recurring occurrences | View a recurring task across weeks | Future occurrences projected server-side from the durable timeline (CS-PLAN-072 WP1 / ADR-013): fixed cadence enumerates calendar dates, interval rules own one pending anchored on the real completion work date | `calendar` |
+| Due day and buffer | Look at a task before, on and after its due day in *Today*, the task list and the calendar | The due day is named; the flex days after it read as a buffer in a warm tone; red only once the window has ended (ADR-023) | `today-view`, `windowLabels` Jest spec |
+| Print the week | **Calendar** in the week view, *Print* | The preview shows the days of the week under a heading, dark on white, without navigation or buttons | `calendar` (print rules); the preview itself is manual |
 | Daily list | Open the daily task list | Today's due tasks shown per member | `today-view` |
 
 ---
 
 ## 7. Visibility & Roles
 
-Route surface: `task#myPrivate`, `visibility_type` (`public`/`private`/`admin-only`), `user#invite/remove/updateRole/update`, `reward_config#*`.
+Route surface: `task#myPrivate`, `visibility_type` (`public`/`private`/`admin-only`), `user#invite/remove/leave/updateRole/update`, `reward_config#*`.
 
 > No group-assignment UI exists (archived in CS-011). Membership & roles are
 > managed via invite/remove/role.
@@ -216,6 +221,7 @@ Route surface: `task#myPrivate`, `visibility_type` (`public`/`private`/`admin-on
 | Child filtering | Log in as a `child` role user | Child sees only age-/role-appropriate tasks | `multi-user-interactions` |
 | Invite member | Owner invites a Nextcloud user | Invite succeeds; user joins the house | — |
 | Remove member | Owner removes a member | Member loses house access | — |
+| Leave the household | As an adult, Settings → Personal → *Leave household*, read the confirmation and confirm; look for the action as a child and as the only owner | The app shows the state without a membership; a new invitation brings the wallet back; a child has no such action, the only owner is refused | `settings`, `HouseLeaveIntegrationTest` |
 | Change role | Owner changes a member's role (`owner`/`member`/`child`) | Role change persists and affects visibility | `release-visibility-roles` |
 | Admin-only config (global) | Read the reward configuration as a member; edit it as a Nextcloud server admin vs. a non-admin | Any member can read; the server admin can edit; a non-admin is denied (403) | `release-reward-config` |
 
@@ -243,6 +249,9 @@ Route surface: `completion#show/undo/attribute`, `room_task#complete`, `game#sta
 | Titles | Cross a rhythm rung | Title badge shows the server-derived current title (valid-history maximum signal); no selection surface exists | `title-selection` |
 | Ranking opt-in | Open **Insights** with the flag off; open the old address `/leaderboard` | Opt-in/closed state; no contribution ranking, no freeze indicators | `leaderboard` |
 | Ranking consent lifecycle | Owner enables the flag; member joins, withdraws | Join starts NEXT Monday (pending, unranked); withdraw removes immediately; non-consenting members never appear | `ranking-consent`, PHPUnit `RankingConsentTest` |
+| Ranking periods | Switch the ranking between the current week, 4 and 12 weeks with a member who joined inside the period | Each member's weeks count from the week their consent applied, and the entry says since when | `ranking-consent`, `RankingPeriodTest` |
+| Cleanliness over time | **Insights**, choose household, a floor or a room over 4 or 12 weeks; open the table | One line from the first stored day on, today as the live value, days without a pass as gaps; the table shows the same values | `insights-flow`, `CleanlinessHistoryTest` |
+| Regularity | **Insights**, complete a recurring task, open the page again, switch 4 and 12 weeks | The task counts as done by its due day, in the buffer, late or missed; only tasks the viewer may see appear | `insights-flow`, `RegularityTest` |
 | House health | Drive overall completion up/down | The house-health figure in Insights reflects aggregate activity | `multi-user-interactions` |
 
 ---

@@ -1665,6 +1665,62 @@ describe('RoomTasks Store', () => {
 				expect(roomsStore.rooms[0].cleanliness).toBe(29)
 			})
 
+			it('rereads once more after a running refresh what writes asked for meanwhile', async () => {
+				const roomsStore = useRoomsStore()
+				roomsStore.rooms = [{ id: 3, floorId: 1, name: 'Kitchen', cleanliness: 29 }]
+				store.dueTodayLoaded = true
+				const reads = []
+				api.get.mockImplementation((path) => new Promise((resolve) => { reads.push({ path, resolve }) }))
+
+				const first = store.refreshDerivedProjections()
+				expect(await store.refreshDerivedProjections({ rooms: true })).toBe(true)
+				expect(await store.refreshDerivedProjections()).toBe(true)
+				expect(reads.map(({ path }) => path)).toEqual(['/api/v1/room-tasks/due-today'])
+
+				reads[0].resolve([])
+				await first
+
+				expect(store.countsRefreshing).toBe(true)
+				expect(reads.slice(1).map(({ path }) => path).sort()).toEqual(['/api/v1/floors/with-rooms', '/api/v1/room-tasks/due-today'])
+				reads[1].resolve([])
+				reads[2].resolve([])
+				await flushPromises()
+
+				expect(store.countsRefreshing).toBe(false)
+				expect(reads).toHaveLength(3)
+			})
+
+			it('repeats in the waiting refresh what failed in the running one', async () => {
+				const roomsStore = useRoomsStore()
+				roomsStore.rooms = [{ id: 3, floorId: 1, name: 'Kitchen', cleanliness: 29 }]
+				let fail
+				api.get.mockImplementationOnce(() => new Promise((resolve, reject) => { fail = reject }))
+				api.get.mockResolvedValue([])
+
+				const first = store.refreshDerivedProjections({ rooms: true })
+				store.refreshDerivedProjections({ roomId: 3 })
+				fail(new Error('offline'))
+
+				expect(await first).toBe(false)
+				await flushPromises()
+				expect(api.get.mock.calls).toEqual([['/api/v1/floors/with-rooms'], ['/api/v1/floors/with-rooms']])
+				expect(store.refreshFailed).toBe(false)
+			})
+
+			it('drops a waiting refresh when the house changes', async () => {
+				store.dueTodayLoaded = true
+				let finish
+				api.get.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+				const first = store.refreshDerivedProjections()
+				store.refreshDerivedProjections({ rooms: true })
+
+				store.reset()
+				finish([])
+				await first
+
+				expect(api.get).toHaveBeenCalledTimes(1)
+			})
+
 			it('rereads the rooms after a task was deleted', async () => {
 				const refresh = jest.spyOn(store, 'refreshDerivedProjections').mockResolvedValue(true)
 				store.roomTasks = [{ id: 1, roomId: 3 }]

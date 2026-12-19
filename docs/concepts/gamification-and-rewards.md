@@ -90,7 +90,7 @@ reward merely to manufacture equal rankings is not an agreed requirement.
 | **Weekly household goal** | Agreed due occurrences completed validly inside their window, counted by planned house-local week. Daily repeats count separately, late catch-up does not move credit into the completion week, recognized pauses are neutral, and undo removes the valid result. The first qualifying closed-week pass claims one durable household bell receipt; an open week never sends it. The house progress and the caller's personal slice (WP4) carry explicit `eligible`/`onTime`/`neutral` counts and the `provisional` flag. | None — **fixed 80% target** (WP4 retired the `weekly_goal_target_percent` override) |
 | **Role titles** | Single retained series (WP4): Family Rhythm on the valid-history maximum, fixed 3/6/12 rungs, no pack selection. | `titles_enabled` (true) |
 | **Streaks (planned-day rhythm)** | `currentStreak`/`longestStreak` recompute from the valid planned-day history after completion/undo/attribution and when a deadline expires: a day is fulfilled/pending-neutral/expired-miss per its actual participation and window; a correction shrinks the longest record only to the corrected valid-history maximum (C3g). Evaluations also expose the pending-hold indicator. | None |
-| **Weekly ranking (WP4, ADR-015)** | Opt-in, consent-filtered comparison: one visible entry per effectively-consented member with the on-time ratio of that member's public agreed occurrences — exact-rational ties, neutral zero-denominators, provisional week, pending consents unranked. Consent activates the NEXT Monday (never retroactive), withdrawal is immediate, consent belongs to the active membership, and the owner-only `rankingEnabled` flag defaults off. The filter lives server-side; no Coins, speed, contribution or private-task data is exposed. | None — flag lives on the house row |
+| **Weekly ranking (WP4, ADR-015)** | Opt-in, consent-filtered comparison: one visible entry per effectively-consented member with the on-time ratio of that member's public agreed occurrences — exact-rational ties, neutral zero-denominators, provisional week, pending consents unranked. Since `0.8.0-alpha.6` it shows the current week or the last 4 or 12 weeks, and a member's weeks count from the week their consent applied (D-092-80). Consent activates the NEXT Monday (never retroactive), withdrawal is immediate, consent belongs to the active membership, and the owner-only `rankingEnabled` flag defaults off. The filter lives server-side; no Coins, speed, contribution or private-task data is exposed. | None — flag lives on the house row |
 
 **WP3 closure notes:** the early-bonus/midnight, snapshot-reversal and
 daily-count weekly-goal mismatches listed before 2026-09-27 are closed by the
@@ -213,7 +213,10 @@ Streaks are important motivation mechanics.
 - Milestones can grant playful one-time tools.
 - Example: after an X-day streak, the member receives one "Task Pass".
 
-### Task Pass (Earlier, Unapproved Idea)
+### Task Pass (Earlier Idea, Not Built)
+
+Closed by the operator on 2026-12-18 (D-092-75): no task is passed on as a game move.
+The idea was:
 
 - User can move one assigned task to another available member.
 - Receiver gets a reward boost for that task completion (default: 2x coins).
@@ -519,9 +522,10 @@ records the approved core/C1-C5 product choices; WP0-WP8 implement them
 The [C5 UI contract](ui-use-cases.md#approved-calm-ux-and-evidence-c5-2026-09-17)
 specifies quiet feedback, prospective consent-based weekly plan-fulfillment
 rankings and the future family trial. The selected order is reliable core first, then the
-optional family catalog. Task Pass, cosmetics, external-task sync, local child
-profiles and general chore-approval workflows are explicitly outside this slice;
-existing backlog owners retain those future options.
+optional family catalog. Cosmetics, external-task sync and local child profiles
+are explicitly outside this slice; existing backlog owners retain those future
+options. Task Pass and a general chore-approval workflow are not built: the
+operator closed both on 2026-12-18 (D-092-75).
 
 WP5 keeps medal/title/weekly-goal recognition quietly in-app; no award bell is
 sent. The weekly receipt remains the once-only celebration marker, not a

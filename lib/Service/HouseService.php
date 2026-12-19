@@ -354,6 +354,7 @@ class HouseService {
 		// Booked value and terminal history stay with the wallet.
 		if ($walletId !== null) {
 			$this->rewardRequestService->handleMembershipRemovedUnderLock($houseId, $walletId, $actor);
+			$this->walletService->rememberFormerMember($walletId, $houseUserId);
 		}
 
 		$this->taskAssigneeMapper->deleteByUserForHouse($houseUser->getNextcloudUserId(), $houseId);

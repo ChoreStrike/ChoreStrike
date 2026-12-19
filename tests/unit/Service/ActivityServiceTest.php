@@ -78,7 +78,7 @@ class ActivityServiceTest extends TestCase {
 			$this->taskMapper,
 			$this->roomMapper,
 			$this->houseUserMapper,
-			new RoomTaskAccess($this->roomTaskMapper, $this->taskMapper, $this->taskAssigneeMapper, $this->houseUserMapper, $this->taskAccessPolicy, $l10n),
+			new RoomTaskAccess($this->roomTaskMapper, $this->taskMapper, $this->taskAssigneeMapper, $this->taskAccessPolicy, $l10n),
 			$this->taskAccessPolicy,
 			$this->workShareMapper,
 			new CompletionAuthority($this->completedTaskMapper, $l10n),
@@ -312,7 +312,7 @@ class ActivityServiceTest extends TestCase {
 		$service = new ActivityService(
 			$this->completedTaskMapper, $this->roomTaskMapper, $this->taskMapper, $this->roomMapper,
 			$this->houseUserMapper,
-			new RoomTaskAccess($this->roomTaskMapper, $this->taskMapper, $this->taskAssigneeMapper, $this->houseUserMapper, $policy, $l10n),
+			new RoomTaskAccess($this->roomTaskMapper, $this->taskMapper, $this->taskAssigneeMapper, $policy, $l10n),
 			$policy, $this->workShareMapper,
 			new CompletionAuthority($this->completedTaskMapper, $l10n), $this->events, $l10n,
 		);

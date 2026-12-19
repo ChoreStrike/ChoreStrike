@@ -126,7 +126,7 @@ export default {
 			this.busy = true
 			try {
 				const { done, refused } = await this.taskCycleStore.setSleepingMany([...this.selection.ids.value], sleeping, wakeOn)
-				this.selection.keep(refused)
+				this.selection.drop(done)
 				this.result = this.resultText(sleeping, done.length, refused.length)
 			} finally {
 				this.busy = false

@@ -158,6 +158,22 @@ class AuthorizationService {
 	}
 
 	/**
+	 * The acting membership, read fresh: the entity a caller resolved
+	 * before a lock never decides the current role. Every mutation that
+	 * takes the acting member as an argument reads it again UNDER the house
+	 * lock, where a removal or a role change is either done or waits.
+	 *
+	 * @throws ForbiddenException if the member left the house
+	 */
+	public function liveMember(int $houseId, HouseUser $actor): HouseUser {
+		$live = $this->houseUserMapper->findByHouseAndUser($houseId, $actor->getNextcloudUserId());
+		if ($live === null || (int)$live->getId() !== (int)$actor->getId()) {
+			throw new ForbiddenException($this->l10n->t('Not a member of this house'));
+		}
+		return $live;
+	}
+
+	/**
 	 * Assert (pure, read-only check) that the current user is a member of the
 	 * given house.
 	 *

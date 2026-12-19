@@ -142,7 +142,7 @@ class WeeklyGoalService {
 		$tz = $this->calendarService->getTimeZone($house);
 		$weekStart = $this->calendarService->weekStart($now, $tz);
 		$fromKey = (clone $weekStart)->setTimezone($tz)->format('Y-m-d');
-		$endLocal = (clone $weekStart)->modify('+7 days');
+		$endLocal = $this->calendarService->nextWeekStart($now, $tz);
 
 		$result = [
 			'eligible' => 0,

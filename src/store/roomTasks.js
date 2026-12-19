@@ -39,6 +39,22 @@ function rangeDays(item, timezone) {
 }
 
 /**
+ * One refresh that rereads what both asked for. Of two rooms the later
+ * one counts: it is the room that is open.
+ * @param {?object} earlier The options of {@link refreshDerivedProjections} that wait already.
+ * @param {object} later The options of the call that joins them.
+ * @return {object}
+ */
+function mergeRefreshes(earlier, later) {
+	return {
+		rows: Boolean(earlier?.rows || later.rows),
+		roomId: later.roomId ?? earlier?.roomId ?? null,
+		bonus: Boolean(earlier?.bonus || later.bonus),
+		rooms: Boolean(earlier?.rooms || later.rooms),
+	}
+}
+
+/**
  * The work split a completion submits, normalized for comparison
  * (CR-084-02): participants sorted by user, `allocationReviewed` only where
  * the payload carries it (with participants). '' = the default split.
@@ -128,6 +144,8 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		// refresh-only retry (no write replay, no undo loss).
 		refreshFailed: false,
 		countsRefreshing: false,
+		/** What writes asked to reread while a refresh ran; one more refresh reads it. */
+		queuedRefresh: null,
 		// CS-PLAN-065 §3.4 / CS-PLAN-066 §3.3: request-order protection.
 		// Generations are scoped per resource/query so a stale sibling load
 		// can never discard or overwrite a newer result.
@@ -1075,7 +1093,9 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		/**
 		 * The D3 coordinated derived-refresh owner. Refetches ONLY the
 		 * projections that are currently loaded, exactly once per transition
-		 * (no duplicated event-listener refetches). A failed refresh never
+		 * (no duplicated event-listener refetches). A call during a running
+		 * refresh joins the one that follows it: the running reads may have
+		 * started before that write. A failed refresh never
 		 * rejects the already committed mutation: the affected projections
 		 * stay marked stale, `refreshFailed` turns true, and the retry is a
 		 * read-only re-run of this method.
@@ -1091,12 +1111,12 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 		 * write changed which tasks count in a room or where their curve
 		 * hangs (a task created, saved, deleted, put to sleep or woken), and
 		 * its answer carries no room with the derived cleanliness (ADR-024).
-		 * @return {Promise<boolean>} True when every attempted refresh succeeded.
+		 * @return {Promise<boolean>} True when every attempted refresh succeeded, or when the call waits for the next one.
 		 */
 		async refreshDerivedProjections({ rows = false, roomId = null, bonus = false, rooms = false } = {}) {
+			const asked = { rows, roomId, bonus, rooms }
 			if (this.countsRefreshing) {
-				// A refresh is already in flight for this transition — one
-				// owner per mutation, no duplicate refetches.
+				this.queuedRefresh = mergeRefreshes(this.queuedRefresh, asked)
 				return true
 			}
 
@@ -1153,9 +1173,18 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 
 				const failed = results.some((success) => !success)
 				this.refreshFailed = failed
+				if (failed && this.queuedRefresh) {
+					// The refresh that follows also repeats what failed here.
+					this.queuedRefresh = mergeRefreshes(asked, this.queuedRefresh)
+				}
 				return !failed
 			} finally {
 				this.countsRefreshing = false
+				const queued = this.queuedRefresh
+				this.queuedRefresh = null
+				if (queued) {
+					this.refreshDerivedProjections(queued)
+				}
 			}
 		},
 
@@ -1316,6 +1345,7 @@ export const useRoomTasksStore = defineStore('roomTasks', {
 			this.inactiveRoomTasks = []
 			this.refreshFailed = false
 			this.countsRefreshing = false
+			this.queuedRefresh = null
 			this.pendingCommands = {}
 			this.pendingAttributions = {}
 			this.completingIds = {}

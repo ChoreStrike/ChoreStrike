@@ -24,26 +24,6 @@ class RoomDayMapper extends QBMapper {
 	}
 
 	/**
-	 * The stored values of one house-local day.
-	 *
-	 * @return array<int, int> Hundredths of a percent by room id
-	 */
-	public function findDay(int $houseId, string $dayKey): array {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select('room_id', 'cleanliness')
-			->from($this->getTableName())
-			->where($qb->expr()->eq('house_id', $qb->createNamedParameter($houseId, IQueryBuilder::PARAM_INT)))
-			->andWhere($qb->expr()->eq('day_key', $qb->createNamedParameter($dayKey)));
-		$result = $qb->executeQuery();
-		$values = [];
-		foreach ($result->fetchAll() as $row) {
-			$values[(int)$row['room_id']] = (int)$row['cleanliness'];
-		}
-		$result->closeCursor();
-		return $values;
-	}
-
-	/**
 	 * The stored values of a house from a day on, in no particular order.
 	 *
 	 * @return list<array{roomId: int, dayKey: string, cleanliness: int}>

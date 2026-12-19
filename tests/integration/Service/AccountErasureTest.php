@@ -80,6 +80,10 @@ class AccountErasureTest extends IntegrationTestCase {
 				'DELETE FROM *PREFIX*chorestrike_work_shares WHERE completion_id = ?',
 				[$id]
 			);
+			$this->db->executeStatement(
+				'DELETE FROM *PREFIX*chorestrike_completion_revs WHERE completion_id = ?',
+				[$id]
+			);
 			$this->deleteById('chorestrike_completed_tasks', $id);
 		}
 		foreach ($this->cleanupScoreUserIds as $uid) {
@@ -976,6 +980,78 @@ class AccountErasureTest extends IntegrationTestCase {
 		self::assertStringNotContainsString('ae_ds_member', $snapshots, 'no snapshot keeps the erased UID');
 		self::assertSame(4, substr_count($snapshots, '"walletId":' . $walletId), 'each snapshot keeps the anonymous wallet fact');
 		$this->assertUserIdReferencesForgotten($refs, 'ae_ds_owner');
+	}
+
+	/**
+	 * Review regression (D-092-95): the rows a member caused name the
+	 * membership id, which ends with the departure. The wallet keeps it, so
+	 * a later account deletion removes the same references as the deletion
+	 * of a current member's account, after every departure of that account.
+	 */
+	public function testDepartedAccount_ErasureRemovesTheEndedMembershipsFromTheRowsTheyCaused(): void {
+		$f = $this->seedHouseWithTarget();
+		$this->cleanupPauseHouseIds[] = $f['houseId'];
+		$ownerId = $this->findHouseUserId($f['houseId'], 'ae_owner');
+		$ids = [];
+		foreach (['removed', 'left'] as $departure) {
+			$memberId = $this->findHouseUserId($f['houseId'], 'ae_target');
+			$ids[] = $memberId;
+			$this->insertMemberReferences($f, $memberId);
+			if ($departure === 'removed') {
+				$this->actingAs('ae_owner');
+				\OC::$server->get(HouseService::class)->removeHouseMember($memberId);
+				$this->addHouseMember($f['houseId'], 'ae_target', 'AE Target', 'member');
+				$this->bindWallet($this->findHouseUserId($f['houseId'], 'ae_target'), $f['walletId']);
+			} else {
+				$this->actingAs('ae_target');
+				\OC::$server->get(HouseService::class)->leaveHouse($f['houseId']);
+			}
+		}
+		self::assertSame($ids, \OC::$server->get(WalletMapper::class)->find($f['walletId'])->getFormerMemberIds(), 'the wallet keeps both memberships');
+		$this->insertMemberReferences($f, $ownerId);
+		$ownerReferences = $this->memberReferences($ownerId);
+
+		\OC::$server->get(AccountErasureService::class)->eraseAccount('ae_target');
+
+		foreach ($ids as $memberId) {
+			self::assertSame([], array_filter($this->memberReferences($memberId)), 'no row names the ended membership');
+		}
+		self::assertSame($ownerReferences, $this->memberReferences($ownerId), 'the references of another member stay');
+		$completion = $this->fetchCompletionRow($f['completionByTarget']);
+		self::assertIsArray($completion, 'the completion stays');
+		self::assertNull($completion['user_id'], 'without its member');
+	}
+
+	/** One row of every kind that names the member who caused it. */
+	private function insertMemberReferences(array $f, int $memberId): void {
+		$at = '2026-09-21 10:00:00';
+		$this->insertTickRow('chorestrike_cycle_progress', ['cycle_key' => 'm' . $memberId], $f['roomTaskId'], $memberId);
+		$this->insertTickRow('chorestrike_chk_progress', ['schedule_rev_id' => $memberId, 'ordinal' => 1], $f['roomTaskId'], $memberId);
+		$rows = [
+			'chorestrike_medals' => ['user_id' => $memberId, 'medal_type' => 'rhythm_3', 'week_start' => '2026-09-21', 'awarded_at' => $at],
+			'chorestrike_commands' => ['house_id' => $f['houseId'], 'actor_house_user_id' => $memberId, 'command_uuid' => $this->newCommandId(), 'action' => 'test.departed', 'payload_hash' => 'k1:-', 'result_refs' => '{}', 'status' => 'committed', 'created_at' => $at],
+			'chorestrike_completion_revs' => ['completion_id' => $f['completionByTarget'], 'revision' => $memberId, 'action' => 'completion', 'actor_house_user_id' => $memberId, 'command_uuid' => $this->newCommandId(), 'created_at' => $at],
+			'chorestrike_agreements' => ['occurrence_id' => $this->insertStoredOccurrence($f['houseId'], $f['roomTaskId'], '2026-09-21'), 'revision' => 1, 'kind' => 'share', 'actor_house_user_id' => $memberId, 'created_at' => $at],
+			'chorestrike_pauses' => ['house_id' => $f['houseId'], 'pause_group_id' => $memberId, 'revision' => 1, 'scope' => 'house', 'requester_house_user_id' => $memberId, 'decider_house_user_id' => $memberId, 'state' => 'acknowledged', 'reason_code' => 'travel', 'start_date' => '2026-09-21', 'end_date' => '2026-09-22', 'timezone' => 'UTC', 'created_at' => $at, 'updated_at' => $at],
+		];
+		foreach ($rows as $table => $values) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->insert($table)->values(array_map(static fn (int|string $value) => $qb->createNamedParameter($value, is_int($value) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR), $values))->executeStatement();
+		}
+	}
+
+	/** @return array<string, int> How many rows name the membership, by table and column. */
+	private function memberReferences(int $memberId): array {
+		$counts = [];
+		foreach ([
+			'medals.user_id', 'commands.actor_house_user_id', 'completed_tasks.user_id', 'completion_revs.actor_house_user_id',
+			'agreements.actor_house_user_id', 'pauses.requester_house_user_id', 'pauses.decider_house_user_id',
+			'cycle_progress.checked_by_user_id', 'chk_progress.checked_by_user_id',
+		] as $reference) {
+			[$table, $column] = explode('.', $reference);
+			$counts[$reference] = $this->countIntBy('chorestrike_' . $table, $column, $memberId);
+		}
+		return $counts;
 	}
 
 	/**

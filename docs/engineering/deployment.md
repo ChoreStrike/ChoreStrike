@@ -194,7 +194,7 @@ baseline.** From it, persisted facts are preserved by default and applied
 migrations are immutable under the
 [canonical retention rule](../standards/ai/rules/project-rules.md#data-retention-boundary).
 Disposable development installs and the canonical test environment (Nextcloud
-35.0.3 / PHP 8.4.28 / PostgreSQL 18.6, frozen in `docker/test-runtime.json`)
+35.0.4 / PHP 8.4.29 / PostgreSQL 18.7, frozen in `docker/test-runtime.json`)
 stay disposable; they are neither retained data nor supported upgrade sources.
 The installed build on that baseline is `0.8.0-alpha.5` since 2026-11-24; that
 update applied the first five migration steps after the baseline, and the
@@ -348,18 +348,20 @@ operator closed BUG-UX-014 on the automated evidence of the derived windows
 (2026-12-03).
 
 **Expected data change of the update to `0.8.0-alpha.6`** (not deployed yet;
-CS-PLAN-092). It carries two migration steps, the 32nd and 33rd on the retained
+CS-PLAN-092). It carries three migration steps, the 32nd to 34th on the retained
 baseline:
 
 | Step | Kind | Change |
 |------|------|--------|
 | `1039Date20261217000000` | schema ([ADR-025](../adr/ADR-025-cleanliness-history.md); CS-PLAN-092 D-092-56, RF-092-04) | new table `room_days` (the cleanliness history); new columns `floors.icon`, `floors.color` and `rooms.color` (empty); new indexes `idx_cycle_house_outcome` on `cycles` and `idx_ct_work_date` on `completed_tasks` |
 | `1040Date20261217000000` | data (BUG-SEC-004, CS-PLAN-092 Q-092-11, RF-092-02) | `commands`: `payload_hash` becomes the marker `k1:-` in every row whose hash is not keyed, which on the installed build is every row |
+| `1041Date20261219000000` | schema and data (CS-PLAN-092 D-092-95) | new column `wallets.former_member_ids`, empty unless somebody left or was removed before the update: then the wallet gets the ids of the ended memberships that a ledger entry or a reward row still names together with it |
 
 Inside the maintenance window the before/after comparison therefore expects:
 the same row count in every existing table; one new, empty table (35 app
-tables instead of 34); the three new columns empty in every row; in
-`commands` the change of step 1040 and every other column identical; every
+tables instead of 34); the three new columns of step 1039 empty in every row;
+in `commands` the change of step 1040 and in `wallets` the new column of step
+1041, and every other column of both identical; every
 other app table and the app config except `installed_version` identical. No
 completion, work share, ledger entry, cycle, streak or setting is rewritten.
 The operator runs the first query before and after the update, and the second
@@ -376,11 +378,14 @@ FROM oc_chorestrike_commands;
 ```sql
 SELECT (SELECT count(*) FROM oc_chorestrike_room_days) AS history_rows,
        (SELECT count(*) FROM oc_chorestrike_floors WHERE icon IS NOT NULL OR color IS NOT NULL) AS floors_with_appearance,
-       (SELECT count(*) FROM oc_chorestrike_rooms WHERE color IS NOT NULL) AS rooms_with_colour;
+       (SELECT count(*) FROM oc_chorestrike_rooms WHERE color IS NOT NULL) AS rooms_with_colour,
+       (SELECT count(*) FROM oc_chorestrike_wallets WHERE former_member_ids IS NOT NULL) AS wallets_with_former_members;
 ```
 
 Before the update `keyed_rows` and `forgotten_rows` are 0; afterwards both
-equal `total_rows`, which is unchanged. The second query returns 0, 0 and 0.
+equal `total_rows`, which is unchanged. The second query returns 0, 0 and 0, and
+for `wallets_with_former_members` 0 as long as nobody ever left or was removed
+from the household, otherwise at most the number of those accounts.
 The P4 proof runs this update from the installed build on all three providers
 and on the AIO row (`tests/recovery/upgrade-fixture.php`).
 
@@ -517,7 +522,7 @@ npm test
 ### Integration & E2E Tests (Docker)
 
 The compose defaults provision the pinned current-stable test runtime
-(Nextcloud 35.0.3 / PHP 8.4.28 / PostgreSQL 18.6, CS-PLAN-082); see
+(Nextcloud 35.0.4 / PHP 8.4.29 / PostgreSQL 18.7, CS-PLAN-082); see
 [testing.md](testing.md#runtime-baseline-cs-plan-082). The environment remains
 disposable (fresh installs only).
 

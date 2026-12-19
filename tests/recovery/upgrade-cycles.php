@@ -122,7 +122,7 @@ function postcheckDerived(int $houseId): string {
 	[, $cycleKey] = completeAsMom($houseId);
 	check($history->record($house, $now) <= 1, 'A completion changed the day of more than its room');
 	$live = array_map(CleanlinessHistoryService::toStored(...), \OC::$server->get(RoomCleanliness::class)->readingsOf($house, null, $now, false)['values']);
-	$stored = \OC::$server->get(RoomDayMapper::class)->findDay($houseId, (string)$view['to']);
+	$stored = array_column(\OC::$server->get(RoomDayMapper::class)->findSince($houseId, (string)$view['to']), 'cleanliness', 'roomId');
 	ksort($live);
 	ksort($stored);
 	check($live === $stored, 'The stored day is not the live reading');

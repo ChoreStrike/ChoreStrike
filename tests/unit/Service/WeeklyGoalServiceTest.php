@@ -158,6 +158,15 @@ class WeeklyGoalServiceTest extends TestCase {
 		self::assertSame([4, 2, 1, true, '2026-11-16'], [$slice['eligible'], $slice['onTime'], $slice['neutral'], $slice['provisional'], $slice['weekKey']]);
 	}
 
+	/** Monday 2026-10-19 00:00 CEST to Monday 2026-10-26 00:00 CET: the last hour still belongs to the week. */
+	public function testProgressForMember_InAWeekWithAClockChange_StaysProvisionalToItsLastHour(): void {
+		$this->facts->method('factsForWeek')->willReturn([]);
+
+		$progress = $this->service->progressForMember($this->house, new HouseUser(), new \DateTime('2026-10-25 22:30:00 UTC'));
+
+		self::assertSame(['2026-10-19', '2026-10-18T22:00:00+00:00', '2026-10-25T23:00:00+00:00', true], [$progress['weekKey'], $progress['weekStart'], $progress['weekEnd'], $progress['provisional']]);
+	}
+
 	public function testProgressForMember_WithoutAWallet_HasNothingToCount(): void {
 		$this->facts->expects(self::never())->method('factsForWeek');
 

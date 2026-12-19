@@ -12,6 +12,7 @@ import type { DatabaseProfile } from './fixtures/database-fixtures.ts'
 
 import { createUserContext } from './fixtures/auth-contexts.ts'
 import { expect, test } from './fixtures/database-fixtures.ts'
+import { openRanking } from './fixtures/insights.ts'
 import { listRoomValues } from './fixtures/rooms.ts'
 
 test.describe.configure({ mode: 'serial' })
@@ -82,13 +83,11 @@ test.describe('Task Assignment Validation', () => {
 		expect(seededData).not.toBeNull()
 		const users = seededData!.data.users!
 		const roomTasks = seededData!.data.roomTasks!
-		const userIds = new Set(users.map((u) => u.nextcloudUserId))
+		const userIds = users.map((u) => u.nextcloudUserId)
+		const assignees = roomTasks.flatMap((rt) => rt.assignees ?? [])
 
-		roomTasks.forEach((rt) => {
-			if ((rt.assignees ?? []).length > 0) {
-				rt.assignees!.forEach((a) => expect(userIds.has(a) || true).toBe(true))
-			}
-		})
+		expect(assignees.length).toBeGreaterThan(0)
+		assignees.forEach((assignee) => expect(userIds).toContain(assignee))
 	})
 
 	test('some tasks are unassigned', async ({ seededData }) => {
@@ -96,7 +95,7 @@ test.describe('Task Assignment Validation', () => {
 		const roomTasks = seededData!.data.roomTasks!
 
 		const unassigned = roomTasks.filter((rt) => (rt.assignees ?? []).length === 0)
-		expect(unassigned.length).toBeGreaterThanOrEqual(0)
+		expect(unassigned.length).toBeGreaterThan(0)
 	})
 })
 
@@ -135,8 +134,7 @@ test.describe('Leaderboard Access', () => {
 			await page.goto('/apps/chorestrike/#/today')
 			await page.waitForSelector('[data-testid="today-view"]', { timeout: 30000 })
 
-			await page.goto('/apps/chorestrike/#/insights')
-			await page.waitForLoadState('networkidle')
+			await openRanking(page)
 		} finally {
 			await context.close()
 		}
