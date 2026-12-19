@@ -84,12 +84,27 @@ test.describe('Core App Functionality', () => {
 	// CS-PLAN-090 WP-E: the Leaderboard page became a section of Insights;
 	// its address (bookmarks) leads there.
 	test('The old Leaderboard address opens the ranking in Insights', async ({ page }) => {
+		// The sections above the ranking answer last: they grow and push it down.
+		let answer = () => {}
+		const held = new Promise<void>((resolve) => {
+			answer = resolve
+		})
+		await page.route(/\/api\/v1\/house\/(cleanliness-history|regularity)/, async (route) => {
+			await held
+			await route.continue()
+		})
 		await page.goto('/apps/chorestrike/#/leaderboard')
 
 		await expect(page).toHaveURL(/#\/insights#ranking$/)
 		await expect(page.getByTestId('insights-ranking').getByTestId('ranking-panel')).toBeVisible({ timeout: 20000 })
 		// The view follows the anchor itself (hash routing, D-090-54).
-		await expect(page.getByTestId('insights-ranking').getByRole('heading', { name: 'Ranking', exact: true })).toBeInViewport()
+		const heading = page.getByTestId('insights-ranking').getByRole('heading', { name: 'Ranking', exact: true })
+		await expect(heading).toBeInViewport()
+
+		answer()
+		await expect(page.getByTestId('cleanliness-history-hint')).toBeVisible({ timeout: 15000 })
+		await expect(page.getByTestId('regularity-hint')).toBeVisible({ timeout: 15000 })
+		await expect(heading).toBeInViewport()
 		await expect(page.getByTestId('nav-leaderboard')).toHaveCount(0)
 	})
 

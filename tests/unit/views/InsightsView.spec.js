@@ -6,6 +6,9 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { reactive } from 'vue'
+import { useCleanlinessHistoryStore } from '../../../src/store/cleanlinessHistory.js'
+import { useRegularityStore } from '../../../src/store/regularity.js'
 import InsightsView from '../../../src/views/InsightsView.vue'
 
 jest.mock('../../../src/services/api.js', () => ({
@@ -279,6 +282,51 @@ describe('InsightsView.vue', () => {
 			expect(scrolled).toHaveLength(1)
 			expect(scrolled[0].element).toBe(wrapper.get('[data-testid="insights-ranking"]').element)
 			expect(scrolled[0].options).toEqual({ block: 'start' })
+		})
+
+		it('brings it back once when the sections above have their first answers', async () => {
+			const wrapper = mount(InsightsView, { global: { mocks: { $route: { hash: '#ranking' } } } })
+			await flushPromises()
+
+			wrapper.vm.cleanlinessHistoryStore.view = { weeks: 4 }
+			await flushPromises()
+			expect(scrolled).toHaveLength(1)
+
+			// A failed read is an answer too: its message takes its place.
+			wrapper.vm.regularityStore.failed = true
+			await flushPromises()
+			expect(scrolled).toHaveLength(2)
+			expect(scrolled[1].element).toBe(wrapper.get('[data-testid="insights-ranking"]').element)
+
+			// The member's own retry of that section stays where they are.
+			wrapper.vm.regularityStore.failed = false
+			await flushPromises()
+			wrapper.vm.regularityStore.view = { weeks: 4 }
+			await flushPromises()
+			expect(scrolled).toHaveLength(2)
+		})
+
+		it('scrolls once when the sections above already have their answers', async () => {
+			useCleanlinessHistoryStore().view = { weeks: 4 }
+			useRegularityStore().view = { weeks: 4 }
+			mount(InsightsView, { global: { mocks: { $route: { hash: '#ranking' } } } })
+			await flushPromises()
+			useRegularityStore().view = { weeks: 12 }
+			await flushPromises()
+
+			expect(scrolled).toHaveLength(1)
+		})
+
+		it('leaves the page alone when the address changed before the answers came', async () => {
+			const route = reactive({ hash: '#ranking' })
+			const wrapper = mount(InsightsView, { global: { mocks: { $route: route } } })
+			await flushPromises()
+			route.hash = ''
+			wrapper.vm.cleanlinessHistoryStore.view = { weeks: 4 }
+			wrapper.vm.regularityStore.view = { weeks: 4 }
+			await flushPromises()
+
+			expect(scrolled).toHaveLength(1)
 		})
 
 		it('scrolls nowhere without the anchor', async () => {

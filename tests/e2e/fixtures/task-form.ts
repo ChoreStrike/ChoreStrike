@@ -32,27 +32,24 @@ export async function openNewTaskForm(page: Page): Promise<Locator> {
 /**
  * Choose the room of the open form: its one button opens the floors, a
  * floor opens its rooms, a room is the choice. Without names it takes the
- * first room of the first floor.
+ * first room of the first floor. The picker opens before its floors are
+ * loaded, so this waits for the floor; a house without it fails the test.
  *
  * @param page - Page showing the form.
  * @param names - The floor and the room to take, by their names.
- * @return Whether a room was there to choose.
  */
-export async function chooseFormRoom(page: Page, names: { floor?: string, room?: string } = {}): Promise<boolean> {
+export async function chooseFormRoom(page: Page, names: { floor?: string, room?: string } = {}): Promise<void> {
 	const picker = page.getByTestId('task-form').getByTestId('room-picker')
 	await picker.getByTestId('room-picker-toggle').click()
 	const floors = picker.locator('[data-testid^="room-picker-floor-"]')
 	const floor = names.floor ? floors.filter({ hasText: names.floor }) : floors.first()
-	if (await floor.count() === 0) {
-		return false
-	}
+	await expect(floor).toBeVisible({ timeout: 15000 })
 	if (await floor.getAttribute('aria-expanded') !== 'true') {
 		await floor.click()
 	}
 	const rooms = picker.locator('[data-testid^="room-picker-room-"]')
 	await (names.room ? rooms.filter({ hasText: names.room }) : rooms).first().click()
 	await expect(picker.getByTestId('room-picker-toggle')).toHaveAttribute('aria-expanded', 'false')
-	return true
 }
 
 /**

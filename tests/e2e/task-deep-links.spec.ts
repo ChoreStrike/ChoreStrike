@@ -28,10 +28,7 @@ test.describe('Task list deep links', () => {
 			await openFormMore(page)
 			await page.getByTestId('task-visibility-select').selectOption(visibility)
 
-			if (!await chooseFormRoom(page)) {
-				await page.getByTestId('modal').getByTestId('modal-close').click()
-				return false
-			}
+			await chooseFormRoom(page)
 
 			const createResponse = page.waitForResponse(
 				(response) => response.request().method() === 'POST' && response.url().includes('/api/v1/room-tasks'),
@@ -40,15 +37,10 @@ test.describe('Task list deep links', () => {
 			await page.getByTestId('save-task-button').click()
 			expect((await createResponse).ok()).toBeTruthy()
 			await expect(page.getByTestId('task-name-input')).toHaveCount(0, { timeout: 15000 })
-			return true
 		}
 
-		if (!await createTask('E2E Public Filter Task', 'public')) {
-			return
-		}
-		if (!await createTask('E2E Private Filter Task', 'private')) {
-			return
-		}
+		await createTask('E2E Public Filter Task', 'public')
+		await createTask('E2E Private Filter Task', 'private')
 
 		// Leave the list first, so the link is read on a fresh mount.
 		await page.goto('/apps/chorestrike/#/today')

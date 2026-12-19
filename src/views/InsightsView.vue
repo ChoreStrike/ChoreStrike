@@ -124,7 +124,9 @@ import HouseStatsCards from '../components/Insights/HouseStatsCards.vue'
 import MemberFairnessTable from '../components/Insights/MemberFairnessTable.vue'
 import RankingPanel from '../components/Insights/RankingPanel.vue'
 import TaskRegularity from '../components/Insights/TaskRegularity.vue'
+import { useCleanlinessHistoryStore } from '../store/cleanlinessHistory.js'
 import { useHouseStore } from '../store/house.js'
+import { useRegularityStore } from '../store/regularity.js'
 import { useRoomTasksStore } from '../store/roomTasks.js'
 import { useUserStore } from '../store/user.js'
 import { showErrorWithReference } from '../utils/errorToast.js'
@@ -151,7 +153,9 @@ export default {
 		const houseStore = useHouseStore()
 		const userStore = useUserStore()
 		const roomTasksStore = useRoomTasksStore()
-		return { houseStore, userStore, roomTasksStore }
+		const cleanlinessHistoryStore = useCleanlinessHistoryStore()
+		const regularityStore = useRegularityStore()
+		return { houseStore, userStore, roomTasksStore, cleanlinessHistoryStore, regularityStore }
 	},
 
 	data() {
@@ -194,6 +198,12 @@ export default {
 
 		activityLoading() {
 			return this.houseStore.activityLoading
+		},
+
+		/** Whether the sections above the ranking that read for themselves have an answer, or failed. */
+		sectionsAboveRead() {
+			return [this.cleanlinessHistoryStore, this.regularityStore]
+				.every((store) => store.view !== null || store.failed)
 		},
 
 		/**
@@ -277,7 +287,9 @@ export default {
 		/**
 		 * Bring the ranking into view when the address names it: the old
 		 * Leaderboard address redirects to `#ranking` (D-090-54), and with
-		 * hash routing the browser cannot follow that anchor by itself.
+		 * hash routing the browser cannot follow that anchor by itself. The
+		 * sections above grow with their first answer and push the ranking
+		 * down, so it is brought back once when they have it.
 		 */
 		async showLinkedSection() {
 			if (this.$route?.hash !== '#ranking') {
@@ -285,6 +297,9 @@ export default {
 			}
 			await this.$nextTick()
 			this.$refs.ranking?.scrollIntoView?.({ block: 'start' })
+			if (!this.sectionsAboveRead) {
+				this.$watch('sectionsAboveRead', this.showLinkedSection, { once: true })
+			}
 		},
 
 		/** User-triggered retry of the failed house-users fetch. */

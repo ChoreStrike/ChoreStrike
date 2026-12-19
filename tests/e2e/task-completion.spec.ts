@@ -1,5 +1,3 @@
-import type { Page } from '@playwright/test'
-
 import { expect, test } from '@playwright/test'
 import { holdToConfirm } from './fixtures/hold-to-confirm.ts'
 import { createRoomTask, openRoom, roomGroup } from './fixtures/rooms.ts'
@@ -12,11 +10,6 @@ import { chooseFormRoom, openFormMore } from './fixtures/task-form.ts'
  * CS-PLAN-015: auth via storageState; fixed sleeps replaced by auto-waiting
  * assertions (response waits, visibility assertions); modal via testid.
  */
-
-async function selectFirstRoomWithRooms(page: Page): Promise<boolean> {
-	await expect(page.getByTestId('task-form').getByTestId('room-picker-toggle')).toBeVisible({ timeout: 15000 })
-	return chooseFormRoom(page)
-}
 
 test.describe('Task Creation and Completion', () => {
 	test.beforeEach(async ({ page: _page }) => {
@@ -47,9 +40,7 @@ test.describe('Task Creation and Completion', () => {
 
 		// Unified creation (CS-PLAN-038): a room is required; saving chains
 		// the definition POST with the room-task materialization POST.
-		if (!await selectFirstRoomWithRooms(page)) {
-			return // Skip if no rooms exist yet
-		}
+		await chooseFormRoom(page)
 
 		const roomTaskResponsePromise = page.waitForResponse((response) => {
 			const isPostRequest = response.request().method() === 'POST'
@@ -77,7 +68,7 @@ test.describe('Task Creation and Completion', () => {
 		await page.getByTestId('task-energy-select').selectOption('longer')
 		await expect(page.getByTestId('task-energy-hint')).toBeVisible()
 		await page.getByTestId('task-energy-custom').fill('12')
-		expect(await selectFirstRoomWithRooms(page)).toBe(true)
+		await chooseFormRoom(page)
 
 		const roomTaskResponse = page.waitForResponse((response) => response.request().method() === 'POST'
 			&& new URL(response.url()).pathname.endsWith('/apps/chorestrike/api/v1/room-tasks'))
