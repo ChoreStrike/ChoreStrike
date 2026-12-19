@@ -43,8 +43,8 @@
 > (2026-12-19, D-092-93, D-092-94), both rows requalified. Final Full review
 > `PASS-WITH-FIXES` 2026-12-19 (D-092-95 and D-092-96 by the operator; the first adds a
 > third schema step). WP-G in progress since 2026-12-19: the candidate `605e398e` is prepared
-> (D-092-97 to D-092-99) and passed its qualification the same day; RF-092-07, the export, the
-> deployment and its record are open.
+> (D-092-97 to D-092-99), passed its qualification and was exported the same day (D-092-100,
+> D-092-101 by the operator); the deployment and its record are open.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1048,6 +1048,17 @@ Taken at the amendment:
   missed, once, for the member responsible and without moving Coins, and the summary of the proof
   names the number. For the installed household the deployment guide has a read-only query that
   gives the most rounds the first pass can record.
+- **D-092-100 The moved index of the PHP image (RF-092-07, operator, 2026-12-19):** the
+  difference is accepted for the candidate `605e398e`. It holds for this one drift only, as long
+  as the tag still names the pinned `linux/amd64` image `bacabc3a…`; any other drift in the
+  check right before the deployment stops it.
+- **D-092-101 Export before the merge (operator, 2026-12-19):** after the qualification the
+  operator approved the export of smoke run `mxu89zci` through the private exchange. The source
+  commit stays on the implementation branch until its merge into `master`, a separate step; the
+  handoff says so. Its limitations name the one AIO release the package is qualified for, the
+  accepted difference, the expected data change of the three steps, the lower figures of
+  cleanliness, the rounds an undo left behind, the downgrade boundary, BUG-UX-020 and the two
+  bounded audit chains of TECH-DEPS-001.
 
 ## 3. Backend / Frontend Changes
 
@@ -1821,7 +1832,7 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       again right before the deployment (D-092-93).
       *Taken 2026-12-19 (D-092-98):* the inventory names the new digest and the four images are
       rebuilt and verified; the check reported no drift.
-- [ ] **RF-092-07 (WP-G, the runtime check of the qualified candidate):** later on 2026-12-19
+- [x] **RF-092-07 (WP-G, the runtime check of the qualified candidate):** later on 2026-12-19
       the tag `php:8.4.29-apache` got another index digest (`54b559e3…`), so
       `test:runtime:check` reports `update-needed` with `moved-php-image` as its only drift.
       Compared entry by entry, the published index differs from the pinned one in armv5, armv7,
@@ -1829,6 +1840,7 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       `bacabc3a…` in both. The release pipeline asks for `current`, so the operator decides
       before the export: accept the difference for this candidate (recommended), or take the new
       digest and repeat the qualification.
+      *Accepted by the operator 2026-12-19 (D-092-100).*
 
 ## Review Outcome
 
@@ -2175,7 +2187,8 @@ open.
 
 **Qualification, 2026-12-19 (WP-G): every test gate passed on `605e398e`; the runtime check
 reports one drift, RF-092-07.** The plan stays active for that decision, the export, the
-deployment, the record import and the closing review.
+deployment, the record import and the closing review. (Decided and exported the same day,
+D-092-100 and D-092-101.)
 
 - **Candidate commit:** `605e398e1c90aaf0342606c11a388bcdc9633b3a` on `feat/alpha6-round`, clean
   tree, 0 behind `master`. It is the third commit of WP-G: `d0743a92` prepared the candidate,
@@ -2212,5 +2225,10 @@ deployment, the record import and the closing review.
   extracted archive, setup and six owner cases per row, post-qualification rehash ok.
   `chorestrike.tar.gz` SHA-256
   `c6668fb7e8a91ef1ca41e0b576893d2802b0778734c8c797bb3e534eba4f1f38` (1,772,162 bytes).
-- **Next:** the decision on RF-092-07, then the export of smoke run `mxu89zci`, the operator's
-  deployment and its verified record, each on its own approval; no merge or push before.
+- **Handoff (D-092-101):** smoke run `mxu89zci` exported 2026-12-19 as
+  `handoff-605e398e1c90-a8eec952-f170-4c46-8d27-0f7cbf190c74`; archive and both manifests
+  byte-identical with the qualified run, the exchange's rules read before the export, package and
+  notes checked for private content. At the export the source commit was not yet on `master` or
+  the public remote.
+- **Next:** the operator's deployment and its verified record, each on its own approval; no merge
+  or push before.
