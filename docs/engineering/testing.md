@@ -664,7 +664,8 @@ next to the family seed room tasks on a fixed weekly, a fixed monthly and a
 one-time rule and one that sleeps, preference rows with their command
 receipts (one of them without an actor, as an account erasure leaves it),
 pause rows in every stored state, a coin factor, a bonus day, a completion
-that closed its cycle, and today's stored suggestion. Then it replaces the
+that closed its cycle, a fixed cycle that an undo left behind later work, and
+today's stored suggestion. Then it replaces the
 files with the candidate under maintenance mode
 and runs `occ upgrade`, as a deployment does. `tests/recovery/upgrade-fixture.php`
 sits next to the app because it runs on both builds. It must fail on the state
@@ -685,8 +686,10 @@ while a new command stores a keyed hash and replays; the statistics count the
 cycle the source build closed; the cleanliness history reads today live, the
 first pass stores today once per room with a value and a second one writes
 nothing; a completion closes its cycle and the stored day follows the live
-reading (`upgrade-cycles.php`); and the timeline job runs without storing
-the day again. The fixture is rewritten for every release: the checks of
+reading (`upgrade-cycles.php`); the timeline job runs without storing
+the day again; and the first pass after the window of the cycle the undo left
+behind records it as missed, once and without moving Coins (D-092-40; the
+summary names the number). The fixture is rewritten for every release: the checks of
 the update to `0.8.0-alpha.5` (the animation default and the cutover to
 derived due windows) left with it.
 P4 supports

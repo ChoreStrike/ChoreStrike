@@ -398,6 +398,22 @@ and shows no earlier one. **The stored days are a persisted fact from then
 on**: a past day cannot be derived again, so backups, restores and later
 updates preserve `room_days` like the work history (ADR-025 decision 6).
 
+The first pass also records as missed every round of a task on fixed days that
+an undo had left behind later work since the update to `0.8.0-alpha.5`, once
+its window is over (BUG-UX-018, CS-PLAN-092 D-092-40). The streak and the weekly
+goal of those weeks follow; no Coin changes. This read-only query, run before
+the update, gives the most rounds that pass can record (check the table prefix):
+
+```sql
+SELECT count(*) AS reopened_rounds
+FROM (SELECT DISTINCT ct.room_task_id, ct.cycle_key
+      FROM oc_chorestrike_completed_tasks ct
+      LEFT JOIN oc_chorestrike_cycles c
+        ON c.room_task_id = ct.room_task_id AND c.cycle_key = ct.cycle_key
+      WHERE ct.undone_at IS NOT NULL AND ct.cycle_key LIKE 'd%'
+        AND ct.window_end_on < CURRENT_DATE AND c.id IS NULL) reopened;
+```
+
 #### Update to 0.8.0-alpha.5 (2026-11-24)
 
 The first update on the retained baseline that executes migration steps. It

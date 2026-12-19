@@ -575,7 +575,7 @@ release record (§18). It complements the gate and never replaces it.
 
 Copy this block once per run and fill every cell. Each result cell is `pass`,
 `deviation`, `skipped` or `open`; D9 has one row per theme. D1, D6 and D8
-name the screens of `0.8.0-alpha.5` (Today instead of My Day and the
+name the screens since `0.8.0-alpha.5` (Today instead of My Day and the
 Dashboard, CS-PLAN-090); a run on an earlier version uses that version's
 screens and says so in its candidate line. Explain every
 `deviation` and `skipped` cell in its note. A deviation becomes a finding in the

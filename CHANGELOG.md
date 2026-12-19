@@ -7,6 +7,116 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### App Version 0.8.0-alpha.6 — Due Day, Derived Cleanliness and Everyday Polish (candidate, not deployed)
+
+The answer to the first weeks of everyday use of `0.8.0-alpha.5`: every task
+names the day it is due and treats the days after it as a buffer, the
+cleanliness of a room follows from its tasks instead of a stored number, and
+Insights shows how both develop. The app metadata moves from `0.8.0-alpha.5` to
+`0.8.0-alpha.6` so the update is detected. Three migration steps run: `1039`
+adds the table of the daily cleanliness, the icon and colour columns of floors
+and rooms and two indexes; `1040` forgets the old check values of repeated
+commands; `1041` adds a column to the wallets that remembers ended
+memberships. Nothing is deleted, no completion, Coin or streak is rewritten, and
+the 31 applied migrations stay unchanged. The version gets its dated heading
+once the deployment is verified.
+
+- **Qualification:** gates run on the latest upstream Nextcloud (35.0.4) and on
+  the Nextcloud of the current AIO release v15.3.2 (35.0.4 with PHP 8.4.29,
+  Redis for sessions, cache and locking).
+
+#### What is due, and how clean it is
+
+- **The due day is the target:** *Today*, the task list, the calendar and the
+  task form name the day a task is due (*Due Wed*, *Due today*). The flex days
+  after it are a buffer in a warm colour (*Buffer until Fri*, then *Last day*);
+  red stays for a task whose buffer is over. Work in the buffer still counts as
+  on time. Contract: [ADR-023](docs/adr/ADR-023-due-day-as-the-target.md).
+- **The suggestion aims at the due day:** it fills the days up to the due day
+  first, your preferred days before the others, and uses the buffer only when
+  nothing before fits. *Today* lists tasks in their buffer first, then those due
+  today, then those due later.
+- **Cleanliness follows from the tasks:** a task counts 100 % on the day it is
+  done, 50 % on its next due day and 0 % on the due day after that. A room is the
+  average of its tasks by priority, a floor and the house the average of their
+  rooms. **Expect lower numbers than before:** a task that is always done on its
+  due day averages about 75 %, and a room counts as clean from 50 %. Private,
+  sleeping, bonus and one-time tasks do not count, and a room without other
+  tasks shows no percentage. Contract:
+  [ADR-024](docs/adr/ADR-024-derived-cleanliness.md).
+- **The house reset is gone,** with the *Danger Zone* in the settings: nothing
+  is stored that it could reset.
+
+#### Insights
+
+- **Cleanliness over time:** a line for the last 4 or 12 weeks, for the house, a
+  floor or a room, also as a table. The history starts on the day of the update;
+  earlier days stay empty, and a past day no longer changes.
+- **Regularity:** which tasks get done by their due day, in the buffer, late or
+  not at all, per task and per category, for the last 4 or 12 weeks. It compares
+  tasks, never people, and leaves out the private tasks of others.
+- **Ranking over a longer period:** the current week or the last 4 or 12 weeks.
+  Each person counts only from the Monday their participation began, never
+  before it; participation itself does not change.
+
+#### Everyday use
+
+- **More templates, by topic and level:** the catalog grows from 48 to 74
+  templates. *From template* also offers pets, houseplants, laundry, and car and
+  bike, and switches between *Putzteufel* (everything) and *Putzmuffel* (the
+  essentials).
+- **Icons and colours for floors and rooms:** in the task list, in front of the
+  place of every task and where you choose a room. Each place gets a colour by
+  itself; owners choose another icon or colour under *Settings → Household →
+  Floors & Rooms*.
+- **Put several tasks to sleep at once:** *Select tasks* in the task list, then
+  *Sleep until…* or *Wake up*, for example before a holiday. The result says how
+  many could not be changed, and those stay selected.
+- **Print the week:** *Print* in the calendar puts the week on paper without
+  navigation and buttons, dark on white.
+- **Leave the household:** adults and owners leave on their own under
+  *Settings*, after a confirmation. Their completed work and their Coins stay in
+  the household's records. The last owner first makes someone else an owner; a
+  child is removed by an owner.
+
+#### Fixed after 0.8.0-alpha.5
+
+- **Names show as written:** a name such as *Mom's room* or *Bath & WC* no longer
+  appears with codes like `&#39;` or `&amp;` in it.
+- **Members with a space or an apostrophe in their Nextcloud user ID** can be
+  edited by an owner: their planning, their coin factor and their arcade
+  progress.
+- **Two rare corrections of fixed days hold:** a round that an undo leaves behind
+  later work is recorded as missed once its window is over, and a reopened round
+  takes its postponement back. The first background run after the update also
+  records the rounds that earlier undos left behind; the streak and the weekly
+  goal of those weeks follow, Coins do not.
+- **Lists and figures stay current:** a task created while a list reloads no
+  longer drops out of it, one created in the second of the day's first
+  suggestion joins *Today*, and an undo in Insights rereads every figure.
+- **Participation in the ranking starts on the household's Monday,** where it was
+  stored as the Sunday before in time zones east of UTC.
+- **Permissions are read again at the last moment:** someone who was removed while
+  their own request waited can no longer delete a task, save preferences or tick
+  a sub-task with it.
+
+#### Privacy after 0.8.0-alpha.5
+
+- **Erasing an account reaches further:** somebody who left the household earlier
+  is now removed from everything they had caused there, and the check values
+  that recognise a repeated command no longer allow a guess at a user ID. The
+  update forgets the old check values; a command sent before the update and
+  repeated after it is refused once instead of confirmed.
+- ***Last cleaned* keeps private work private:** a room's date follows only tasks
+  the whole household may see.
+
+#### Changed after 0.8.0-alpha.5
+
+- **Compatible dependency updates:** the bundled `dompurify` moves to 3.5.1 and
+  `vue` to 3.5.46; `cross-spawn`, `ws`, `terser`, `semver` and
+  `http-proxy-middleware` close their advisories in the build and test tooling.
+  Major updates stay open as TECH-DEPS-001.
+
 ## [0.8.0-alpha.5] - 2026-11-24
 
 ### Simplified Core, Releases A, B and C

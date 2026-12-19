@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Nextcloud 35](https://img.shields.io/badge/Nextcloud-35-0082c9)](https://nextcloud.com)
 [![PHP 8.4](https://img.shields.io/badge/PHP-8.4-777bb4)](https://www.php.net)
-[![Status: alpha 0.8.0-alpha.5](https://img.shields.io/badge/status-alpha%200.8.0--alpha.5-orange)](#project-status)
+[![Status: alpha 0.8.0-alpha.6](https://img.shields.io/badge/status-alpha%200.8.0--alpha.6-orange)](#project-status)
 
 ChoreStrike is a gamified household task management app for Nextcloud.
 Families and flatmates organize their home in floors and rooms. What is due
@@ -26,7 +26,7 @@ first; using the reward catalog and games is optional.
   </tr>
 </table>
 
-<sub>Screenshots: seeded demo household on Nextcloud 35, version 0.8.0-alpha.5.</sub>
+<sub>Screenshots: seeded demo household on Nextcloud 35, version 0.8.0-alpha.6.</sub>
 
 New here? The [user guide](docs/user-guide.md) walks a household through
 setup, everyday use and planning.
@@ -37,11 +37,11 @@ setup, everyday use and planning.
   owner and sets up floors and rooms with a guided wizard. Everyone else
   joins by **invitation** to the email address of their Nextcloud account —
   invite-only, no self-enrollment.
-- **A suggestion, not a plan**: Every task has a due window that follows from
-  its rhythm and its last completion. ChoreStrike spreads the open work over
-  the days by everyone's energy, preferred days and absences, and recalculates
-  whenever something changes. Nothing has to be applied, and a full day
-  refuses nothing.
+- **A suggestion, not a plan**: Every task has a due day that follows from its
+  rhythm and its last completion, with a buffer after it. ChoreStrike spreads
+  the open work over the days by everyone's energy, preferred days and
+  absences, and recalculates whenever something changes. Nothing has to be
+  applied, and a full day refuses nothing.
 - **Recognition without pressure**: Coins reflect actual effort and shared
   work; rhythm progress reflects chores done within their window. Absences are
   neutral, not missed opportunities to earn a streak.
@@ -52,19 +52,21 @@ setup, everyday use and planning.
 
 ## Key Features (Implemented)
 
-- **Household structure** — floors and rooms, room cleanliness tracking,
-  house health, per-house timezone for correct day boundaries.
-- **Tasks** — due windows after completion, on fixed weekdays or days of the
-  month, or once, each with flex days; a first date until the first
-  completion; postponing, sleeping tasks and voluntary bonus tasks;
+- **Household structure** — floors and rooms with icons and colours, a
+  cleanliness for each room that follows from its tasks, house health,
+  per-house timezone for correct day boundaries.
+- **Tasks** — due days with a buffer, after completion, on fixed weekdays or
+  days of the month, or once, each with flex days; a first date until the first
+  completion; postponing, sleeping tasks (several at once) and voluntary bonus
+  tasks; templates by room and by topic;
   priorities, energy cost (1–20), step-by-step instructions, sub-task
   checklists, owner-managed categories and per-task visibility (public /
   private / admins only). One form creates and edits tasks and moves them
   between rooms; the task list groups by due date, by room or by person.
-- **Live suggestion** — *Today* and the calendar suggest a day inside each
-  window, 14 days ahead, by each member's energy per day, preferred days and
-  absences; overload is shown, never refused, and a child's daily task limit
-  holds.
+- **Live suggestion** — *Today* and the calendar suggest a day for each task,
+  up to its due day where it fits, 14 days ahead, by each member's energy per
+  day, preferred days and absences; overload is shown, never refused, and a
+  child's daily task limit holds. The week can be printed.
 - **Execution** - Today for every member, early completion, recording work for
   others with shared-work allocation, sub-tasks ticked inside the completion,
   undo, and history entries whose date the recorder or an owner corrects.
@@ -79,7 +81,8 @@ setup, everyday use and planning.
 - **Optional arcade** - five household games with per-game highscores that
   finished chores open one by one (owners set the thresholds and can open
   all); scores only, with no Coins, boosts or planning advantage.
-- **Insights** — key figures, member fairness, the ranking and an activity
+- **Insights** — key figures, cleanliness over time, which tasks get done
+  regularly, member fairness, the ranking over 1, 4 or 12 weeks and an activity
   list with completions, postponements, date changes, deletions and absences.
 - **Quiet defaults** - reminders and sound are off by default; the celebration
   animation is on, and each person can switch it off.
@@ -104,7 +107,7 @@ a Nextcloud instance may still have hosting costs.
 - PHP 8.4.x
 - MySQL/MariaDB, PostgreSQL or SQLite (via Nextcloud's database layer)
 
-ChoreStrike is a **pre-release app (`0.8.0-alpha.5`, internal alpha)**. Its
+ChoreStrike is a **pre-release app (`0.8.0-alpha.6`, internal alpha)**. Its
 first [retained baseline](docs/engineering/deployment.md#first-retained-baseline)
 was adopted on 2026-10-17: from it, updates preserve household data — the
 updates to `0.8.0-alpha.2` on 2026-10-19, `0.8.0-alpha.3` on 2026-10-29 and
@@ -113,7 +116,9 @@ The update to `0.8.0-alpha.5` on 2026-11-24 ran the first five migration
 steps on that baseline: one switches the animation on in every stored
 preference, the others add columns and four tables and fill only the new
 columns. Nothing was deleted, and apart from that switch every stored value
-kept its content.
+kept its content. `0.8.0-alpha.6` is a candidate that has not been deployed yet;
+it carries three more steps, which add one table and a few columns and forget
+the old check values of repeated commands.
 Disposable development installs remain
 fresh-install-only; there is no upgrade promise for them.
 
@@ -174,15 +179,16 @@ instance. Installation and retained-baseline adoption are separate decisions.
 ChoreStrike is a privately maintained, non-commercial open source project,
 not a hosted service.
 
-**v0.8.0-alpha.5 — alpha pre-release.** The core household workflow (setup wizard,
+**v0.8.0-alpha.6 — alpha pre-release.** The core household workflow (setup wizard,
 invitations, tasks with due windows, the live suggestion, Today,
 completion/undo, gamification, insights, optional rewards and the arcade) is
 implemented. Cross-database
 verification and repeated browser gates have passed. The family trial ran on
 the maintainer's family instance from 2026-10-19 and closed on 2026-11-09.
-This version carries the three [simplified-core](docs/concepts/simplified-core.md)
-releases that answer the trial's feedback and has been in household use there
-since 2026-11-24.
+`0.8.0-alpha.5` with the three [simplified-core](docs/concepts/simplified-core.md)
+releases that answer the trial's feedback has been in household use there since
+2026-11-24. This version answers the feedback of those weeks; it is a candidate
+that has not been deployed yet.
 The real-device checklist, voluntary family comprehension,
 the 14-day everyday-use evidence and the final WP9 review remain open.
 Automated passes are not a family-acceptance sign-off. The app is not yet

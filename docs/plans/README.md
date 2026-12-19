@@ -15,9 +15,11 @@ docs/plans/
 ## Lifecycle
 
 Active: [CS-PLAN-092: 0.8.0-alpha.6 — Due Day as the Target, Derived Cleanliness and Everyday Polish](active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
-(Standard A `PASS-WITH-FIXES` 2026-12-08, not started): the due day as the target on *Today* and in the suggestion,
-cleanliness derived from the due days, runtime currency for AIO 15.2.0, catalog content, first
-statistics and five backlog defects; the schema part joins the same release by amendment.
+(Standard A `PASS-WITH-FIXES` 2026-12-08, final Full review `PASS-WITH-FIXES` 2026-12-19, the release
+open): the due day as the target on *Today* and in the suggestion, cleanliness derived from the due
+days with its history, catalog content, first statistics, icons and colours for floors and rooms,
+leaving the household, several tasks put to sleep at once, the printable week, the ranking over
+longer periods and the backlog defects of the round; three migration steps.
 
 Delivered: [CS-PLAN-091: 0.8.0-alpha.5 — Simplified Core, Releases B and C (Derived Windows, Trust, Live Suggestion)](done/cs-plan-091-simplified-core-releases-b-and-c.md)
 (final Full review `PASS-WITH-FIXES` 2026-11-23, qualified on `2fe6cc11` the same day, closing

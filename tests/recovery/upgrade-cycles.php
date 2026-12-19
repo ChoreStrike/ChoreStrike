@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 use OCA\ChoreStrike\BackgroundJob\TimelineJob;
+use OCA\ChoreStrike\Db\CompletedTaskMapper;
 use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\RoomDayMapper;
@@ -16,6 +17,7 @@ use OCA\ChoreStrike\Exception\ValidationException;
 use OCA\ChoreStrike\Service\AppearanceCatalog;
 use OCA\ChoreStrike\Service\CleanlinessHistoryService;
 use OCA\ChoreStrike\Service\CoinMultiplierService;
+use OCA\ChoreStrike\Service\CompletionDateCommand;
 use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\FloorService;
 use OCA\ChoreStrike\Service\RegularityService;
@@ -23,6 +25,7 @@ use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomService;
 use OCA\ChoreStrike\Service\RoomTaskReadService;
 use OCA\ChoreStrike\Service\SuggestionService;
+use OCA\ChoreStrike\Service\TaskCreationService;
 use OCP\IDBConnection;
 use OCP\L10N\IFactory;
 
@@ -57,15 +60,67 @@ function completableRoomTask(int $houseId): array {
 
 function completeAsMom(int $houseId): array {
 	[$roomTaskId, $block] = completableRoomTask($houseId);
-	$result = \OC::$server->get(CompletionService::class)->complete($houseId, 'mom', $roomTaskId, uuid(),
-		$block['cycleKey'], (int)$block['expectedVersion'], [['userId' => 'mom', 'sharePct' => 100]], true);
-	return [$roomTaskId, (string)$block['cycleKey'], (int)$result['completionId']];
+	return [$roomTaskId, (string)$block['cycleKey'], completeCycle($houseId, $roomTaskId, $block)];
+}
+
+/** @param array<string, mixed> $block The room task's cycle block */
+function completeCycle(int $houseId, int $roomTaskId, array $block): int {
+	return (int)\OC::$server->get(CompletionService::class)->complete($houseId, 'mom', $roomTaskId, uuid(),
+		$block['cycleKey'], (int)$block['expectedVersion'], [['userId' => 'mom', 'sharePct' => 100]], true)['completionId'];
+}
+
+/** @return array<string, mixed> The cycle block of one room task */
+function cycleBlock(int $houseId, int $roomTaskId): array {
+	$read = \OC::$server->get(RoomTaskReadService::class);
+	$roomTasks = $read->getHouseRoomTasks($houseId, member($houseId, 'mom'))->roomTasks;
+	$block = $read->cycleFacts($houseId, $roomTasks)[$roomTaskId]['block'] ?? null;
+	check(isset($block['cycleKey']), 'Room task ' . $roomTaskId . ' reads no cycle');
+	return $block;
+}
+
+/**
+ * A cycle an undo left behind later valid work (BUG-UX-018, D-092-40), by
+ * the source build's own commands: the first cycle of a fixed weekly task
+ * is done early and dated to yesterday, the next one is done today, then
+ * the first entry is deleted. Its window is still to come, so the source
+ * build records no miss, and no later pass of it ever would.
+ *
+ * @return string The key of the cycle left behind
+ */
+function seedCycleLeftBehind(int $houseId, DateTimeZone $timeZone): string {
+	$mom = member($houseId, 'mom');
+	$roomId = (int)\OC::$server->get(RoomMapper::class)->findByHouseId($houseId)[0]->getId();
+	$dayKey = static fn (string $offset): string => (new DateTime($offset, $timeZone))->format('Y-m-d');
+	$roomTaskId = (int)\OC::$server->get(TaskCreationService::class)->create($houseId, $mom, [
+		'task' => ['name' => 'Upgrade proof: left behind', 'frequencyType' => 'weekly', 'schedulingMode' => 'static'],
+		'roomId' => $roomId, 'assigneeUserIds' => ['mom'], 'firstDate' => $dayKey('+2 days'),
+	])['roomTask']->getId();
+
+	$first = cycleBlock($houseId, $roomTaskId);
+	check($first['cycleKey'] === 'd' . $dayKey('+2 days'), 'The first cycle is not the one of the first date');
+	$early = completeCycle($houseId, $roomTaskId, $first);
+	$completions = \OC::$server->get(CompletedTaskMapper::class);
+	\OC::$server->get(CompletionDateCommand::class)->changeDate($houseId, $mom, $early, uuid(), $completions->find($early)->getCompletionVersion(), $dayKey('-1 day'));
+	completeCycle($houseId, $roomTaskId, cycleBlock($houseId, $roomTaskId));
+	\OC::$server->get(CompletionService::class)->undo($houseId, $mom, $early, uuid(), $completions->find($early)->getCompletionVersion(), null);
+
+	check(cycleBlock($houseId, $roomTaskId)['cycleKey'] === 'd' . $dayKey('+16 days'), 'The current cycle does not follow the later valid work');
+	check(array_column(closedCycles($roomTaskId), 'cycle_key') === ['d' . $dayKey('+9 days')], 'The source build kept or recorded the cycle that was left behind');
+	return (string)$first['cycleKey'];
+}
+
+/** @return list<array<string, mixed>> The closed cycles of one room task */
+function closedCycles(int $roomTaskId): array {
+	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
+	return $qb->select('*')->from('chorestrike_cycles')
+		->where($qb->expr()->eq('room_task_id', $qb->createNamedParameter($roomTaskId)))->orderBy('id', 'ASC')->executeQuery()->fetchAll();
 }
 
 /**
  * Facts of the derived model as the source build stores them: a coin
  * factor and bonus days the owner set, a completion that closed its cycle
- * and froze both multipliers, and today's stored suggestion.
+ * and froze both multipliers, a cycle an undo left behind, and today's
+ * stored suggestion.
  */
 function seedDerivedFacts(int $houseId): string {
 	member($houseId, 'mom');
@@ -81,10 +136,12 @@ function seedDerivedFacts(int $houseId): string {
 		->where($qb->expr()->eq('completion_id', $qb->createNamedParameter($completionId)))->executeQuery()->fetchAll();
 	check(count($closed) === 1 && (int)$closed[0]['room_task_id'] === $roomTaskId && $closed[0]['cycle_key'] === $cycleKey && $closed[0]['outcome'] === 'done',
 		'The completion did not close exactly its cycle on the source build');
+	$leftBehind = seedCycleLeftBehind($houseId, new DateTimeZone((string)$house->getTimezone()));
 
 	$placed = count(\OC::$server->get(SuggestionService::class)->view($house, new DateTime())->plan->placements());
 	check($placed > 0 && countRows('chorestrike_suggestion_days') === 1, 'The source build did not store today\'s suggestion once');
-	return 'coin factor 2, a bonus day, a completion that closed cycle ' . $cycleKey . ' and today\'s suggestion stored by the source build';
+	return 'coin factor 2, a bonus day, a completion that closed cycle ' . $cycleKey . ', cycle ' . $leftBehind
+		. ' left behind by an undo and today\'s suggestion stored by the source build';
 }
 
 /**
@@ -134,6 +191,43 @@ function postcheckDerived(int $houseId): string {
 	}
 	return 'closed cycles of the source build counted in the statistics: ' . count($closedBefore) . '; today read live and stored once for ' . $written
 		. ' rooms; a completion closed cycle ' . $cycleKey . ' and the stored day follows the live reading; the timeline job ran';
+}
+
+/**
+ * The cycles the source build left behind (BUG-UX-018, D-092-40). The pass
+ * of the update day, which has run, leaves one whose window is still to
+ * come alone. The first pass after that window records it as missed, once,
+ * with the window its completion froze and for the member responsible; no
+ * Coin moves. Other fixed cycles that nobody did by then are missed in the
+ * same pass, so the answer names both numbers.
+ */
+function postcheckLeftBehind(int $houseId): string {
+	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
+	$keyOf = static fn (array $row): string => $row['room_task_id'] . ':' . $row['cycle_key'];
+	$closed = array_flip(array_map($keyOf, $before['chorestrike_cycles']));
+	$left = array_values(array_filter($before['chorestrike_completed_tasks'], static fn (array $row): bool => $row['undone_at'] !== null
+		&& str_starts_with((string)$row['cycle_key'], 'd') && !isset($closed[$keyOf($row)])));
+	check(count($left) === 1, 'The source build must leave exactly one cycle behind');
+	$roomTaskId = (int)$left[0]['room_task_id'];
+	$recorded = static fn (): array => array_values(array_filter(closedCycles($roomTaskId), static fn (array $row): bool => $row['cycle_key'] === $left[0]['cycle_key']));
+	check($recorded() === [], 'The pass of the update day recorded a cycle whose window is still to come');
+
+	$house = \OC::$server->get(HouseMapper::class)->find($houseId);
+	$entries = countRows('chorestrike_wallet_entries');
+	$cycles = countRows('chorestrike_cycles');
+	$after = (new DateTime(day($left[0]['window_end_on']) . ' 12:00:00', new DateTimeZone((string)$house->getTimezone())))->modify('+1 day');
+	$job = \OC::$server->get(TimelineJob::class);
+	$job->reconcileAt($after);
+	$missed = countRows('chorestrike_cycles') - $cycles;
+	$rows = $recorded();
+	check(count($rows) === 1 && $rows[0]['outcome'] === 'missed' && $rows[0]['completion_id'] === null, 'The cycle left behind is not recorded as missed once');
+	check(day($rows[0]['window_start_on']) === day($left[0]['window_start_on']) && day($rows[0]['window_end_on']) === day($left[0]['window_end_on']),
+		'The miss does not carry the window its completion froze');
+	check(json_decode((string)$rows[0]['responsible'], true) === [(int)member($houseId, 'mom')->getWalletId()], 'The miss does not count for the member responsible');
+	$job->reconcileAt($after);
+	check(countRows('chorestrike_cycles') === $cycles + $missed, 'A second pass recorded a miss again');
+	check(countRows('chorestrike_wallet_entries') === $entries, 'Recording misses moved Coins');
+	return 'cycles left behind before the update and recorded as missed by the first pass after their window: 1 of 1, among ' . $missed . ' misses of that pass';
 }
 
 /**

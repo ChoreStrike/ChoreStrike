@@ -130,7 +130,7 @@ describe('frozen runtime inventory', () => {
 		expect(aio.nextcloud.version).toBe('35.0.4')
 		expect(aio.previous.version).toBe('35.0.3')
 		// AIO v15.3.2 ships the primary row's patch: one identity, the AIO stage adds Redis.
-		expect(inventoryHash(aio)).toBe('ceab7b61c412add577e53a783ece190d84a07588d3aca4f540ab5d38ccee255d')
+		expect(inventoryHash(aio)).toBe('de480f1b69693087a7ebc9da320f77aaef3f92d56c1c5bc7ce98b3cfd9c54e51')
 		expect(inventoryHash(primary)).toBe(inventoryHash(aio))
 		expect(value).toEqual(frozen)
 		expect(() => selectRuntime(value, 'unknown')).toThrow('runtime selector')
@@ -194,8 +194,8 @@ describe('pinned update-source (previous patch) selection', () => {
 		expect(previousAio.nextcloud.version).toBe('35.0.3')
 		expect(previousAio.notifications).toEqual(previousPrimary.notifications)
 		expect(previousAio.viewer).toEqual(previousPrimary.viewer)
-		expect(selectionHash(currentPrimary)).toBe('ceab7b61c412add577e53a783ece190d84a07588d3aca4f540ab5d38ccee255d')
-		expect(selectionHash(previousPrimary)).toBe('552c188ecde1053949e705b116619648cd3b24f615869fc0d76b94d451ca8301')
+		expect(selectionHash(currentPrimary)).toBe('de480f1b69693087a7ebc9da320f77aaef3f92d56c1c5bc7ce98b3cfd9c54e51')
+		expect(selectionHash(previousPrimary)).toBe('ec66d2e6411de1d2962cf1819b40cfeb51ff9a8307ff77bf3d1e577a279a6fd3')
 		// Both rows hold the same patches (since AIO v15.1.1): same identities, row-aware image names.
 		expect(selectionHash(currentAio)).toBe(selectionHash(currentPrimary))
 		expect(selectionHash(previousAio)).toBe(selectionHash(previousPrimary))

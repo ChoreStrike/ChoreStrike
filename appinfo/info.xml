@@ -9,17 +9,17 @@ ChoreStrike turns household chores into a fun, cooperative game.
 
 **Features:**
 - 🏠 Organize tasks by rooms and floors
-- 📅 Smart scheduling with flexible planning options
-- 🎯 Agreements, fair shares and absences
+- 📅 Due days with a buffer and a suggestion for every day
+- 🎯 Fair shares, preferred days and absences
 - 🏅 Rhythm medals and household weekly goals
 - 👥 Multi-user support with opt-in weekly recognition
 - 🌍 Multilingual (German, English, more to come)
 - 📊 Track progress with House Health and room cleanliness
 
-Complete agreed tasks, build a steady rhythm and keep your home tidy together. Perfect for families and roommates!
+Complete your tasks, build a steady rhythm and keep your home tidy together. Perfect for families and roommates!
     ]]></description>
 
-    <version>0.8.0-alpha.5</version>
+    <version>0.8.0-alpha.6</version>
     <licence>MIT</licence>
     <default_language>de</default_language>
     
@@ -75,10 +75,11 @@ Complete agreed tasks, build a steady rhythm and keep your home tidy together. P
         dispatches at most one combined opt-in summary per person and
         day. TimelineJob (CS-PLAN-091 WP-B1, ADR-021) records fixed cycles
         that stopped being current as missed, repairs the next-due
-        projection, reconciles closed weeks and drops old suggestion
-        snapshots — never awards, credits or notifications. Late cron runs
-        reconcile missed history from the immutable rule inputs; a stopped
-        cron never forces a write on GET.
+        projection, reconciles closed weeks, keeps the cleanliness of the
+        day (ADR-025) and drops old suggestion snapshots — never awards,
+        credits or notifications. Late cron runs reconcile missed history
+        from the immutable rule inputs; a stopped cron never forces a write
+        on GET.
     -->
     <backgroundjobs>
         <job>OCA\ChoreStrike\BackgroundJob\DailyNotificationJob</job>

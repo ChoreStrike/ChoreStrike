@@ -310,7 +310,8 @@ function postcheckReceipts(int $houseId, string $oldCommand): string {
 function postcheck(): string {
 	$fixture = json_decode((string)file_get_contents(FIXTURE), true, 512, JSON_THROW_ON_ERROR);
 	$houseId = (int)$fixture['houseId'];
-	return postcheckReceipts($houseId, (string)$fixture['command']) . '; ' . postcheckDerived($houseId) . '; ' . postcheckAppearance($houseId);
+	return implode('; ', [postcheckReceipts($houseId, (string)$fixture['command']), postcheckDerived($houseId),
+		postcheckLeftBehind($houseId), postcheckAppearance($houseId)]);
 }
 
 $mode = $argv[1] ?? '';

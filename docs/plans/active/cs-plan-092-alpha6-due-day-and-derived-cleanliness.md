@@ -42,7 +42,8 @@
 > D-092-92 by the operator). The runtime is promoted to AIO 15.3.2 with Nextcloud 35.0.4
 > (2026-12-19, D-092-93, D-092-94), both rows requalified. Final Full review
 > `PASS-WITH-FIXES` 2026-12-19 (D-092-95 and D-092-96 by the operator; the first adds a
-> third schema step); WP-G is next.
+> third schema step). WP-G in progress since 2026-12-19: the candidate is prepared
+> (D-092-97 to D-092-99), its qualification runs on the committed candidate.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1025,6 +1026,28 @@ Taken at the amendment:
   refuse a member who left; the deletion of a room task also checks role and visibility there.
   The rule is written down in `security.md`.
 
+### Decisions for the candidate (WP-G, 2026-12-19)
+
+- **D-092-97 The candidate:** the app metadata moves to `0.8.0-alpha.6`. The changelog has one
+  section for the version under *Unreleased*, marked as a candidate; it gets its dated heading
+  once the deployment is verified. README and screenshots describe the candidate, while the
+  roadmap, the documentation map and the deployment guide keep naming `0.8.0-alpha.5` as the
+  installed build until the record of the deployment. The description in `appinfo/info.xml`
+  still promised agreements, which left with `0.8.0-alpha.5`; it now names the due day, the
+  buffer and the suggestion.
+- **D-092-98 The republished PHP image (RF-092-06):** both rows take the new digest of
+  `php:8.4.29-apache` from 2026-12-19. PHP, Nextcloud and every other component stay, so the
+  inventory's selection changes only by that digest. The four images are rebuilt from it, and
+  the qualification of the candidate runs on them.
+- **D-092-99 What P4 counts (D-092-40):** the fixture of the app-upgrade proof had no cycle that
+  an undo left behind, so the number was always missing. The source build now makes one with its
+  own commands: the first round of a fixed weekly task done early and dated to yesterday, the
+  next one done today, the first entry deleted. The candidate's pass of the update day leaves it
+  alone, because its window is still to come; the first pass after that window records it as
+  missed, once, for the member responsible and without moving Coins, and the summary of the proof
+  names the number. For the installed household the deployment guide has a read-only query that
+  gives the most rounds the first pass can record.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -1691,7 +1714,7 @@ WP-G, not before.
 - [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
       in CI; the inventory names the latest stable AIO release, the one in production, and the
       latest upstream stable at the promotion (D-092-11, D-092-93); the advisories of WP-R are resolved in range.
-      (Open for CI, which runs the check from `master`, and for RF-092-06.)
+      (Open for CI, which runs the check from `master`.)
 - [x] Catalog content as picked by the operator; the level switch works in the picker
       (FEAT-UX-043).
 - [x] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
@@ -1789,12 +1812,14 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       of copying it a third time.
       *Fixed in H7 (D-092-89):* `EvaluationPeriods::WEEKS`, `usePeriodSwitch.js` with
       the periods and the switch of all three sections, and `definePeriodReadStore()`.
-- [ ] **RF-092-06 (WP-G, final Full review, minor):** during the final review Docker Hub
+- [x] **RF-092-06 (WP-G, final Full review, minor):** during the final review Docker Hub
       republished `php:8.4.29-apache`, the same PHP with a new digest, so
       `test:runtime:check` reports `moved-php-image` a few hours after the promotion. The
       candidate of WP-G takes the new digest into `docker/test-runtime.json` and rebuilds the
       images before its gates, which run on both rows anyway; the check reports `current`
       again right before the deployment (D-092-93).
+      *Taken 2026-12-19 (D-092-98):* the inventory names the new digest and the four images are
+      rebuilt and verified; the check reported no drift.
 
 ## Review Outcome
 
