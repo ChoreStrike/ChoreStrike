@@ -43,8 +43,11 @@
 > (2026-12-19, D-092-93, D-092-94), both rows requalified. Final Full review
 > `PASS-WITH-FIXES` 2026-12-19 (D-092-95 and D-092-96 by the operator; the first adds a
 > third schema step). WP-G in progress since 2026-12-19: the candidate `605e398e` is prepared
-> (D-092-97 to D-092-99), passed its qualification and was exported the same day (D-092-100,
-> D-092-101 by the operator); the deployment and its record are open.
+> (D-092-97 to D-092-99), passed its qualification, was exported (D-092-100, D-092-101 by the
+> operator) and deployed the same day; the preliminary record is imported 2026-12-20. The report
+> found RF-092-08 (no background job was ever registered); its fix ships on its own as
+> `0.8.0-alpha.7` (operator, D-092-102), whose candidate is prepared 2026-12-20 (D-092-103 to
+> D-092-105) and not qualified yet.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1060,6 +1063,28 @@ Taken at the amendment:
   cleanliness, the rounds an undo left behind, the downgrade boundary, BUG-UX-020 and the two
   bounded audit chains of TECH-DEPS-001.
 
+### Decisions for the second candidate (WP-G, 2026-12-20)
+
+- **D-092-102 The fix ships on its own (operator, 2026-12-20):** RF-092-08 goes out directly as
+  `0.8.0-alpha.7` instead of waiting for the next planned release. The candidate holds that fix,
+  the checks that go with it and the preparation of the release, no other app change. Export,
+  deployment, merge and push stay separate steps.
+- **D-092-103 The PHP image's index:** the inventory takes the index digest `54b559e3…`, whose
+  `linux/amd64` image is the pinned `bacabc3a…`. The four images are rebuilt and the
+  qualification runs on them, so the runtime check reports no drift and D-092-100 ends with
+  `605e398e`.
+- **D-092-104 What P4 proves:** the installed build is now `0.8.0-alpha.6`, so P4 updates from
+  `605e398e`. This is its first update without a migration step; the runner requires exactly the
+  candidate's unpinned steps instead of at least one. Both jobs are missing from Nextcloud's job
+  list before the update and in it afterwards, every stored row is identical, and then
+  Nextcloud's own `cron.php` does the first pass on a household whose jobs never ran: an
+  untouched weekly task gets exactly its missed rounds and a sleeper past its wake day wakes, with
+  its rounds one pass later; work, wallets and Coins stay.
+- **D-092-105 The record before the candidate:** the operator's report on `0.8.0-alpha.6` is
+  imported as preliminary, because P4's source, the pinned migrations and the handoff need the
+  verified installed build. The production smoke and the second log check follow with the next
+  report.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -1859,8 +1884,9 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       with these changes, both jobs started and one cleanliness row stored on each, and the new
       check rejects the exported `0.8.0-alpha.6` package; Jest 200 suites / 2902 tests. The full
       backend suites and the browser gate were not repeated; they belong to the next candidate.
-      **Open:** the operator decides whether the fix ships alone under a new version or with the
-      next planned release. The installed `0.8.0-alpha.6` stays without jobs until then.
+      **Release:** on its own as `0.8.0-alpha.7` (operator, D-092-102). Open until that version
+      is deployed and the operator's report shows both jobs registered and `room_days` filled; the
+      installed `0.8.0-alpha.6` stays without jobs until then.
 
 ## Review Outcome
 
@@ -2250,5 +2276,22 @@ D-092-100 and D-092-101.)
   byte-identical with the qualified run, the exchange's rules read before the export, package and
   notes checked for private content. At the export the source commit was not yet on `master` or
   the public remote.
-- **Next:** the operator's deployment and its verified record, each on its own approval; no merge
-  or push before.
+- **Next (done 2026-12-19 and 2026-12-20):** the operator's deployment and its verified record.
+
+**Deployment record, 2026-12-19 (WP-G), imported 2026-12-20 as preliminary.** The plan stays
+active for `0.8.0-alpha.7` and the closing review.
+
+- **Deployment:** `0.8.0-alpha.5` → `0.8.0-alpha.6` on AIO 15.3.2 / Nextcloud 35.0.4, ChoreStrike
+  the only updated app, the steps `1039` to `1041` executed, 34 applied steps, 35 app tables,
+  every earlier column unchanged except `commands.payload_hash`, the queries as expected. No new
+  baseline adoption; the three steps are immutable and pinned. Full record in
+  [deployment.md](../../engineering/deployment.md#update-to-080-alpha6-2026-12-19).
+- **Verification before import:** the report was read in full and holds no host, account, path or
+  infrastructure detail. Checked independently: archive, manifest and identity hashes equal in the
+  report, the exchange copy and the local run `mxu89zci`; the three installed SHA-256 equal the
+  package manifest and Git at `605e398`; 625 files, 1406 source blobs and 315 directories; no
+  change in `lib/` since; the missing job registration, reproduced with the exported package.
+- **Not verifiable from here, recorded as operator-reported:** the installation, the snapshots, the
+  query results, the log and the state of the job list on the instance.
+- **Still open per the report:** the production smoke, a second log check after household use, the
+  real-device checklist (CS-PLAN-080) and the release that registers the jobs (RF-092-08).

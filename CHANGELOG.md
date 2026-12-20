@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed after 0.8.0-alpha.6
+### App Version 0.8.0-alpha.7 — Background Jobs (candidate, not deployed)
+
+One fix, shipped on its own: the app's background jobs run for the first time.
+Nothing else changes for the household, no migration step runs, and the 34
+applied migrations stay unchanged. The app metadata moves from `0.8.0-alpha.6`
+to `0.8.0-alpha.7`, and that update registers the jobs. The version gets its
+dated heading once the deployment is verified.
+
+- **Qualification:** gates run on the latest upstream Nextcloud (35.0.4) and on
+  the Nextcloud of the current AIO release v15.3.2 (35.0.4 with PHP 8.4.29,
+  Redis for sessions, cache and locking).
+
+#### Fixed after 0.8.0-alpha.6
 
 - **The background jobs run:** up to `0.8.0-alpha.6` Nextcloud never registered
   them, because the app's metadata named them in an element Nextcloud does not
@@ -20,7 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   task whose day has passed by hand before the update; otherwise the rounds it
   slept through since that day count as missed.
 
-### App Version 0.8.0-alpha.6 — Due Day, Derived Cleanliness and Everyday Polish (candidate, not deployed)
+## [0.8.0-alpha.6] - 2026-12-19
+
+### Due Day, Derived Cleanliness and Everyday Polish
+
+Deployed on 2026-12-19 as an app update on the retained baseline; the data
+change matched the expectation exactly. The background jobs did not run on this
+version either; what depends on them starts with the next one.
 
 The answer to the first weeks of everyday use of `0.8.0-alpha.5`: every task
 names the day it is due and treats the days after it as a buffer, the
@@ -31,8 +49,7 @@ adds the table of the daily cleanliness, the icon and colour columns of floors
 and rooms and two indexes; `1040` forgets the old check values of repeated
 commands; `1041` adds a column to the wallets that remembers ended
 memberships. Nothing is deleted, no completion, Coin or streak is rewritten, and
-the 31 applied migrations stay unchanged. The version gets its dated heading
-once the deployment is verified.
+the 31 applied migrations stay unchanged.
 
 - **Qualification:** gates run on the latest upstream Nextcloud (35.0.4) and on
   the Nextcloud of the current AIO release v15.3.2 (35.0.4 with PHP 8.4.29,

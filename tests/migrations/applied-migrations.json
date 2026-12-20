@@ -45,6 +45,16 @@
         { "id": "1037Date20261118000000", "sha256": "62be4eb7786e41ea273f732b4ccd058c88c57634019c9d135dbbb43b6774d93b" },
         { "id": "1038Date20261121000000", "sha256": "bfd904f8565778c5f433eef5d4b4cf7339e7257ccb6f1d07f242e100c592ed90" }
       ]
+    },
+    {
+      "version": "0.8.0-alpha.6",
+      "adopted": "2026-12-19",
+      "record": "docs/engineering/deployment.md#update-to-080-alpha6-2026-12-19",
+      "migrations": [
+        { "id": "1039Date20261217000000", "sha256": "e43c206b62ce4938177f9ab5ee3287a6e07b4287780bdfaf3d666549d5373002" },
+        { "id": "1040Date20261217000000", "sha256": "1a652a53a859606af4966270bc794f9049b79a76d505bc06422374f8d6fdfd2d" },
+        { "id": "1041Date20261219000000", "sha256": "19f4af3dd686c0a1c45a737ec900a6ee38de719f7d9a76e7e1cfe94047ea1947" }
+      ]
     }
   ]
 }

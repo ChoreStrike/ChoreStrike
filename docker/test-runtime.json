@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "status": "qualified",
-  "verifiedAt": "2026-12-19",
+  "verifiedAt": "2026-12-20",
   "platform": "linux/amd64",
   "nextcloud": {
     "version": "35.0.4",
@@ -36,7 +36,7 @@
   "php": {
     "version": "8.4.29",
     "image": "php:8.4.29-apache",
-    "digest": "sha256:0fb9e06be4810e6d04e9e2dc8c2e9d0b419be433f15a2eb9913d1eaf1f76b49e",
+    "digest": "sha256:54b559e39b20e078bd045e26a7b356aa16a04de3c34df7a22241120353d0d3fd",
     "platformDigest": "sha256:bacabc3a29488e6f80a255cdc53429286c9ff7317015d814fa6620991e97afa2"
   },
   "composer": {

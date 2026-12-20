@@ -71,6 +71,14 @@ describe('applied migration immutability guard', () => {
 		expect(entry.migrations.map(migration => [migration.id, migration.sha256])).toEqual(rows)
 	})
 
+	it('pins the three steps the 0.8.0-alpha.6 update applied exactly as recorded', () => {
+		const entry = inventoryEntry('0.8.0-alpha.6')
+		const rows = recordedRows('#### Update to 0.8.0-alpha.6 (2026-12-19)')
+		expect(entry).toMatchObject({ adopted: '2026-12-19', record: 'docs/engineering/deployment.md#update-to-080-alpha6-2026-12-19' })
+		expect(rows.map(([id]) => id)).toEqual(['1039Date20261217000000', '1040Date20261217000000', '1041Date20261219000000'])
+		expect(entry.migrations.map(migration => [migration.id, migration.sha256])).toEqual(rows)
+	})
+
 	it('finds every applied migration unchanged in lib/Migration', () => {
 		expect(checkAppliedMigrations(loadAppliedMigrations())).toEqual([])
 	})

@@ -12,14 +12,13 @@ use OCA\ChoreStrike\Db\FloorMapper;
 use OCA\ChoreStrike\Db\HouseMapper;
 use OCA\ChoreStrike\Db\RoomDayMapper;
 use OCA\ChoreStrike\Db\RoomMapper;
-use OCA\ChoreStrike\Exception\ForbiddenException;
-use OCA\ChoreStrike\Exception\ValidationException;
-use OCA\ChoreStrike\Service\AppearanceCatalog;
+use OCA\ChoreStrike\Db\RoomTaskMapper;
 use OCA\ChoreStrike\Service\CleanlinessHistoryService;
 use OCA\ChoreStrike\Service\CoinMultiplierService;
 use OCA\ChoreStrike\Service\CompletionDateCommand;
 use OCA\ChoreStrike\Service\CompletionService;
 use OCA\ChoreStrike\Service\FloorService;
+use OCA\ChoreStrike\Service\HouseService;
 use OCA\ChoreStrike\Service\RegularityService;
 use OCA\ChoreStrike\Service\RoomCleanliness;
 use OCA\ChoreStrike\Service\RoomService;
@@ -27,14 +26,12 @@ use OCA\ChoreStrike\Service\RoomTaskReadService;
 use OCA\ChoreStrike\Service\SuggestionService;
 use OCA\ChoreStrike\Service\TaskCreationService;
 use OCP\IDBConnection;
-use OCP\L10N\IFactory;
 
-// The derived model and the appearance of floors and rooms in the P4
-// app-upgrade proof (ADR-021, ADR-024, ADR-025, FEAT-UX-055). Functions
-// only, loaded by `upgrade-fixture.php` after its target guard; it runs
-// nothing itself. `seedDerivedFacts` runs on the source build and names
-// only what `0.8.0-alpha.5` has; the postchecks call services the
-// candidate alone has.
+// The derived model and the first pass of the background jobs in the P4
+// app-upgrade proof (ADR-021, ADR-024, ADR-025, RF-092-08). Functions only,
+// loaded by `upgrade-fixture.php` after its target guard; it runs nothing
+// itself. The `seed…` functions run on the source build and name only what
+// `0.8.0-alpha.6` has.
 
 /**
  * The first room task with an open cycle that was never completed, so no
@@ -144,14 +141,123 @@ function seedDerivedFacts(int $houseId): string {
 		. ' left behind by an undo and today\'s suggestion stored by the source build';
 }
 
+/** Moves stored days into the past, which no command of the app can do. */
+function backdate(string $table, int $id, array $values): void {
+	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
+	$qb->update($table)->where($qb->expr()->eq('id', $qb->createNamedParameter($id)));
+	foreach ($values as $column => $value) {
+		$qb->set($column, $qb->createNamedParameter($value));
+	}
+	check($qb->executeStatement() === 1, 'No row to backdate in ' . $table);
+}
+
+/**
+ * What a build without background jobs leaves on an installation (RF-092-08):
+ * a weekly task on fixed days that nobody touched since its first round 24
+ * days ago, with no missed round recorded, and one that still sleeps although
+ * its wake day was 20 days ago.
+ *
+ * @return array{neglected: int, asleep: int} Their room task ids
+ */
+function seedNeverTouched(int $houseId): array {
+	$timeZone = new DateTimeZone((string)\OC::$server->get(HouseMapper::class)->find($houseId)->getTimezone());
+	$dayKey = static fn (string $offset): string => (new DateTime($offset, $timeZone))->format('Y-m-d');
+	$mom = member($houseId, 'mom');
+	$roomId = (int)\OC::$server->get(RoomMapper::class)->findByHouseId($houseId)[0]->getId();
+	$ids = [];
+	foreach (['neglected', 'asleep'] as $name) {
+		$ids[$name] = (int)\OC::$server->get(TaskCreationService::class)->create($houseId, $mom, [
+			'task' => ['name' => 'Upgrade proof: ' . $name, 'frequencyType' => 'weekly', 'schedulingMode' => 'static'],
+			'roomId' => $roomId, 'assigneeUserIds' => ['mom'], 'firstDate' => $dayKey('+4 days'),
+		])['roomTask']->getId();
+		backdate('chorestrike_room_tasks', $ids[$name], ['anchor_on' => $dayKey('-24 days'), 'created_at' => $dayKey('-40 days') . ' 08:00:00']);
+	}
+	backdate('chorestrike_room_tasks', $ids['asleep'], ['sleeping_since' => $dayKey('-25 days') . ' 08:00:00', 'wake_on' => $dayKey('-20 days')]);
+	backdate('chorestrike_houses', $houseId, ['cycles_from' => $dayKey('-26 days')]);
+	check(closedCycles($ids['neglected']) === [] && closedCycles($ids['asleep']) === [], 'A round of an untouched task is recorded already');
+	return $ids;
+}
+
+/** An icon and colours the owner chose, and a wallet that remembers a member who left: the columns `0.8.0-alpha.6` added, filled. */
+function seedPlacesAndDeparture(int $houseId): void {
+	member($houseId, 'mom');
+	$floors = \OC::$server->get(FloorMapper::class);
+	$rooms = \OC::$server->get(RoomMapper::class);
+	$floor = $floors->findByHouseId($houseId)[0];
+	$room = $rooms->findByHouseId($houseId)[0];
+	\OC::$server->get(FloorService::class)->updateFloor((int)$floor->getId(), $floor->getName(), ['icon' => 'Home', 'color' => 'teal']);
+	\OC::$server->get(RoomService::class)->updateRoom((int)$room->getId(), $room->getName(), ['color' => 'pink']);
+	check($floors->find((int)$floor->getId())->getIcon() === 'Home' && $rooms->find((int)$room->getId())->getColor() === 'pink', "The owner's choice did not hold on the source build");
+
+	$walletId = (int)member($houseId, 'friend')->getWalletId();
+	\OC::$server->get(HouseService::class)->leaveHouse($houseId);
+	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
+	$former = $qb->select('former_member_ids')->from('chorestrike_wallets')->where($qb->expr()->eq('id', $qb->createNamedParameter($walletId)))->executeQuery()->fetchOne();
+	check(is_string($former) && $former !== '', 'The wallet of the member who left does not remember the membership');
+}
+
+/** @return list<string> The keys of the missed rounds of one room task, oldest first */
+function missedKeys(int $roomTaskId): array {
+	$missed = array_filter(closedCycles($roomTaskId), static fn (array $row): bool => $row['outcome'] === 'missed' && $row['completion_id'] === null);
+	$keys = array_column($missed, 'cycle_key');
+	sort($keys);
+	return $keys;
+}
+
+/**
+ * The first real run of the background jobs on the upgraded household, done
+ * by Nextcloud's own `cron.php` (RF-092-08). It records every missed round
+ * of the untouched task, wakes the overdue sleeper as of its wake day and
+ * stores the cleanliness of today once per room; the pass after it records
+ * the sleeper's rounds since its wake day. Work, wallets, Coins and the
+ * stored days stay as they are, no digest slot of an earlier day appears,
+ * and a third pass changes nothing.
+ */
+function firstPass(): string {
+	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
+	$fixture = json_decode((string)file_get_contents(FIXTURE), true, 512, JSON_THROW_ON_ERROR);
+	$house = \OC::$server->get(HouseMapper::class)->find((int)$fixture['houseId']);
+	$timeZone = new DateTimeZone((string)$house->getTimezone());
+	$dayKey = static fn (string $offset): string => (new DateTime($offset, $timeZone))->format('Y-m-d');
+	check(array_filter(jobRuns(), static fn (?int $run): bool => $run === null || $run === 0) === [], 'The cron run did not start both background jobs');
+
+	check(missedKeys((int)$fixture['neglected']) === ['d' . $dayKey('-24 days'), 'd' . $dayKey('-17 days'), 'd' . $dayKey('-10 days')],
+		'The first pass did not record exactly the three missed rounds of the untouched task');
+	$asleep = \OC::$server->get(RoomTaskMapper::class)->find((int)$fixture['asleep']);
+	check($asleep->getSleepingSince() === null && $asleep->getWakeOn() === null, 'The overdue sleeper did not wake');
+	check(missedKeys((int)$fixture['asleep']) === [], 'The pass that wakes a task already recorded its rounds');
+	$job = \OC::$server->get(TimelineJob::class);
+	$job->reconcileAt(new DateTime());
+	check(missedKeys((int)$fixture['asleep']) === ['d' . $dayKey('-17 days'), 'd' . $dayKey('-10 days')],
+		'The woken task does not carry exactly the missed rounds since its wake day');
+
+	$after = snapshot();
+	foreach (['chorestrike_completed_tasks', 'chorestrike_work_shares', 'chorestrike_wallets', 'chorestrike_wallet_entries', 'chorestrike_tasks', 'chorestrike_pauses'] as $table) {
+		check($after[$table] === $before[$table], 'The first pass changed ' . $table);
+	}
+	$rowsOf = static fn (array $rows): array => array_map(static fn (array $row): string => json_encode($row, JSON_THROW_ON_ERROR), $rows);
+	check(array_diff($rowsOf($before['chorestrike_cycles']), $rowsOf($after['chorestrike_cycles'])) === [], 'The first pass changed a closed cycle');
+	check(array_diff($rowsOf($before['chorestrike_room_days']), $rowsOf($after['chorestrike_room_days'])) === [], 'The first pass changed a stored day');
+	$today = array_filter($after['chorestrike_room_days'], static fn (array $row): bool => (string)$row['day_key'] === $dayKey('now'));
+	check($today !== [] && count($after['chorestrike_room_days']) === count($before['chorestrike_room_days']) + count($today), 'The first pass did not store today once per room with a value');
+	foreach ($after['chorestrike_digest_slots'] as $slot) {
+		check((string)$slot['local_day'] >= $dayKey('now'), 'The first pass created a digest slot of an earlier day');
+	}
+
+	$job->reconcileAt(new DateTime());
+	check(snapshot() === $after, 'A third pass changed something');
+	return 'cron started both jobs; 3 missed rounds of the untouched task recorded and, one pass later, 2 of the woken sleeper, '
+		. (count($after['chorestrike_cycles']) - count($before['chorestrike_cycles'])) . ' misses in all; today stored once for ' . count($today)
+		. ' rooms; work, wallets and Coins unchanged; a third pass changed nothing';
+}
+
 /**
  * The derived model on the upgraded rows, through the candidate's
  * services. The cycle the source build closed counts in the statistics.
- * The cleanliness history is empty and reads today live; the first pass
- * stores today once per room that has a value and a second one writes
- * nothing. A completion closes its cycle, and afterwards the stored day
- * is again the live reading. The timeline job runs on the upgraded
- * household. No row the source build stored about work disappears.
+ * The cleanliness history reads today live, and the day the first pass
+ * stored needs no second write. A completion closes its cycle, and
+ * afterwards the stored day is again the live reading. No row the source
+ * build stored about work disappears.
  */
 function postcheckDerived(int $houseId): string {
 	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
@@ -168,13 +274,10 @@ function postcheckDerived(int $houseId): string {
 	check($closedBefore !== [], 'The populated source holds no closed cycle');
 
 	$history = \OC::$server->get(CleanlinessHistoryService::class);
-	check(countRows('chorestrike_room_days') === 0, 'A day was stored before the first pass');
 	$view = $history->forHouse($house, 4, $now);
-	check($view['firstDay'] === null && count($view['days']) === 28 && end($view['house']) !== null
-		&& count($view['rooms']) === count($before['chorestrike_rooms']), 'The upgraded household does not read its cleanliness of today');
-	$written = $history->record($house, $now);
-	check($written > 0 && countRows('chorestrike_room_days') === $written, 'The first pass did not store today once per room with a value');
-	check($history->record($house, $now) === 0, 'A second pass wrote the day again');
+	check($view['firstDay'] !== null && count($view['days']) === 28 && end($view['house']) !== null
+		&& count($view['rooms']) === count($before['chorestrike_rooms']), 'The upgraded household does not read its cleanliness');
+	check($history->record($house, $now) === 0, 'The day of the first pass was written again');
 
 	[, $cycleKey] = completeAsMom($houseId);
 	check($history->record($house, $now) <= 1, 'A completion changed the day of more than its room');
@@ -184,13 +287,14 @@ function postcheckDerived(int $houseId): string {
 	ksort($stored);
 	check($live === $stored, 'The stored day is not the live reading');
 
+	$days = countRows('chorestrike_room_days');
 	\OC::$server->get(TimelineJob::class)->reconcileAt($now);
-	check(countRows('chorestrike_room_days') === count($stored), 'The timeline job stored the day again');
+	check(countRows('chorestrike_room_days') === $days, 'The timeline job stored the day again');
 	foreach (['chorestrike_completed_tasks' => 1, 'chorestrike_cycles' => 1, 'chorestrike_work_shares' => 1, 'chorestrike_room_tasks' => 0, 'chorestrike_tasks' => 0] as $table => $added) {
 		check(countRows($table) >= count($before[$table]) + $added, 'Rows of the source build are missing in ' . $table);
 	}
-	return 'closed cycles of the source build counted in the statistics: ' . count($closedBefore) . '; today read live and stored once for ' . $written
-		. ' rooms; a completion closed cycle ' . $cycleKey . ' and the stored day follows the live reading; the timeline job ran';
+	return 'closed cycles of the source build counted in the statistics: ' . count($closedBefore)
+		. '; a completion closed cycle ' . $cycleKey . ' and the stored day follows the live reading; the timeline job ran';
 }
 
 /**
@@ -228,50 +332,4 @@ function postcheckLeftBehind(int $houseId): string {
 	check(countRows('chorestrike_cycles') === $cycles + $missed, 'A second pass recorded a miss again');
 	check(countRows('chorestrike_wallet_entries') === $entries, 'Recording misses moved Coins');
 	return 'cycles left behind before the update and recorded as missed by the first pass after their window: 1 of 1, among ' . $missed . ' misses of that pass';
-}
-
-/**
- * Icons and colours on the upgraded household (FEAT-UX-055): what the
- * source build stored reads as automatic, the owner's choice holds and
- * goes back to automatic, a value outside the catalog is refused before a
- * write, and a member's choice is refused.
- */
-function postcheckAppearance(int $houseId): string {
-	$floors = \OC::$server->get(FloorMapper::class);
-	$rooms = \OC::$server->get(RoomMapper::class);
-	$floor = $floors->findByHouseId($houseId)[0] ?? null;
-	$room = $rooms->findByHouseId($houseId)[0] ?? null;
-	check($floor !== null && $room !== null, 'The populated source holds no floor or room');
-	check($floor->getIcon() === null && $floor->getColor() === null && $room->getColor() === null, 'A floor or room of the source build is not automatic');
-	$floorId = (int)$floor->getId();
-	$roomId = (int)$room->getId();
-	$icon = $room->getIcon();
-
-	member($houseId, 'mom');
-	\OC::$server->get(FloorService::class)->updateFloor($floorId, $floor->getName(), ['icon' => 'Home', 'color' => 'teal']);
-	$roomService = \OC::$server->get(RoomService::class);
-	$roomService->updateRoom($roomId, $room->getName(), ['color' => 'pink']);
-	$stored = $floors->find($floorId);
-	check($stored->getIcon() === 'Home' && $stored->getColor() === 'teal' && $stored->getName() === $floor->getName(), "The owner's choice for a floor did not hold");
-	$stored = $rooms->find($roomId);
-	check($stored->getColor() === 'pink' && $stored->getIcon() === $icon && $stored->getName() === $room->getName(), "The owner's colour for a room did not hold, or moved its icon or name");
-
-	\OC::$server->get(FloorService::class)->updateFloor($floorId, $floor->getName(), ['icon' => null, 'color' => null]);
-	$stored = $floors->find($floorId);
-	check($stored->getIcon() === null && $stored->getColor() === null, 'A floor did not go back to automatic');
-
-	try {
-		AppearanceCatalog::changes(\OC::$server->get(IFactory::class)->get('chorestrike'), 'Rocket', '#ff0000');
-		check(false, 'A value outside the catalog was taken');
-	} catch (ValidationException) {
-	}
-
-	member($houseId, 'kid');
-	try {
-		$roomService->updateRoom($roomId, $room->getName(), ['color' => 'red']);
-		check(false, 'A member changed the colour of a room');
-	} catch (ForbiddenException) {
-	}
-	check($rooms->find($roomId)->getColor() === 'pink', "A refused choice changed the room's colour");
-	return 'floors and rooms of the source build read as automatic; the owner chose and reset an icon and a colour; an unknown value and a member were refused';
 }

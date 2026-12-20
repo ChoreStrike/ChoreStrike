@@ -196,9 +196,9 @@ migrations are immutable under the
 Disposable development installs and the canonical test environment (Nextcloud
 35.0.4 / PHP 8.4.29 / PostgreSQL 18.7, frozen in `docker/test-runtime.json`)
 stay disposable; they are neither retained data nor supported upgrade sources.
-The installed build on that baseline is `0.8.0-alpha.5` since 2026-11-24; that
-update applied the first five migration steps after the baseline, and the
-applied list has 31 steps since
+The installed build on that baseline is `0.8.0-alpha.6` since 2026-12-19. Two
+updates applied steps after the baseline, `0.8.0-alpha.5` the first five and
+`0.8.0-alpha.6` three more, so the applied list has 34 steps
 ([updates](#updates-on-the-retained-baseline)).
 
 The production household has been non-disposable since the operator request of
@@ -277,8 +277,8 @@ installed and the new tree separately.
 `TimelineJob` under `<backgroundjobs>`; Nextcloud reads `<background-jobs>`
 only and ignores the other element without a log entry. Statements in the
 records below that cron or background jobs ran are true for Nextcloud as a whole
-only, and a quiet log meant that the jobs never ran. Until a version with the
-corrected element is installed:
+only, and a quiet log meant that the jobs never ran. Until the first version with
+the corrected element, `0.8.0-alpha.7`, is installed:
 
 - no digest is delivered, and `room_days` stays empty;
 - a missed round is recorded only when somebody completes, undoes or puts that
@@ -393,9 +393,10 @@ smoke of 2026-11-24 was reported as a whole, without this row on its own; the
 operator closed BUG-UX-014 on the automated evidence of the derived windows
 (2026-12-03).
 
-**Expected data change of the update to `0.8.0-alpha.6`** (not deployed yet;
-CS-PLAN-092). It carries three migration steps, the 32nd to 34th on the retained
-baseline:
+**Expected data change of the update to `0.8.0-alpha.6`** (CS-PLAN-092). It
+carries three migration steps, the 32nd to 34th on the retained baseline. The
+deployment of 2026-12-19 matched this expectation exactly
+([record](#update-to-080-alpha6-2026-12-19)):
 
 | Step | Kind | Change |
 |------|------|--------|
@@ -432,14 +433,14 @@ Before the update `keyed_rows` and `forgotten_rows` are 0; afterwards both
 equal `total_rows`, which is unchanged. The second query returns 0, 0 and 0, and
 for `wallets_with_former_members` 0 as long as nobody ever left or was removed
 from the household, otherwise at most the number of those accounts.
-The P4 proof runs this update from the installed build on all three providers
-and on the AIO row (`tests/recovery/upgrade-fixture.php`).
+The P4 proof ran this update from the then installed build on all three
+providers and on the AIO row.
 
 **After that update.** A command a client sent before the update and retries
 afterwards is refused with a conflict instead of replayed, once; the client
 reloads and nothing runs twice. `0.8.0-alpha.6` itself
 [runs no background job](#background-jobs-before-the-fix-rf-092-08); the two
-paragraphs below apply from the first version that does. The first `TimelineJob` pass writes one
+paragraphs below apply from `0.8.0-alpha.7` on. The first `TimelineJob` pass writes one
 `room_days` row per room that has a cleanliness value, and from then on only
 when a value changes during the day; the chart of Insights starts on that day
 and shows no earlier one. **The stored days are a persisted fact from then
@@ -461,6 +462,61 @@ FROM (SELECT DISTINCT ct.room_task_id, ct.cycle_key
       WHERE ct.undone_at IS NOT NULL AND ct.cycle_key LIKE 'd%'
         AND ct.window_end_on < CURRENT_DATE AND c.id IS NULL) reopened;
 ```
+
+**Expected data change of the update to `0.8.0-alpha.7`** (not deployed yet;
+CS-PLAN-092 RF-092-08). It carries no migration step: the applied list stays at
+34, every row of the 35 app tables and the app config except
+`installed_version` are identical before and after `occ upgrade`, as long as the
+comparison runs before cron resumes. New are two rows of Nextcloud's own job
+list, for `DailyNotificationJob` and `TimelineJob`, which have not run yet.
+Afterwards the [first pass](#background-jobs-before-the-fix-rf-092-08) starts with
+Nextcloud's next cron run and changes facts as described there. The P4 proof runs
+this update from the installed build on all three providers and on the AIO row,
+then calls Nextcloud's own `cron.php` once and checks that pass. The number of
+missed rounds it records on the installation, and that the jobs ran, show in this
+read-only query; run it before the update and after the first cron run (check the
+table prefix):
+
+```sql
+SELECT (SELECT count(*) FROM oc_chorestrike_cycles WHERE outcome = 'missed') AS missed_rounds,
+       (SELECT count(*) FROM oc_chorestrike_room_days) AS history_rows,
+       (SELECT count(*) FROM oc_jobs WHERE class LIKE '%ChoreStrike%') AS registered_jobs;
+```
+
+`registered_jobs` is 0 before the update and 2 after it; `history_rows` is 0 until
+the first pass and then holds one row per room with a cleanliness value.
+
+#### Update to 0.8.0-alpha.6 (2026-12-19)
+
+Imported 2026-12-20 from the operator's report, which is preliminary: the
+production smoke and the second log check are not reported yet. It adopts no new
+baseline: the three steps join the applied list below the 31 above.
+
+| Item | Record |
+|------|--------|
+| Decision | Operator decisions D-092-100 and D-092-101 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-candidate-wp-g-2026-12-19)): export of the qualified run before the merge. The operator deployed the same day |
+| Source | `605e398e1c90aaf0342606c11a388bcdc9633b3a` on the implementation branch, not on `master` at the import |
+| Artifact | `chorestrike.tar.gz`, 1772162 bytes, SHA-256 `c6668fb7e8a91ef1ca41e0b576893d2802b0778734c8c797bb3e534eba4f1f38`; `package-manifest.json` `d836f61d19960938f039162c82930f4d2f706adcb0fd3daef1b4482505a17e3a`; `identity.json` `30f6416fc8d38838c99c97dd87360a59fafc0b762ff74d5c9f00674233a10a04`; package smoke `mxu89zci` (`package-qualified`, NC 35.0.4 on the primary and the AIO row) |
+| Receiver checks | Operator-reported: all sizes and hashes matched; archive validated in memory before extraction; 625 file hashes and 1406 source blob comparisons; all 625 files verified at the install location after the upgrade, 315 directories |
+| Installed version | `0.8.0-alpha.5` → `0.8.0-alpha.6` as reported by Nextcloud; app enabled, no pending database upgrade |
+| Runtime | AIO 15.3.2, Nextcloud 35.0.4 (reported as `35.0.4.3`), PHP 8.4.29, PostgreSQL 18.7, Redis 8.12.2 — the inventory's AIO row, unchanged by the update |
+| Upgrade | No enabled app had a pending App Store update, at the pre-check and again inside the window. Installed identity confirmed first: `0.8.0-alpha.5`, the 31 pinned migrations, 34 app tables. Files replaced under maintenance mode with writers paused, then `occ upgrade`: only ChoreStrike updated, no repair warnings, app list otherwise unchanged; afterwards the known notice on three indexes of core tables ([step 3](#3-run-migrations)) |
+| Migrations | 34 applied: the 31 above, unchanged and in order, then the three below; each installed file carries the SHA-256 of the handoff |
+| Data preservation | Read-only snapshots before and after `occ upgrade`, both inside the window: 1584 rows in the 34 existing tables, the same count in each and identical content over the earlier columns, except `commands.payload_hash`. Exactly the four new columns, all empty; `room_days` new and empty (35 app tables); the two new indexes; app config identical except `installed_version`; `occ db:schema:check -v` names no ChoreStrike table |
+| Queries | `commands`: 137 rows before and after, keyed and forgotten 0 before and 137 after; the second query 0, 0, 0 and 0; no round an undo had left behind |
+| Background jobs | **Not registered**, the one expectation that was not met: `room_days` stayed empty and no digest slot existed although Nextcloud's cron ran ([RF-092-08](#background-jobs-before-the-fix-rf-092-08)). Nothing was worked around on the instance |
+| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and smoke; final Full review `PASS-WITH-FIXES` |
+| Smoke | Not reported yet ([post-deployment verification](#post-deployment-verification)) |
+| Server log | Read-only check from the window until about an hour after it, with little household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500 |
+| Recovery | Current, completed whole-instance backup taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |
+
+Steps applied by this update, with the SHA-256 of `lib/Migration/Version<id>.php`:
+
+| # | Migration | SHA-256 |
+|---|-----------|---------|
+| 32 | `1039Date20261217000000` | `e43c206b62ce4938177f9ab5ee3287a6e07b4287780bdfaf3d666549d5373002` |
+| 33 | `1040Date20261217000000` | `1a652a53a859606af4966270bc794f9049b79a76d505bc06422374f8d6fdfd2d` |
+| 34 | `1041Date20261219000000` | `19f4af3dd686c0a1c45a737ec900a6ee38de719f7d9a76e7e1cfe94047ea1947` |
 
 #### Update to 0.8.0-alpha.5 (2026-11-24)
 
@@ -561,7 +617,8 @@ Applied migration files are pinned: the Docker-free
 migration listed in `tests/migrations/applied-migrations.json` is edited,
 renamed or removed, while new steps stay allowed. Each later deployment that
 applies new steps appends them with their SHA-256 (of the LF content Git
-stores) to that inventory, as the update to `0.8.0-alpha.5` did with its five.
+stores) to that inventory, as the updates to `0.8.0-alpha.5` and `0.8.0-alpha.6`
+did with their five and three.
 
 A record for any later adopted baseline needs the same content:
 
@@ -771,7 +828,8 @@ sign-off record. **A release tag requires a completed record.**
 
 ## Post-Deployment Verification
 
-Operator-reported smoke of the deployed `0.8.0-alpha.5` (2026-11-24, reported
+The smoke of the installed `0.8.0-alpha.6` (2026-12-19) is not reported yet; the
+ticks below come from the versions before it. Operator-reported smoke of the deployed `0.8.0-alpha.5` (2026-11-24, reported
 2026-12-03), after the `0.8.0-alpha.4` smoke of 2026-11-05, the `0.8.0-alpha.3`
 smoke of 2026-10-29, the `0.8.0-alpha.2` smoke of 2026-10-19, the
 `0.8.0-alpha.1` smoke of 2026-10-17 and the initial smoke of 2026-10-11: the

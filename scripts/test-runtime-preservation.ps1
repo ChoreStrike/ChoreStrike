@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 
 # P4 source: the build installed on the retained baseline (deployment.md,
 # "Updates on the Retained Baseline"). Move it with every verified deployment.
-$UpgradeSource = @{ Version = '0.8.0-alpha.5'; Commit = '2fe6cc1130b0dabcde12f64ab66e60a39d8cff5b' }
+$UpgradeSource = @{ Version = '0.8.0-alpha.6'; Commit = '605e398e1c90aaf0342606c11a388bcdc9633b3a' }
 
 function Get-SanitizedArguments {
     param([string[]]$Arguments)
@@ -759,9 +759,10 @@ function Invoke-AppUpgradeProof {
     $installedAfter = ((Invoke-Occ $container @('config:app:get', 'chorestrike', 'installed_version')) | Out-String).Trim()
     if ($installedAfter -ne $targetVersion) { throw 'The installed app version is not the candidate version.' }
     $applied = @($identityAfter.migrations | Where-Object { $identityBefore.migrations -notcontains $_ })
-    if ($applied.Count -eq 0) { throw 'The upgrade applied no new migration step.' }
     if (@($identityBefore.migrations | Where-Object { $identityAfter.migrations -notcontains $_ }).Count -ne 0) { throw 'An applied migration disappeared.' }
+    # Exactly the candidate's unpinned steps; a release without a schema change has none.
     $migrationCount = Test-MigrationFiles $identityAfter
+    if ($applied.Count -ne $migrationCount - $pinnedIds.Count) { throw 'The upgrade did not apply exactly the new migration steps.' }
     $verify = Invoke-UpgradeFixture $container 'verify'
 
     # Runs once: a second upgrade finds nothing to do and changes nothing.
@@ -770,13 +771,16 @@ function Invoke-AppUpgradeProof {
     $verifyAgain = Invoke-UpgradeFixture $container 'verify'
     Invoke-SchemaParity $container
     $schemaCheckLines = Assert-AppSchemaCheck $container 'app-upgrade'
+    # The background jobs through Nextcloud's own cron, as on an installation (RF-092-08).
+    $null = Invoke-Docker @('exec', '--user', 'www-data', $container, 'php', '-f', '/var/www/html/cron.php')
+    $firstPass = Invoke-UpgradeFixture $container 'firstpass'
     $postcheck = Invoke-UpgradeFixture $container 'postcheck'
     return [ordered]@{
         image = $image; databaseImage = $dbImage; nextcloud = $identityAfter.version
         sourceVersion = $UpgradeSource.Version; sourceCommit = $UpgradeSource.Commit
         candidateVersion = $targetVersion; versionStamped = [bool]$StampVersion
         migrationsBefore = @($identityBefore.migrations).Count; migrationsAfter = $migrationCount; appliedByUpgrade = ($applied -join ',')
-        upgradeOutputLines = @($upgrade).Count; seed = $seed; verify = $verify; verifyAfterSecondUpgrade = $verifyAgain; postcheck = $postcheck
+        upgradeOutputLines = @($upgrade).Count; seed = $seed; verify = $verify; verifyAfterSecondUpgrade = $verifyAgain; firstPass = $firstPass; postcheck = $postcheck
         schemaCheckLines = $schemaCheckLines
     }
 }

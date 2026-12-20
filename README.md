@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Nextcloud 35](https://img.shields.io/badge/Nextcloud-35-0082c9)](https://nextcloud.com)
 [![PHP 8.4](https://img.shields.io/badge/PHP-8.4-777bb4)](https://www.php.net)
-[![Status: alpha 0.8.0-alpha.6](https://img.shields.io/badge/status-alpha%200.8.0--alpha.6-orange)](#project-status)
+[![Status: alpha 0.8.0-alpha.7](https://img.shields.io/badge/status-alpha%200.8.0--alpha.7-orange)](#project-status)
 
 ChoreStrike is a gamified household task management app for Nextcloud.
 Families and flatmates organize their home in floors and rooms. What is due
@@ -26,7 +26,7 @@ first; using the reward catalog and games is optional.
   </tr>
 </table>
 
-<sub>Screenshots: seeded demo household on Nextcloud 35, version 0.8.0-alpha.6.</sub>
+<sub>Screenshots: seeded demo household on Nextcloud 35, version 0.8.0-alpha.7.</sub>
 
 New here? The [user guide](docs/user-guide.md) walks a household through
 setup, everyday use and planning.
@@ -107,7 +107,7 @@ a Nextcloud instance may still have hosting costs.
 - PHP 8.4.x
 - MySQL/MariaDB, PostgreSQL or SQLite (via Nextcloud's database layer)
 
-ChoreStrike is a **pre-release app (`0.8.0-alpha.6`, internal alpha)**. Its
+ChoreStrike is a **pre-release app (`0.8.0-alpha.7`, internal alpha)**. Its
 first [retained baseline](docs/engineering/deployment.md#first-retained-baseline)
 was adopted on 2026-10-17: from it, updates preserve household data — the
 updates to `0.8.0-alpha.2` on 2026-10-19, `0.8.0-alpha.3` on 2026-10-29 and
@@ -116,9 +116,10 @@ The update to `0.8.0-alpha.5` on 2026-11-24 ran the first five migration
 steps on that baseline: one switches the animation on in every stored
 preference, the others add columns and four tables and fill only the new
 columns. Nothing was deleted, and apart from that switch every stored value
-kept its content. `0.8.0-alpha.6` is a candidate that has not been deployed yet;
-it carries three more steps, which add one table and a few columns and forget
-the old check values of repeated commands.
+kept its content. The update to `0.8.0-alpha.6` on 2026-12-19 ran three more
+steps, which add one table and a few columns and forget the old check values of
+repeated commands. `0.8.0-alpha.7` is a candidate that has not been deployed
+yet; it carries no step and is the first version whose background jobs run.
 Disposable development installs remain
 fresh-install-only; there is no upgrade promise for them.
 
@@ -179,16 +180,17 @@ instance. Installation and retained-baseline adoption are separate decisions.
 ChoreStrike is a privately maintained, non-commercial open source project,
 not a hosted service.
 
-**v0.8.0-alpha.6 — alpha pre-release.** The core household workflow (setup wizard,
+**v0.8.0-alpha.7 — alpha pre-release.** The core household workflow (setup wizard,
 invitations, tasks with due windows, the live suggestion, Today,
 completion/undo, gamification, insights, optional rewards and the arcade) is
 implemented. Cross-database
 verification and repeated browser gates have passed. The family trial ran on
 the maintainer's family instance from 2026-10-19 and closed on 2026-11-09.
 `0.8.0-alpha.5` with the three [simplified-core](docs/concepts/simplified-core.md)
-releases that answer the trial's feedback has been in household use there since
-2026-11-24. This version answers the feedback of those weeks; it is a candidate
-that has not been deployed yet.
+releases that answer the trial's feedback was in household use there from
+2026-11-24; `0.8.0-alpha.6` answers the feedback of those weeks and has been
+installed since 2026-12-19. This version makes the background jobs run; it is a
+candidate that has not been deployed yet.
 The real-device checklist, voluntary family comprehension,
 the 14-day everyday-use evidence and the final WP9 review remain open.
 Automated passes are not a family-acceptance sign-off. The app is not yet

@@ -673,34 +673,35 @@ next to the family seed room tasks on a fixed weekly, a fixed monthly and a
 one-time rule and one that sleeps, preference rows with their command
 receipts (one of them without an actor, as an account erasure leaves it),
 pause rows in every stored state, a coin factor, a bonus day, a completion
-that closed its cycle, a fixed cycle that an undo left behind later work, and
-today's stored suggestion. Then it replaces the
-files with the candidate under maintenance mode
+that closed its cycle, a fixed cycle that an undo left behind later work,
+today's stored suggestion, an icon and colours of places and a member who left.
+Two weekly tasks stand for an installation whose jobs never ran (RF-092-08): one
+nobody touched for 24 days, and one that still sleeps 20 days after its wake day;
+the fixture moves their days through the database layer, because no command acts in
+the past. Then it replaces the files with the candidate under maintenance mode
 and runs `occ upgrade`, as a deployment does. `tests/recovery/upgrade-fixture.php`
 sits next to the app because it runs on both builds. It must fail on the state
-before the update, and afterwards find the expected changes and nothing else:
-the 34 app tables of the source build and the app config (except
-`installed_version`) are compared row by row in every column that build had.
-The expected changes of the update from `0.8.0-alpha.5` to `0.8.0-alpha.6`
-(CS-PLAN-092) are one new, empty table (the cleanliness history), four
-new columns that are null in every row (the appearance of floors and rooms, and
-the ended memberships of a wallet, because nobody left the fixture's household),
-and the payload hash of every command receipt, which is the forgotten marker
-where the source build stored its unkeyed hash; every other column of the
-receipts is identical. A second `occ upgrade` finds no work and changes nothing,
-the read-only schema parity cases pass on the upgraded database, and the
-candidate's services run on the upgraded household: the command of before
-the update, which the source build replayed, conflicts and changes nothing,
-while a new command stores a keyed hash and replays; the statistics count the
-cycle the source build closed; the cleanliness history reads today live, the
-first pass stores today once per room with a value and a second one writes
-nothing; a completion closes its cycle and the stored day follows the live
-reading (`upgrade-cycles.php`); the timeline job runs without storing
-the day again; and the first pass after the window of the cycle the undo left
-behind records it as missed, once and without moving Coins (D-092-40; the
-summary names the number). The fixture is rewritten for every release: the checks of
-the update to `0.8.0-alpha.5` (the animation default and the cutover to
-derived due windows) left with it.
+before the update, and afterwards find the expected change and nothing else: the
+app tables of the source build and the app config (except `installed_version`) are
+compared row by row in every column that build had. The runner also requires that
+the update applied exactly the candidate's unpinned migration steps.
+The update from `0.8.0-alpha.6` to `0.8.0-alpha.7` has none, so every row is
+identical, and the expected change is Nextcloud's job list: the source build has
+no ChoreStrike job in it, the candidate both. A second `occ upgrade` finds no work
+and changes nothing, and the read-only schema parity cases pass on the upgraded
+database. Then the runner calls Nextcloud's own `cron.php` once. That first pass
+starts both jobs, records the three missed rounds of the untouched task, wakes the
+sleeper as of its wake day and stores today's cleanliness once per room; the pass
+after it records the sleeper's two missed rounds. Work, wallets, Coins, closed
+cycles and the stored days stay as they are, no digest slot of an earlier day
+appears, and a third pass changes nothing. Last the candidate's services run on the household: a command of
+before the update and a new one replay, the statistics count the cycle the source
+build closed, a completion closes its cycle and the stored day follows the live
+reading (`upgrade-cycles.php`), and the first pass after the window of the cycle
+the undo left behind records it as missed, once and without moving Coins
+(D-092-40). The fixture is rewritten for every release: the checks of the update to
+`0.8.0-alpha.6` (the new table and columns, the forgotten payload hashes) left
+with it.
 P4 supports
 `mysql`, `pgsql` and `sqlite` on the primary row, and `pgsql` on the AIO row's
 Nextcloud and PHP image, there without the Redis peer. Move `$UpgradeSource`

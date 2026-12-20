@@ -1,17 +1,18 @@
 # ChoreStrike Development Roadmap
 
-## Current Capability Snapshot (2026-12-03, Simplified Core Delivered)
+## Current Capability Snapshot (2026-12-20, Due Day and Derived Cleanliness Delivered)
 
 The phases below are **historical delivery records** — several early phase
 descriptions contain ambitions that were later removed or never shipped (the
 notes in each phase mark the corrections). What the app can do **today**
-(`0.8.0-alpha.5`, verified by the automated release gate and running on the
-maintainer's family instance since 2026-11-24):
+(`0.8.0-alpha.6`, verified by the automated release gate and running on the
+maintainer's family instance since 2026-12-19):
 
 - **Shipped**: first-owner bootstrap with a guided setup wizard; invite-only
   membership by email with owner/member/child roles; floors/rooms structure;
-  tasks with due windows derived from their rhythm and last completion
-  (after completion, fixed weekdays or month days, once), flex days,
+  tasks with a due day derived from their rhythm and last completion
+  (after completion, fixed weekdays or month days, once) and flex days as a
+  buffer after it; room cleanliness that follows from the tasks,
   postponing, sleeping and bonus tasks, instructions, sub-tasks and per-task
   visibility; one task form; *Today* for every role with the live suggestion
   of the day, which the calendar shows 14 days ahead by energy, preferred
@@ -22,8 +23,11 @@ maintainer's family instance since 2026-11-24):
   titles and a household weekly goal; optional family reward catalog with
   requests, approval and fulfillment; opt-in ranking; an optional household
   arcade (five games opened by finished chores, scores only — no Coins or
-  boosts); insights (activity list, member fairness); quiet defaults and one
-  opt-in daily Nextcloud digest; EN+DE.
+  boosts); insights (activity list, member fairness, cleanliness over time,
+  regularity); quiet defaults and one opt-in daily Nextcloud digest; EN+DE.
+  The digest, the cleanliness history and the waking of sleeping tasks need
+  the background jobs, which run from `0.8.0-alpha.7` on (a candidate,
+  [RF-092-08](../engineering/deployment.md#background-jobs-before-the-fix-rf-092-08)).
 - **Verification**: WP9 cross-provider and consecutive browser gates passed;
   CS-PLAN-082 qualified the NC35/PHP8.4 baseline; since `0.8.0-alpha.5` both
   runtime rows run Nextcloud 35 (the AIO row as AIO 15.3.2 ships it).
@@ -32,8 +36,9 @@ maintainer's family instance since 2026-11-24):
   `0.8.0-alpha.4` (2026-11-05) followed as app updates without a migration,
   and the family trial ran on them until its close on 2026-11-09.
   `0.8.0-alpha.5` (2026-11-24) brought the simplified core with the first five
-  migration steps on the baseline. The real-device checklist, family
-  comprehension/14-day evidence and the final WP9 review remain open.
+  migration steps on the baseline, `0.8.0-alpha.6` (2026-12-19) three more. The
+  real-device checklist, family comprehension/14-day evidence and the final WP9
+  review remain open.
 - **Not implemented** (do not assume otherwise): task approval workflows,
   external-calendar sync, Home-Assistant/webhook integrations, mobile apps,
   AI task suggestions, App Store publication.
@@ -388,7 +393,7 @@ maintainer's family instance since 2026-11-24):
 > **Correction (2026-09):** the app version was `0.1.1` (`0.8.0-alpha.1`
 > since 2026-10-17, `0.8.0-alpha.2` since 2026-10-19, `0.8.0-alpha.3` since
 > 2026-10-29, `0.8.0-alpha.4` since 2026-11-05, `0.8.0-alpha.5` since
-> 2026-11-24, see the [changelog](../../CHANGELOG.md)) — the historical
+> 2026-11-24, `0.8.0-alpha.6` since 2026-12-19, see the [changelog](../../CHANGELOG.md)) — the historical
 > "v1.0.0 release candidate" claim in the old README was wrong and has been
 > removed (CS-PLAN-068 D6). Phase 8's *targets* below remain the roadmap;
 > they are not current capability.
@@ -413,7 +418,7 @@ maintainer's family instance since 2026-11-24):
   - [ ] **Nextcloud isolation verification** (app cannot crash server)
 - [ ] Internal Testing Phase
   - [ ] Test DB exploration (manual testing)
-  - [x] Alpha deployment on the personal Nextcloud server (`0.8.0-alpha.1` 2026-10-17, `0.8.0-alpha.2` 2026-10-19, `0.8.0-alpha.3` 2026-10-29, `0.8.0-alpha.4` 2026-11-05, `0.8.0-alpha.5` 2026-11-24 with the first migration steps on the baseline; [deployment guide](../engineering/deployment.md#first-retained-baseline))
+  - [x] Alpha deployment on the personal Nextcloud server (`0.8.0-alpha.1` 2026-10-17, `0.8.0-alpha.2` 2026-10-19, `0.8.0-alpha.3` 2026-10-29, `0.8.0-alpha.4` 2026-11-05, `0.8.0-alpha.5` 2026-11-24 with the first migration steps on the baseline, `0.8.0-alpha.6` 2026-12-19; [deployment guide](../engineering/deployment.md#first-retained-baseline))
   - [x] Backup strategy verification (operator-confirmed whole-instance recovery procedure, 2026-10-11)
   - [ ] Family trial (14-day everyday use, ran from 2026-10-19 until its close by operator decision on 2026-11-09, last on `0.8.0-alpha.4`; the 14-day evidence stays open in CS-PLAN-080)
 - [ ] Final testing
@@ -489,7 +494,7 @@ We welcome contributions at any phase. Check [CONTRIBUTING.md](../CONTRIBUTING.m
 
 ---
 
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-20
 **Current Phase**: Phase 8 (Release Preparation) — `v0.8` internal alpha,
-`0.8.0-alpha.5` deployed on the maintainer's family instance; see the Current
+`0.8.0-alpha.6` deployed on the maintainer's family instance; see the Current
 Capability Snapshot at the top for what is shipped versus still open.

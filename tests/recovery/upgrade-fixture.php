@@ -6,28 +6,32 @@
  */
 declare(strict_types=1);
 
+use OCA\ChoreStrike\BackgroundJob\DailyNotificationJob;
+use OCA\ChoreStrike\BackgroundJob\TimelineJob;
 use OCA\ChoreStrike\Db\CommandReceiptMapper;
 use OCA\ChoreStrike\Db\HouseUser;
 use OCA\ChoreStrike\Db\HouseUserMapper;
 use OCA\ChoreStrike\Db\Pause;
 use OCA\ChoreStrike\Db\PauseMapper;
-use OCA\ChoreStrike\Exception\ConflictException;
 use OCA\ChoreStrike\Service\PreferenceService;
 use OCA\ChoreStrike\Service\RankingService;
 use OCA\ChoreStrike\Service\TaskCreationService;
 use OCA\ChoreStrike\Service\TestDataService;
 use OCP\App\IAppManager;
+use OCP\BackgroundJob\IJobList;
 use OCP\IDBConnection;
 use OCP\IUserManager;
 use OCP\IUserSession;
 
 // Executable fixture of the P4 app-upgrade proof (CS-PLAN-090 WP-F), for
-// the update from `0.8.0-alpha.5` to `0.8.0-alpha.6` (CS-PLAN-092 WP-S). It
-// is copied next to the app, not into it, because `seed` runs on the
-// installed source build and `verify`/`postcheck` on the candidate. So
-// `seed` and `verify` name app classes only where both builds have them and
-// compare stored rows through the database layer; only `postcheck` calls
-// services the candidate alone has. The facts of the derived model the
+// the update from `0.8.0-alpha.6` to `0.8.0-alpha.7` (CS-PLAN-092
+// RF-092-08): no migration step, and the first version whose background
+// jobs Nextcloud registers. It is copied next to the app, not into it,
+// because `seed` runs on the installed source build and the other modes on
+// the candidate. So `seed` and `verify` name app classes only where both
+// builds have them and compare stored rows through the database layer.
+// `firstpass` reads what Nextcloud's own `cron.php` left behind after the
+// runner called it once. The facts of the derived model the
 // source is populated with, and the candidate's reads on them, live in
 // `upgrade-cycles.php` next to this file. Owned cs082 P4 targets only.
 $ownedTarget = is_file('/evidence/owned') ? trim((string)file_get_contents('/evidence/owned')) : '';
@@ -52,19 +56,7 @@ require __DIR__ . '/upgrade-cycles.php';
 const RECEIPTS = 'chorestrike_commands';
 const BEFORE = '/evidence/upgrade-before.json';
 const FIXTURE = '/evidence/upgrade-fixture.json';
-// What the update adds (CS-PLAN-092 WP-S, `Version1039`): the table of the
-// cleanliness history and the appearance of floors and rooms. A wallet can
-// keep the memberships that ended (`Version1041`); nobody left the fixture's
-// house, so that column is empty too.
-const NEW_TABLES = ['chorestrike_room_days'];
-const NEW_COLUMNS = [
-	'chorestrike_floors' => ['icon', 'color'],
-	'chorestrike_rooms' => ['color'],
-	'chorestrike_wallets' => ['former_member_ids'],
-];
-// What the update changes (`Version1040`): every receipt forgets the hash of
-// its payload, which the source build computed without a key.
-const FORGOTTEN_HASH = 'k1:-';
+const JOBS = [DailyNotificationJob::class, TimelineJob::class];
 
 function check(bool $condition, string $message): void {
 	if (!$condition) {
@@ -184,6 +176,18 @@ function day(mixed $value): ?string {
 	return $value === null ? null : substr((string)$value, 0, 10);
 }
 
+/** @return array<string, ?int> When each background job ran last; null where Nextcloud does not know the job. */
+function jobRuns(): array {
+	$list = \OC::$server->get(IJobList::class);
+	$runs = array_fill_keys(JOBS, null);
+	foreach (JOBS as $class) {
+		foreach ($list->getJobsIterator($class, 1, 0) as $job) {
+			$runs[$class] = $job->getLastRun();
+		}
+	}
+	return $runs;
+}
+
 function countRows(string $table): int {
 	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
 	return (int)$qb->select($qb->func()->count('*'))->from($table)->executeQuery()->fetchOne();
@@ -218,107 +222,78 @@ function seed(): string {
 	$command = seedPreferences($houseId);
 	seedPauses($houseId);
 	$derived = seedDerivedFacts($houseId);
+	$untouched = seedNeverTouched($houseId);
+	seedPlacesAndDeparture($houseId);
 	$before = snapshot();
-	check(count($before) === 35, 'Expected the 34 app tables of the source build and the app config');
+	check(count($before) === 36, 'Expected the 35 app tables of the source build and the app config');
+	check(jobRuns() === array_fill_keys(JOBS, null), 'The source build registered a background job');
 	$states = array_count_values(array_column($before['chorestrike_pauses'], 'state'));
 	check(($states['cancelled'] ?? 0) === 2 && isset($states['acknowledged'], $states['rejected'], $states['requested']),
 		'Pause rows do not cover every stored state');
 	foreach (['chorestrike_houses', 'chorestrike_house_users', 'chorestrike_floors', 'chorestrike_rooms', 'chorestrike_room_tasks',
 		'chorestrike_completed_tasks', 'chorestrike_wallets', 'chorestrike_member_prefs', 'chorestrike_cycles',
-		'chorestrike_bonus_periods', 'chorestrike_suggestion_days', RECEIPTS] as $table) {
+		'chorestrike_bonus_periods', 'chorestrike_suggestion_days', 'chorestrike_room_days', RECEIPTS] as $table) {
 		check(count($before[$table]) > 0, 'Populated source is missing rows in ' . $table);
 	}
 	$anonymous = count(array_filter($before[RECEIPTS], static fn (array $row): bool => $row['actor_house_user_id'] === null));
 	check($anonymous > 0 && $anonymous < count($before[RECEIPTS]), 'The receipts must hold some with and some without an actor');
-	file_put_contents(FIXTURE, json_encode(['houseId' => $houseId, 'command' => $command], JSON_THROW_ON_ERROR));
+	file_put_contents(FIXTURE, json_encode(['houseId' => $houseId, 'command' => $command] + $untouched, JSON_THROW_ON_ERROR));
 	file_put_contents(BEFORE, json_encode($before, JSON_THROW_ON_ERROR));
 	return count($before[RECEIPTS]) . ' receipts (' . $anonymous . ' without an actor), ' . count($before['chorestrike_pauses']) . ' pause rows; ' . $derived;
 }
 
 /**
- * The expected changes and nothing else. The update adds the table of the
- * cleanliness history, empty, the appearance columns of floors and rooms,
- * all null: nothing is chosen for anybody, and the former memberships of a
- * wallet, null while nobody left. Every receipt carries
- * the marker of a forgotten hash where the source build stored its
- * unkeyed one, with or without an actor. Every other column of every
- * table the source build had and the app config are identical.
+ * The expected change and nothing else: the update runs no migration step,
+ * so every row of every app table and the app config are identical, and
+ * Nextcloud knows both background jobs, neither of which has run yet.
  */
 function verify(): string {
 	$before = json_decode((string)file_get_contents(BEFORE), true, 512, JSON_THROW_ON_ERROR);
 	$after = snapshot();
-	check(array_values(array_diff(array_keys($after), array_keys($before))) === NEW_TABLES
-		&& array_diff(array_keys($before), array_keys($after)) === [], 'The update must add the cleanliness history table and no other');
-	foreach (NEW_TABLES as $table) {
-		check($after[$table] === [], 'The update wrote rows into ' . $table);
-	}
-	$withoutHash = static fn (array $row): array => array_diff_key($row, ['payload_hash' => true]);
+	check(array_keys($before) === array_keys($after), 'The update must neither add nor drop a table');
 	foreach ($before as $table => $rows) {
-		$added = array_flip(NEW_COLUMNS[$table] ?? []);
-		foreach ($after[$table] as $row) {
-			$new = array_intersect_key($row, $added);
-			check(count($new) === count($added) && array_filter($new, static fn (mixed $value): bool => $value !== null) === [],
-				'A column of the update is missing or filled in ' . $table);
-		}
-		$kept = array_map(static fn (array $row): array => array_diff_key($row, $added), $after[$table]);
-		if ($table === RECEIPTS) {
-			[$rows, $kept] = [array_map($withoutHash, $rows), array_map($withoutHash, $kept)];
-		}
-		check(inStableOrder($rows) === inStableOrder($kept), 'Stored rows changed in ' . $table);
+		check($rows === $after[$table], 'Stored rows changed in ' . $table);
 	}
-	foreach ($before[RECEIPTS] as $row) {
-		check(!str_starts_with((string)$row['payload_hash'], 'k1:'), 'The source build already stored a keyed hash');
-	}
-	foreach ($after[RECEIPTS] as $row) {
-		check($row['payload_hash'] === FORGOTTEN_HASH, 'Receipt ' . $row['id'] . ' still carries a hash of the source build');
-	}
-	return count($after[RECEIPTS]) . ' receipts forgot their hash; ' . (count($before) - 1) . ' other row sets identical in every stored column, '
-		. count($before['chorestrike_pauses']) . ' pause rows and ' . count($before['chorestrike_cycles']) . ' closed cycles among them; '
-		. count(NEW_TABLES) . ' empty table and ' . array_sum(array_map(count(...), NEW_COLUMNS)) . ' empty columns added';
+	check(jobRuns() === array_fill_keys(JOBS, 0), 'The update must register both background jobs, not run yet');
+	return count($before) . ' row sets identical in every stored column, ' . count($before['chorestrike_pauses']) . ' pause rows, '
+		. count($before['chorestrike_cycles']) . ' closed cycles and ' . count($before['chorestrike_room_days'])
+		. ' days of cleanliness among them; both background jobs registered';
 }
 
 /**
  * Receipts on the upgraded copy, through the candidate's services: the
- * command of before the update no longer replays, since nothing can show
- * that the retry carries the same payload; it conflicts and changes
- * nothing. A command of after the update stores a keyed hash and replays.
+ * command of before the update still replays, because both builds key the
+ * payload hash, and so does a command of after it.
  */
 function postcheckReceipts(int $houseId, string $oldCommand): string {
 	$preferences = \OC::$server->get(PreferenceService::class);
 	$stored = $preferences->getOwnPreferences($houseId, member($houseId, 'mom'));
-	try {
-		save($houseId, 'mom', 0, ['taskDigestEnabled' => false], $oldCommand);
-		check(false, 'A command of before the update still replayed');
-	} catch (ConflictException) {
-	}
-	check($preferences->getOwnPreferences($houseId, member($houseId, 'mom')) == $stored, 'The refused retry changed the preferences');
+	$receipts = countRows(RECEIPTS);
+	save($houseId, 'mom', 0, ['taskDigestEnabled' => false], $oldCommand);
+	check($preferences->getOwnPreferences($houseId, member($houseId, 'mom')) == $stored && countRows(RECEIPTS) === $receipts,
+		'The replay of a command of before the update changed something');
 
 	$command = uuid();
-	$receipts = countRows(RECEIPTS);
 	$saved = save($houseId, 'mom', (int)$stored['version'], ['soundEnabled' => true], $command);
 	check($saved['soundEnabled'] === true && $saved['version'] === (int)$stored['version'] + 1, 'A command of after the update did not hold');
 	check(save($houseId, 'mom', (int)$stored['version'], ['soundEnabled' => true], $command)['version'] === $saved['version'] && countRows(RECEIPTS) === $receipts + 1,
 		'A command of after the update does not replay');
-	$qb = \OC::$server->get(IDBConnection::class)->getQueryBuilder();
-	$hash = (string)$qb->select('payload_hash')->from(RECEIPTS)
-		->where($qb->expr()->eq('command_uuid', $qb->createNamedParameter($command)))->executeQuery()->fetchOne();
-	check(str_starts_with($hash, 'k1:') && $hash !== FORGOTTEN_HASH, 'The new receipt carries no keyed hash');
-	return 'a command of before the update conflicts and changes nothing; a new one stores a keyed hash and replays';
+	return 'a command of before the update and a new one replay';
 }
 
 /** Reads and writes through the candidate's services on the upgraded copy. */
 function postcheck(): string {
 	$fixture = json_decode((string)file_get_contents(FIXTURE), true, 512, JSON_THROW_ON_ERROR);
 	$houseId = (int)$fixture['houseId'];
-	return implode('; ', [postcheckReceipts($houseId, (string)$fixture['command']), postcheckDerived($houseId),
-		postcheckLeftBehind($houseId), postcheckAppearance($houseId)]);
+	return implode('; ', [postcheckReceipts($houseId, (string)$fixture['command']), postcheckDerived($houseId), postcheckLeftBehind($houseId)]);
 }
 
 $mode = $argv[1] ?? '';
 $detail = match ($mode) {
 	'seed' => seed(),
 	'verify' => verify(),
+	'firstpass' => firstPass(),
 	'postcheck' => postcheck(),
-	default => throw new InvalidArgumentException('Expected seed, verify or postcheck'),
+	default => throw new InvalidArgumentException('Expected seed, verify, firstpass or postcheck'),
 };
 echo 'Upgrade fixture ' . $mode . ': PASS (' . $detail . ")\n";
