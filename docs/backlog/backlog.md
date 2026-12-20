@@ -863,6 +863,23 @@ complete rerun on the same code passed (`run-Frz8Pi`) without a database query l
 second. Cause unknown. Next step: if it happens again, log the duration of each request in
 Apache and the waits of the database beside the gate.
 
+**Both rows silent at the same time (2026-12-20, CS-PLAN-092, primary row):** `run-0kRaOz` lost
+"insights renders stats cards, fairness table, and activity feed" of `insights-flow.spec.ts` to
+`other side closed` on its seed POST, which is absent from the access log. The AIO gate ran beside
+it, and neither container logged a test request from 08:15:36 to 08:15:42 UTC; both paused together
+three more times within that hour, for 4.0 to 6.3 s. The health check inside the container answered
+during the pause, so the stall sits in what the rows share: the host or Docker's port forwarding.
+No foreign container, restart, Apache error or Tcpip event 4231.
+During that pause the fixture's target check (`assertTestTarget`, several synchronous commands
+before every seed) took 8.8 s instead of about 1.2 s, the only one of about 200 above 5 s, and the
+POST failed within 30 ms after it. The connection of the request before it had then been idle for
+longer than Apache's `KeepAliveTimeout` of 5 s, while the synchronous commands kept Node from
+noticing a close. A reused dead connection would fit, but it is not proven: blocking Node for 6 and
+8.8 s between two requests to the same server did not reproduce the error (four trials). The
+complete rerun on the same commit, alone on the host, passed (`run-ftYnvP`). Next step: repeat the
+trial with a close that arrives late; if it fails, give the fixture's requests a connection of
+their own.
+
 **Deferral reason / scope:** attribution needs separate test-runtime/transport
 instrumentation and load comparison; it is not an outstanding bootstrap or
 Settings implementation criterion. Passing sequential gates are not proof of
@@ -1317,7 +1334,7 @@ with CS-PLAN-092 WP-R on 2026-12-08, together with PR #14's six in-range updates
 > App Store submission is explicitly deferred until stable quality is proven.
 
 ### [P2] RELEASE-002 — Beta deployment + real-world alpha usage
-**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; CS-PLAN-092 WP-G in progress since 2026-12-19 with the `0.8.0-alpha.6` candidate `605e398e`, which was qualified, exported and deployed the same day, its preliminary record imported 2026-12-20; the fix of RF-092-08 follows as `0.8.0-alpha.7`, whose candidate is not qualified and not deployed yet; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
+**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; CS-PLAN-092 WP-G in progress since 2026-12-19 with the `0.8.0-alpha.6` candidate `605e398e`, which was qualified, exported and deployed the same day, its preliminary record imported 2026-12-20; the fix of RF-092-08 follows as `0.8.0-alpha.7`, whose candidate `3a279418` was qualified and exported 2026-12-20 and is not deployed yet; field use and later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
 **Owning**: CS-PLAN-080 (family evidence, alpha tags); CS-PLAN-092 WP-G (the `0.8.0-alpha.6` and `0.8.0-alpha.7` slice); later beta onboarding unassigned · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
 **Source**: staged release effort (roadmap); blocking-gate list fixed by CS-PLAN-058 §2.2/§3
 

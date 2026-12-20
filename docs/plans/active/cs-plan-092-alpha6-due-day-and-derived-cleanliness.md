@@ -46,8 +46,9 @@
 > (D-092-97 to D-092-99), passed its qualification, was exported (D-092-100, D-092-101 by the
 > operator) and deployed the same day; the preliminary record is imported 2026-12-20. The report
 > found RF-092-08 (no background job was ever registered); its fix ships on its own as
-> `0.8.0-alpha.7` (operator, D-092-102), whose candidate is prepared 2026-12-20 (D-092-103 to
-> D-092-105) and not qualified yet.
+> `0.8.0-alpha.7` (operator, D-092-102), whose candidate `3a279418` was prepared (D-092-103 to
+> D-092-105), qualified and exported 2026-12-20 (operator, D-092-106); its deployment and
+> record are open.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1084,6 +1085,11 @@ Taken at the amendment:
   imported as preliminary, because P4's source, the pinned migrations and the handoff need the
   verified installed build. The production smoke and the second log check follow with the next
   report.
+- **D-092-106 Export before the merge again (operator, 2026-12-20):** after both browser gates
+  had passed, and knowing of the failed first primary run (`run-0kRaOz`), the operator approved
+  the export of smoke run `mxvitvp7` through the private exchange. As with D-092-101, the source
+  commit stays on the implementation branch until its merge into `master`, a separate step; the
+  handoff says so, and also that the change since the final Full review has no separate review yet.
 
 ## 3. Backend / Frontend Changes
 
@@ -2295,3 +2301,46 @@ active for `0.8.0-alpha.7` and the closing review.
   query results, the log and the state of the job list on the instance.
 - **Still open per the report:** the production smoke, a second log check after household use, the
   real-device checklist (CS-PLAN-080) and the release that registers the jobs (RF-092-08).
+
+**Qualification of `0.8.0-alpha.7`, 2026-12-20 (WP-G): every gate passed on `3a279418`.** The plan
+stays active for the export, the deployment, its record and the closing review.
+
+- **Candidate commit:** `3a279418b86f3fdd0c163e7b8f91ef12a9d80690` on `feat/alpha6-round`, clean
+  tree, 0 behind `master`. Compared with the exported `0.8.0-alpha.6`, the package differs in
+  `appinfo/info.xml`, `README.md` and, only in the version and the build time,
+  `js/chorestrike-main.js`.
+- **Runtime:** `test:runtime:check` reports `current` without drift (upstream 35.0.4, AIO 15.3.2
+  with Nextcloud 35.0.4). Images `ce9906c7…` (primary) and `dce42cc4…` (AIO), inventory
+  `185f5cb3…` (D-092-103).
+- **Frontend and style:** Jest 200 suites / 2903 tests, ESLint, Stylelint, l10n, build, docs and
+  backlog checks, php-cs-fixer (0 of 579 files).
+- **Backend matrix `cs092h`:** fresh rows on MariaDB, PostgreSQL, SQLite and the AIO row with
+  Redis, each verified before its suites. Unit 2047 and integration 812 on all four, no failure,
+  error or skip.
+- **Preservation proofs,** run from a clone of the candidate commit beside the matrix: P1
+  `f5f52531` MariaDB, `5f48899e` PostgreSQL, `5981ac8f` SQLite; P2 (Nextcloud 35.0.3.2 →
+  35.0.4.3) `ec354184`, `e22b5b36`, `4e0e09bb` and `1264efbf` on the AIO row; P3 `13b9b114`,
+  each of P1 and P2 with 35 app table snapshots equal. P4 (`0.8.0-alpha.6` from `605e398e` →
+  `0.8.0-alpha.7`, unstamped) `c8508026`, `acaa0fa8`, `a9728359` and `40108ca4` on the AIO row's
+  image: 34 → 34 steps, 36 row sets identical, both jobs registered by the update, and the first
+  pass through `cron.php` as expected (D-092-104).
+- **Browser gates,** five projects each, `workers=1`, no retries, 373 tests each (chromium 105,
+  chromium-serial-db 201, chromium-scheduling-owner 33, mobile-chromium 17, mobile-webkit 17), none
+  failed, skipped or flaky: primary on the canonical stack `run-ftYnvP`, AIO row on
+  `cs082-cs092h-aio` `run-ZPZXD0`. The primary pass is
+  the second complete run on the unchanged commit, alone on the Docker host. The first one,
+  `run-0kRaOz`, ran beside the AIO gate and lost "insights renders stats cards, fairness table,
+  and activity feed" of `insights-flow.spec.ts` to the closed connection of its seed request,
+  before any assertion and absent from the access log (TECH-TRANSPORT-001, folded in).
+- **Package:** `test:package:build --verify-reproducible`: `reproducible` (run `run-mxvipkko`, 625
+  files). `test:package:smoke` run `run-mxvitvp7`: `package-qualified` on `primary@35.0.4` and
+  `aio@35.0.4` from the same extracted archive, setup and six owner cases per row, both
+  background jobs registered and started by a real cron run on each row, post-qualification rehash
+  ok. `chorestrike.tar.gz` SHA-256
+  `732979c9e5f65af4b9e418f0ce615638aa0b35e96bc974d28c67fb4f50445f75` (1,772,236 bytes).
+- **Handoff (D-092-106):** smoke run `mxvitvp7` exported 2026-12-20 as
+  `handoff-3a279418b86f-8af103e3-0a64-4902-9ab7-87433483d6c1`; archive and both manifests
+  byte-identical with the qualified run, the exchange's rules read before the export. At the
+  export the source commit was not yet on `master` or the public remote.
+- **Next:** the operator's deployment and its verified record, then the closing review. Merge and
+  push remain separate steps.
