@@ -11,8 +11,8 @@
  *   docker/test-runtime.json names them): owned `cs082-*` Compose project
  *   up → fail-closed package target validation (separate from scripts/test-target.js's true-marker
  *   requirements) → alias-absence proof → owner-smoke `setup` (cold first
- *   bootstrap) → `verify` (six owner cases) → evidence identity checks →
- *   owned teardown.
+ *   bootstrap) → `verify` (six owner cases) → background jobs registered and
+ *   run by a real cron pass → evidence identity checks → owned teardown.
  *
  * Both rows consume the SAME extracted, hash-verified archive bytes — never a
  * staging directory that could differ from the archive. Evidence binds the
@@ -44,7 +44,7 @@ const os = require('node:os')
 const path = require('node:path')
 const zlib = require('node:zlib')
 const { readGitState, readTar, buildTar, sha256Hex, buildPackage, assertSafeArchiveName } = require('./build-package')
-const { OWNER_SMOKE_CASES, validatePackageTarget, assertPackageCoherence } = require('./package-target')
+const { OWNER_SMOKE_CASES, validatePackageTarget, assertPackageCoherence, assertBackgroundJobs } = require('./package-target')
 const { readInventory, selectRuntime, selectionHash, runtimeImageName, verifyImage, execute, probe } = require('./test-runtime')
 
 const ROOT = path.resolve(__dirname, '..')
@@ -251,6 +251,8 @@ function runRow({ row, inventory, state, built, extractDir, runDir, project, io 
 		io.ownerSmoke(targetFile, settings.extractDir, verifyReport, 'verify')
 		evidence.verify = assertReportFresh(verifyReport, { project, action: 'verify', cases: OWNER_SMOKE_CASES.verify }, verifyStart)
 
+		evidence.backgroundJobs = io.assertBackgroundJobs(target, settings.extractDir)
+
 		verifyExtractedHashes(settings.extractDir, built.manifests.files)
 		evidence.extractedDriftCheck = 'post-run-rehash-ok'
 		if (JSON.stringify(io.inspectOwnedResources(settings)) !== JSON.stringify(resources)) throw new Error('Package resource identity drift before cleanup')
@@ -295,6 +297,7 @@ function runQualification({ runId = Date.now().toString(36), outDir, io } = {}) 
 		},
 		assertOccCoherence: (target, selection) => assertPackageCoherence(target, selection.nextcloud.internalVersion),
 		ownerSmoke,
+		assertBackgroundJobs,
 		writeFile: (file, content) => {
 			fs.mkdirSync(path.dirname(file), { recursive: true })
 			fs.writeFileSync(file, content)
@@ -420,6 +423,7 @@ function selfTest() {
 		assertAliasAbsence: () => {},
 		assertOccCoherence: () => {},
 		ownerSmoke: () => ({ status: 0 }),
+		assertBackgroundJobs: () => ({ jobs: [], roomDays: 1 }),
 		writeFile: () => {},
 		now: () => Date.now(),
 		buildPackageFn: () => ({

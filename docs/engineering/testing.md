@@ -195,7 +195,8 @@ DB upgrade). HTTP probes bypass proxies and never follow redirects.
 
 `setup` asserts zero houses/members/floors/rooms before the normal **Today**
 entry, requires successful daily/overdue reads, and then drives the real
-wizard, which opens there for the first owner, to one owner, floor and room.
+wizard, which opens there for the first owner, to one owner, floor and room;
+one weekly task created through the API gives that room a cleanliness value.
 `verify` opens the old `#/dashboard` address, which must lead to Today, requires that
 persisted state and tests 390x844/1440x900 with browser locales `de-DE`, `de` and
 `en`. Native Nextcloud selects its `de` user catalog for the German cases;
@@ -257,10 +258,18 @@ runtime row (primary and AIO, from
 package mount, `org.chorestrike.package-smoke=true`) → fail-closed package
 target validation (separate from the true-marker test-target guard) →
 alias-absence proof → `owner-smoke.cjs setup` (cold first bootstrap) →
-`verify` (six owner cases) → evidence identity checks → owned teardown.
+`verify` (six owner cases) → background jobs → evidence identity checks → owned
+teardown.
 Both rows consume the same extracted, hash-verified archive bytes; the
 qualification record binds candidate/input/archive/runtime/run identities
-before and after the browser checks. Failed fixtures and evidence are
+before and after the browser checks. The background job check (RF-092-08) requires every class in the package's
+`lib/BackgroundJob/` in Nextcloud's job list, then runs the real `cron.php` once
+and requires that it started each job and stored the cleanliness of the day. It
+is the only check of that registration on an installed package:
+`chorestrike:trigger-jobs` and the job tests call the services directly and pass
+without it. The fixture uses native cron, so no page visit runs a job first, and
+an export refuses a qualification record without this evidence.
+Failed fixtures and evidence are
 retained; cleanup only touches resources created and verified for that run.
 Freshness checks refuse pre-existing containers, named volumes and networks,
 including orphaned resources without containers. Every created resource carries

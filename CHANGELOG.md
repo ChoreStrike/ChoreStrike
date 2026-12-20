@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed after 0.8.0-alpha.6
+
+- **The background jobs run:** up to `0.8.0-alpha.6` Nextcloud never registered
+  them, because the app's metadata named them in an element Nextcloud does not
+  read. So no daily digest was sent, sleeping tasks did not wake on their day,
+  missed rounds were recorded only when somebody touched the task, and the
+  cleanliness history stayed empty; it starts with this fix instead of the update
+  to `0.8.0-alpha.6`. **Expect changed figures after the update:** the first run
+  records the missed rounds since `0.8.0-alpha.5`, so streaks, weekly goals and
+  weekly medals of those weeks can drop. Coins stay as they are. Wake a sleeping
+  task whose day has passed by hand before the update; otherwise the rounds it
+  slept through since that day count as missed.
+
 ### App Version 0.8.0-alpha.6 — Due Day, Derived Cleanliness and Everyday Polish (candidate, not deployed)
 
 The answer to the first weeks of everyday use of `0.8.0-alpha.5`: every task

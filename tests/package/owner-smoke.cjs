@@ -84,6 +84,16 @@ async function instrument(page) {
 		return scope
 	}
 }
+/** One recurring task: without it the room has no cleanliness for the cron run to record. */
+async function createWeeklyTask(page) {
+	const headers = { requesttoken: await page.evaluate(() => window.OC.requestToken) }
+	const floors = await (await page.request.get(`${appUrl}api/v1/floors/with-rooms`, { headers })).json()
+	const response = await page.request.post(`${appUrl}api/v1/room-tasks`, {
+		headers,
+		data: { roomId: floors.data[0].rooms[0].id, task: { name: 'Package weekly task', frequencyType: 'weekly', frequencyValue: 1 } },
+	})
+	expect(response.status()).toBe(200)
+}
 async function setup(browser) {
 	const before = counts()
 	fs.writeFileSync(reportFile.replace(/\.json$/, '-before.json'), JSON.stringify(before), { flag: 'wx' })
@@ -125,6 +135,7 @@ async function setup(browser) {
 		await page.getByTestId('wizard-finish').click()
 		await expect(page.getByTestId('setup-wizard')).toHaveCount(0)
 		expect(counts()).toEqual([1, 1, 1, 1])
+		await createWeeklyTask(page)
 		return { normalOwnerBootstrap: true, counts: counts(), ...await finish(['main', 'today']) }
 	} finally { await context.close() }
 }

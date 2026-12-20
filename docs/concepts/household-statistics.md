@@ -123,8 +123,8 @@ a room was on each day of the last 4 or 12 weeks
   now.
 - **Today** is the current value, so a completion moves the last point at once.
 - **Gaps.** A day on which the background job did not run has no value; the line
-  stops and starts again. Nothing is guessed. The history starts on the day of the
-  update to `0.8.0-alpha.6`; while a period reaches further back, the section says
+  stops and starts again. Nothing is guessed. The history starts on the day the job
+  first runs, with the first version after `0.8.0-alpha.6` (RF-092-08); while a period reaches further back, the section says
   from which day values are kept.
 - **Who sees what.** Every member sees the same line. The value counts only the tasks
   the whole household may see, so no hidden task shows through it, and the stored days

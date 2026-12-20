@@ -1841,6 +1841,26 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       before the export: accept the difference for this candidate (recommended), or take the new
       digest and repeat the qualification.
       *Accepted by the operator 2026-12-19 (D-092-100).*
+- [ ] **RF-092-08 (WP-G, operator's deployment report of 2026-12-19, major):** no ChoreStrike
+      background job has ever been registered on an installation. `appinfo/info.xml` named them
+      under `<backgroundjobs>`, and Nextcloud reads `<background-jobs>` only; the element is
+      wrong since `25f49b92` and in every deployed version from `0.8.0-alpha.1` to
+      `0.8.0-alpha.6`. Reproduced 2026-12-20 with the exported package on Nextcloud 35.0.4: an
+      empty job list after the installation, both jobs registered by `occ upgrade` with the
+      corrected element. No test noticed, because `chorestrike:trigger-jobs` and the job tests
+      call the services directly.
+      **Fixed on the branch 2026-12-20 (operator's order, no release yet):**
+      the element; the package smoke requires every job class in Nextcloud's job list and a real
+      `cron.php` run that stores the cleanliness of the day, and the export refuses a record
+      without that evidence; `BackgroundJobRegistrationTest` reads the list through Nextcloud's
+      parser; the statements in [`deployment.md`](../../engineering/deployment.md#background-jobs-before-the-fix-rf-092-08)
+      are corrected, with the effects of the first pass.
+      Verified the same day: the package smoke passed on both rows (35.0.4) from a disposable clone
+      with these changes, both jobs started and one cleanliness row stored on each, and the new
+      check rejects the exported `0.8.0-alpha.6` package; Jest 200 suites / 2902 tests. The full
+      backend suites and the browser gate were not repeated; they belong to the next candidate.
+      **Open:** the operator decides whether the fix ships alone under a new version or with the
+      next planned release. The installed `0.8.0-alpha.6` stays without jobs until then.
 
 ## Review Outcome
 

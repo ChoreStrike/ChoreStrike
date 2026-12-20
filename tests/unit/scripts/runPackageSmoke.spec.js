@@ -7,7 +7,7 @@ const {
 	composeArguments, assertFreshProject, inspectOwnedResources, runQualification,
 } = require('../../../scripts/run-package-smoke')
 const { buildTar, sha256Hex } = require('../../../scripts/build-package')
-const { OWNER_SMOKE_CASES, OWNER_SMOKE_LANGUAGES, OWNER_SMOKE_WIDTHS, validatePackageStatus, assertPackageCoherence } = require('../../../scripts/package-target')
+const { OWNER_SMOKE_CASES, OWNER_SMOKE_LANGUAGES, OWNER_SMOKE_WIDTHS, validatePackageStatus, assertPackageCoherence, assertBackgroundJobs } = require('../../../scripts/package-target')
 
 const imageId = 'sha256:' + 'a'.repeat(64)
 
@@ -132,6 +132,61 @@ describe('package HTTP/OCC comparator', () => {
 	})
 })
 
+describe('package background jobs (RF-092-08)', () => {
+	const DIGEST = 'OCA\\ChoreStrike\\BackgroundJob\\DailyNotificationJob'
+	const TIMELINE = 'OCA\\ChoreStrike\\BackgroundJob\\TimelineJob'
+	const idle = { lastRuns: { [DIGEST]: 0, [TIMELINE]: 0 }, roomDays: 0 }
+	const ran = { lastRuns: { [DIGEST]: 1700000000, [TIMELINE]: 1700000000 }, roomDays: 1 }
+	let dir
+
+	beforeEach(() => {
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-pkg-jobs-'))
+		fs.mkdirSync(path.join(dir, 'lib', 'BackgroundJob'), { recursive: true })
+		for (const name of ['DailyNotificationJob', 'TimelineJob']) fs.writeFileSync(path.join(dir, 'lib', 'BackgroundJob', `${name}.php`), '<?php')
+	})
+
+	afterEach(() => {
+		fs.rmSync(dir, { recursive: true, force: true })
+	})
+
+	const check = (states, cron = { status: 0, stdout: '' }) => {
+		const calls = []
+		const queue = [...states]
+		const run = () => assertBackgroundJobs(target, dir, (command, args) => {
+			calls.push([command, ...args].join(' '))
+			return args.includes('/var/www/html/cron.php') ? cron : { status: 0, stdout: JSON.stringify(queue.shift()) }
+		})
+		return { run, calls }
+	}
+
+	it('passes when every job class of the package is registered, started and effective', () => {
+		const { run, calls } = check([idle, ran])
+		expect(run()).toEqual({ jobs: [DIGEST, TIMELINE], roomDays: 1 })
+		expect(calls).toHaveLength(3)
+		expect(calls[1]).toBe(`docker exec --user www-data ${target.container} php -f /var/www/html/cron.php`)
+	})
+
+	it('fails before the cron run when Nextcloud does not know a job', () => {
+		const { run, calls } = check([{ ...idle, lastRuns: { [DIGEST]: 0, [TIMELINE]: null } }])
+		expect(run).toThrow(/not registered with Nextcloud: OCA\\ChoreStrike\\BackgroundJob\\TimelineJob$/)
+		expect(calls).toHaveLength(1)
+	})
+
+	it.each([
+		['did not start a job', [idle, { ...ran, lastRuns: { [DIGEST]: 0, [TIMELINE]: 1700000000 } }], undefined, /did not start: .*DailyNotificationJob$/],
+		['recorded no cleanliness', [idle, { ...ran, roomDays: 0 }], undefined, /no cleanliness/],
+		['failed', [idle, ran], { status: 1, stdout: '' }, /probe failed/],
+	])('fails when the cron run %s', (label, states, cron, pattern) => {
+		expect(check(states, cron).run).toThrow(pattern)
+	})
+
+	it('fails on a package without a job class', () => {
+		fs.rmSync(path.join(dir, 'lib', 'BackgroundJob'), { recursive: true })
+		fs.mkdirSync(path.join(dir, 'lib', 'BackgroundJob'))
+		expect(check([idle, ran]).run).toThrow(/no background job class/)
+	})
+})
+
 // Deterministic logical clock (TECH-TEST-004): reports get explicit mtimes from
 // this clock and the orchestrator samples `now()` from it, so no assertion
 // depends on real filesystem timestamps or wall-clock timing.
@@ -232,6 +287,7 @@ describe('run-package-smoke orchestration negatives', () => {
 		compose: () => {},
 		assertAliasAbsence: () => {},
 		assertOccCoherence: () => {},
+		assertBackgroundJobs: () => ({ jobs: ['TimelineJob'], roomDays: 1 }),
 		writeFile: (file, content) => {
 			fs.mkdirSync(path.dirname(file), { recursive: true })
 			fs.writeFileSync(file, content)
@@ -285,6 +341,7 @@ describe('run-package-smoke orchestration negatives', () => {
 				expect(row.setup).toBeTruthy()
 				expect(row.verify.results).toHaveLength(OWNER_SMOKE_CASES.verify)
 				expect(row.imageId).toBe(imageId)
+				expect(row.backgroundJobs).toEqual({ jobs: ['TimelineJob'], roomDays: 1 })
 			}
 			const written = JSON.parse(fs.readFileSync(path.join(outDir, 'qualification.json'), 'utf8'))
 			expect(written.status).toBe('package-qualified')
@@ -308,6 +365,11 @@ describe('run-package-smoke orchestration negatives', () => {
 	it('fails on HTTP/OCC runtime coherence mismatch', () => {
 		const message = orchestrate({ assertOccCoherence: () => { throw new Error('Package smoke HTTP/OCC runtime coherence mismatch') } })
 		expect(message).toMatch(/coherence/)
+	})
+
+	it('fails when the background jobs of the package do not run', () => {
+		const message = orchestrate({ assertBackgroundJobs: () => { throw new Error('Package background jobs are not registered with Nextcloud: TimelineJob') } })
+		expect(message).toMatch(/not registered/)
 	})
 
 	it('fails on archive-vs-extraction drift', () => {

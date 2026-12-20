@@ -30,6 +30,8 @@ printf '%s' '{"system":{"apps_paths":[{"path":"/var/www/html/apps","url":"/apps"
 occ config:system:set trusted_domains 1 "--value=${TEST_HTTP_URL#http://}"
 occ config:system:set overwrite.cli.url "--value=$TEST_HTTP_URL"
 occ config:system:set memcache.local '--value=\OC\Memcache\APCu'
+# Native cron like production: no page visit runs a job before the runner's own cron run.
+occ background:cron
 if ! occ user:info package-owner >/dev/null 2>&1; then
     export OC_PASS=PackageOwner123!
     occ user:add --password-from-env --display-name='Package Owner' package-owner

@@ -58,7 +58,8 @@ Complete your tasks, build a steady rhythm and keep your home tidy together. Per
     </commands>
 
     <!--
-        Background jobs.
+        Background jobs. Nextcloud reads the element `background-jobs` only
+        and ignores any other spelling without a log entry (RF-092-08).
 
         The StreakFreeze/StreakRestock jobs retired with the WP3
         legacy-effect cutover (CS-PLAN-070, Q-074-01 Option A): dated
@@ -81,10 +82,10 @@ Complete your tasks, build a steady rhythm and keep your home tidy together. Per
         from the immutable rule inputs; a stopped cron never forces a write
         on GET.
     -->
-    <backgroundjobs>
+    <background-jobs>
         <job>OCA\ChoreStrike\BackgroundJob\DailyNotificationJob</job>
         <job>OCA\ChoreStrike\BackgroundJob\TimelineJob</job>
-    </backgroundjobs>
+    </background-jobs>
 
     <!--
         The notifier is registered programmatically in

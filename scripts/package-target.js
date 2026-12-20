@@ -1,6 +1,7 @@
 /** Package-only target policy. The ordinary true-marker test guard is unchanged. */
 'use strict'
 
+const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
@@ -56,4 +57,39 @@ function assertPackageCoherence(target, internalVersion, invoke = (command, args
 	validatePackageStatus(cli, http, internalVersion)
 }
 
-module.exports = { OWNER_SMOKE_LANGUAGES, OWNER_SMOKE_WIDTHS, OWNER_SMOKE_CASES, validatePackageTarget, validatePackageStatus, assertPackageCoherence }
+// Arguments: the job classes. Answers their last run (null: not registered) and the stored cleanliness rows.
+const JOB_STATE_PHP = 'require "/var/www/html/lib/base.php"; \\OCP\\Server::get(\\OCP\\App\\IAppManager::class)->loadApp("chorestrike");'
+	+ '$list=\\OCP\\Server::get(\\OCP\\BackgroundJob\\IJobList::class); $lastRuns=[];'
+	+ 'foreach (array_slice($argv, 1) as $class) { $lastRuns[$class]=null; foreach ($list->getJobsIterator($class, 1, 0) as $job) $lastRuns[$class]=$job->getLastRun(); }'
+	+ '$q=\\OCP\\Server::get(\\OCP\\IDBConnection::class)->getQueryBuilder(); $r=$q->select($q->func()->count("*"))->from("chorestrike_room_days")->executeQuery();'
+	+ 'echo json_encode(["lastRuns"=>$lastRuns, "roomDays"=>(int)$r->fetchOne()]);'
+
+/**
+ * RF-092-08: every job class of the package is registered with Nextcloud, and
+ * one real cron run starts each of them and records the cleanliness of the day.
+ * `chorestrike:trigger-jobs` and the job tests call the services directly, so
+ * they pass without any registration. Needs the household and the recurring
+ * task of the owner smoke's setup.
+ */
+function assertBackgroundJobs(target, extractDir, invoke = (command, args, timeout) => spawnSync(command, args, { encoding: 'utf8', timeout })) {
+	const jobs = fs.readdirSync(path.join(extractDir, 'lib', 'BackgroundJob'))
+		.filter(name => name.endsWith('.php')).map(name => `OCA\\ChoreStrike\\BackgroundJob\\${path.basename(name, '.php')}`).sort()
+	if (!jobs.length) throw new Error('Package smoke found no background job class in the package')
+	const php = (args, timeout) => {
+		const result = invoke('docker', ['exec', '--user', 'www-data', target.container, 'php', ...args], timeout)
+		if (result.status !== 0 || result.signal || result.error) throw new Error('Package smoke background job probe failed')
+		return result.stdout
+	}
+	const state = () => JSON.parse(php(['-r', JOB_STATE_PHP, '--', ...jobs], 60000))
+	const before = state()
+	const missing = jobs.filter(job => before.lastRuns[job] === null)
+	if (missing.length) throw new Error(`Package background jobs are not registered with Nextcloud: ${missing.join(', ')}`)
+	php(['-f', '/var/www/html/cron.php'], 900000)
+	const after = state()
+	const idle = jobs.filter(job => !(after.lastRuns[job] > before.lastRuns[job]))
+	if (idle.length) throw new Error(`The cron run did not start: ${idle.join(', ')}`)
+	if (!(after.roomDays > before.roomDays)) throw new Error('The cron run recorded no cleanliness of the day')
+	return { jobs, roomDays: after.roomDays }
+}
+
+module.exports = { OWNER_SMOKE_LANGUAGES, OWNER_SMOKE_WIDTHS, OWNER_SMOKE_CASES, validatePackageTarget, validatePackageStatus, assertPackageCoherence, assertBackgroundJobs }

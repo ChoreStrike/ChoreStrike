@@ -78,6 +78,7 @@ function validateQualification(record, manifest) {
 		requireCondition(row.candidate === manifest.candidate.commit && !row.failure
 			&& row.extractedDriftCheck === 'post-run-rehash-ok' && row.teardown === 'owned-down-volumes'
 			&& typeof row.project === 'string' && /^\d+\.\d+\.\d+$/.test(row.nextcloud), 'Incomplete or mismatched runtime qualification.')
+		requireCondition(row.backgroundJobs?.jobs?.length > 0 && row.backgroundJobs.roomDays > 0, 'Missing evidence of registered background jobs and a cron run.')
 		for (const [action, report] of [['setup', row.setup], ['verify', row.verify]]) {
 			const count = OWNER_SMOKE_CASES[action]
 			// Genuine owner-smoke reports carry no `passed` field; these clauses
