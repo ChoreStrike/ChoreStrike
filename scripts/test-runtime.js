@@ -148,11 +148,16 @@ function tagRevision(output, ref) {
 	return revision
 }
 
+/**
+ * Digest of the image a tag holds for the platform the rows run. The digest of
+ * the tag's index is no identity of what runs: it moves whenever any other
+ * platform is rebuilt or added (TECH-RUNTIME-004).
+ */
 function registryIdentity(manifest, platform) {
 	const [os, architecture] = platform.split('/')
 	const row = manifest?.manifests?.find(item => item.platform?.os === os && item.platform?.architecture === architecture)
 	requireValue(DIGEST.test(manifest?.digest) && DIGEST.test(row?.digest), 'registry manifest/platform')
-	return { digest: manifest.digest, platformDigest: row.digest }
+	return row.digest
 }
 
 function execute(command, args, expectedMetadata = '') {
@@ -343,7 +348,7 @@ async function checkStable(inventory, io = { fetchMetadata, execute }) {
 	}
 	for (const [name, image] of Object.entries({ php: inventory.php, composer: inventory.composer, mysql: inventory.databases.mysql, pgsql: inventory.databases.pgsql, redis: inventory.cache.redis })) {
 		const current = registryIdentity(JSON.parse(io.execute('docker', ['buildx', 'imagetools', 'inspect', image.image, '--format', '{{json .Manifest}}'])), inventory.platform)
-		if (current.digest !== image.digest || current.platformDigest !== image.platformDigest) drift.push(`moved-${name}-image`)
+		if (current !== image.platformDigest) drift.push(`moved-${name}-image`)
 	}
 	return { status: drift.length ? 'update-needed' : 'current', upstream, aio, aioNextcloud, aioComponents: components, drift, qualification: inventory.status }
 }

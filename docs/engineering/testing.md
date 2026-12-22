@@ -493,7 +493,10 @@ identity; the image names stay row-aware, and the AIO stage adds Redis.
 `test-runtime.js check` checks
 upstream, the AIO bundle and every row's source/image identity without
 rewriting anything. Exit 2 means update-needed; malformed/unavailable metadata
-exits 3, never green.
+exits 3, never green. For the PHP, Composer and database images and Redis it
+compares the image of the inventory's platform (`linux/amd64`), not the digest of
+the tag's index: the index also moves when another platform is rebuilt or added,
+which changes nothing the rows run (operator, 2026-12-22, TECH-RUNTIME-004).
 
 ```powershell
 npm run test:runtime:validate

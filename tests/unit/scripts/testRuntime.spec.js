@@ -373,11 +373,26 @@ describe('read-only stable discovery', () => {
 			global.fetch = original
 		}
 	})
-	it('detects moved source tags and image digests', async () => {
+	it('reports no drift when a tag moves without the image of the platform the rows run (TECH-RUNTIME-004)', async () => {
 		const io = officialFixtures()
 		const execute = io.execute.getMockImplementation()
-		io.execute.mockImplementation((command, args) => command === 'git' ? `${'a'.repeat(40)}\t${args[2]}\n`
-			: JSON.stringify({ ...JSON.parse(execute(command, args)), digest: `sha256:${'f'.repeat(64)}` }))
+		const moved = `sha256:${'f'.repeat(64)}`
+		io.execute.mockImplementation((command, args) => {
+			if (command === 'git') return execute(command, args)
+			const { manifests } = JSON.parse(execute(command, args))
+			return JSON.stringify({ digest: moved, manifests: [{ digest: moved, platform: { os: 'linux', architecture: 'riscv64' } }, ...manifests] })
+		})
+		await expect(checkStable(frozen, io)).resolves.toMatchObject({ status: 'current', drift: [] })
+	})
+	it('detects moved source tags and platform images', async () => {
+		const io = officialFixtures()
+		const execute = io.execute.getMockImplementation()
+		const moved = `sha256:${'f'.repeat(64)}`
+		io.execute.mockImplementation((command, args) => {
+			if (command === 'git') return `${'a'.repeat(40)}\t${args[2]}\n`
+			const { manifests } = JSON.parse(execute(command, args))
+			return JSON.stringify({ digest: moved, manifests: manifests.map(row => ({ ...row, digest: moved })) })
+		})
 		const result = await checkStable(frozen, io)
 		expect(result.status).toBe('update-needed')
 		// Six distinct source tags (both rows name the same ones, D-091-168), each probed once, and five images.

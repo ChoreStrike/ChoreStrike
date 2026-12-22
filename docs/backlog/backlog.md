@@ -190,7 +190,7 @@ vibration motor.
 ---
 
 ### [P1] TECH-RUNTIME-004 — The runtime check fails on AIO 15.2.0 and on unauthenticated metadata reads
-**Status**: In Progress (the check, the token and the inventory came with CS-PLAN-092; the green weekly check in CI is still missing and was moved here by the operator on 2026-12-22, D-092-107: it runs from `master`, so it needs the merge and the push, and an answer to the moved index below) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
+**Status**: In Progress (the check, the token and the inventory came with CS-PLAN-092; the green weekly check in CI is still missing and was moved here by the operator on 2026-12-22, D-092-107: it runs from `master`, so it needs the push) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
 **Owning**: unassigned (the check, the token and the inventory were CS-PLAN-092 WP-R, done) · **Depends on**: — · **Blocks**: RELEASE-002 · **Folded-in**: —
 **Source**: Release check of 2026-12-08 (`npm run test:runtime:check`, the `runtime-check` workflow)
 
@@ -216,17 +216,17 @@ inventory does not name.
       (2026-12-19: AIO 15.3.2, Nextcloud 35.0.4, D-092-94; `test:runtime:check` reported
       `current`. Later that day the tag of the pinned PHP image got a new digest, which WP-G took
       with its candidate, RF-092-06, D-092-98.)
-- [ ] The weekly check in CI is green (after the merge into `master`).
-- [ ] The check and the inventory agree again on the PHP image: the next candidate takes the new
-      index digest, or the check compares only the image of the platform the rows run (operator's
-      decision, because it changes what counts as drift).
+- [ ] The weekly check in CI is green (after the push of `master`).
+- [x] A tag whose index moves without the image of the platform the rows run is no drift; a moved
+      platform image still is, for every pinned image; Jest cases for both. (Operator, 2026-12-22;
+      the inventory keeps its digests.)
 
-**The index moves without the image (2026-12-22):** `test:runtime:check` reports
+**The index moved without the image (2026-12-22):** `test:runtime:check` reported
 `moved-php-image` again. The tag `php:8.4.29-apache` got the index `1811802e…`, which adds an image
 for `linux/riscv64`; the seven others, the pinned `linux/amd64` image `bacabc3a…` among them, are
 the same. It is the second move within four days that touches only platforms no row runs (the
-first: RF-092-07 of CS-PLAN-092), and each one turns the weekly check red and needs a decision
-before a deployment.
+first: RF-092-07 of CS-PLAN-092), and each one turned the check red and asked for a decision
+before a deployment. Since that day the check compares the platform image only.
 
 ---
 
