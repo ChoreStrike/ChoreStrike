@@ -118,8 +118,8 @@ preference, the others add columns and four tables and fill only the new
 columns. Nothing was deleted, and apart from that switch every stored value
 kept its content. The update to `0.8.0-alpha.6` on 2026-12-19 ran three more
 steps, which add one table and a few columns and forget the old check values of
-repeated commands. `0.8.0-alpha.7` is a candidate that has not been deployed
-yet; it carries no step and is the first version whose background jobs run.
+repeated commands. The update to `0.8.0-alpha.7` on 2026-12-20 ran no step and
+kept every table; it is the first version whose background jobs run.
 Disposable development installs remain
 fresh-install-only; there is no upgrade promise for them.
 
@@ -188,9 +188,9 @@ verification and repeated browser gates have passed. The family trial ran on
 the maintainer's family instance from 2026-10-19 and closed on 2026-11-09.
 `0.8.0-alpha.5` with the three [simplified-core](docs/concepts/simplified-core.md)
 releases that answer the trial's feedback was in household use there from
-2026-11-24; `0.8.0-alpha.6` answers the feedback of those weeks and has been
-installed since 2026-12-19. This version makes the background jobs run; it is a
-candidate that has not been deployed yet.
+2026-11-24; `0.8.0-alpha.6` answers the feedback of those weeks and was
+installed on 2026-12-19. This version makes the background jobs run and has been
+installed since 2026-12-20.
 The real-device checklist, voluntary family comprehension,
 the 14-day everyday-use evidence and the final WP9 review remain open.
 Automated passes are not a family-acceptance sign-off. The app is not yet

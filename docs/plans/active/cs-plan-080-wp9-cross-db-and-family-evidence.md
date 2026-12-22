@@ -413,6 +413,15 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
 
 ## Implementation Evidence
 
+### Deployment 0.8.0-alpha.7 (2026-12-20)
+
+- **Deployed (operator, 2026-12-20):** `0.8.0-alpha.7` (`3a279418`, package run `mxvitvp7`) on
+  the production AIO at AIO 15.3.2 / Nextcloud 35.0.4, without a migration step; the background
+  jobs run for the first time. Production smoke reported as a whole. No trial candidate. Record:
+  [deployment.md](../../engineering/deployment.md#update-to-080-alpha7-2026-12-20); candidate and
+  verification: [CS-PLAN-092](cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome).
+  The report lists the real-device checklist as still open.
+
 ### Deployment 0.8.0-alpha.6 (2026-12-19)
 
 - **Deployed (operator, 2026-12-19):** `0.8.0-alpha.6` (`605e398`, package run `mxu89zci`) on

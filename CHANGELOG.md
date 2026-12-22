@@ -7,13 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### App Version 0.8.0-alpha.7 — Background Jobs (candidate, not deployed)
+## [0.8.0-alpha.7] - 2026-12-20
+
+### Background Jobs
+
+Deployed on 2026-12-20 as an app update on the retained baseline; the data
+change matched the expectation exactly, and both background jobs run.
 
 One fix, shipped on its own: the app's background jobs run for the first time.
 Nothing else changes for the household, no migration step runs, and the 34
 applied migrations stay unchanged. The app metadata moves from `0.8.0-alpha.6`
-to `0.8.0-alpha.7`, and that update registers the jobs. The version gets its
-dated heading once the deployment is verified.
+to `0.8.0-alpha.7`, and that update registers the jobs.
 
 - **Qualification:** gates run on the latest upstream Nextcloud (35.0.4) and on
   the Nextcloud of the current AIO release v15.3.2 (35.0.4 with PHP 8.4.29,

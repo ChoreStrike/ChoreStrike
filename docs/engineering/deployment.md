@@ -196,7 +196,7 @@ migrations are immutable under the
 Disposable development installs and the canonical test environment (Nextcloud
 35.0.4 / PHP 8.4.29 / PostgreSQL 18.7, frozen in `docker/test-runtime.json`)
 stay disposable; they are neither retained data nor supported upgrade sources.
-The installed build on that baseline is `0.8.0-alpha.6` since 2026-12-19. Two
+The installed build on that baseline is `0.8.0-alpha.7` since 2026-12-20. Two
 updates applied steps after the baseline, `0.8.0-alpha.5` the first five and
 `0.8.0-alpha.6` three more, so the applied list has 34 steps
 ([updates](#updates-on-the-retained-baseline)).
@@ -277,8 +277,9 @@ installed and the new tree separately.
 `TimelineJob` under `<backgroundjobs>`; Nextcloud reads `<background-jobs>`
 only and ignores the other element without a log entry. Statements in the
 records below that cron or background jobs ran are true for Nextcloud as a whole
-only, and a quiet log meant that the jobs never ran. Until the first version with
-the corrected element, `0.8.0-alpha.7`, is installed:
+only, and a quiet log meant that the jobs never ran. `0.8.0-alpha.7` is the first
+version with the corrected element; since its installation on 2026-12-20 both jobs
+[run](#update-to-080-alpha7-2026-12-20). On the versions before it:
 
 - no digest is delivered, and `room_days` stays empty;
 - a missed round is recorded only when somebody completes, undoes or puts that
@@ -291,7 +292,9 @@ Neither an edited `info.xml` nor a manual job row belongs on the instance: the
 first update to a fixed version registers both jobs (`occ upgrade` adds every
 declared job).
 
-**The first pass after that update** is the first one ever on this baseline:
+**The first pass after that update** was the first one ever on this baseline. There
+it found no missed round and no overdue sleeper ([record](#update-to-080-alpha7-2026-12-20)); by design it can
+change facts:
 
 - It records every missed round of a task on fixed days since the derived windows
   started (`houses.cycles_from`), for the people responsible at the time of the
@@ -463,8 +466,9 @@ FROM (SELECT DISTINCT ct.room_task_id, ct.cycle_key
         AND ct.window_end_on < CURRENT_DATE AND c.id IS NULL) reopened;
 ```
 
-**Expected data change of the update to `0.8.0-alpha.7`** (not deployed yet;
-CS-PLAN-092 RF-092-08). It carries no migration step: the applied list stays at
+**Expected data change of the update to `0.8.0-alpha.7`** (CS-PLAN-092
+RF-092-08). The deployment of 2026-12-20 matched this expectation exactly
+([record](#update-to-080-alpha7-2026-12-20)). It carries no migration step: the applied list stays at
 34, every row of the 35 app tables and the app config except
 `installed_version` are identical before and after `occ upgrade`, as long as the
 comparison runs before cron resumes. New are two rows of Nextcloud's own job
@@ -486,11 +490,43 @@ SELECT (SELECT count(*) FROM oc_chorestrike_cycles WHERE outcome = 'missed') AS 
 `registered_jobs` is 0 before the update and 2 after it; `history_rows` is 0 until
 the first pass and then holds one row per room with a cleanliness value.
 
+#### Update to 0.8.0-alpha.7 (2026-12-20)
+
+Imported 2026-12-22 from the operator's final report. An app update without a
+migration step: it adopts no new baseline and leaves the applied list at 34. Its
+purpose is the fix of [RF-092-08](#background-jobs-before-the-fix-rf-092-08).
+
+| Item | Record |
+|------|--------|
+| Decision | Operator decisions D-092-102 and D-092-106 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-second-candidate-wp-g-2026-12-20)): the fix ships on its own, export of the qualified run before the merge. The operator deployed the same day |
+| Source | `3a279418b86f3fdd0c163e7b8f91ef12a9d80690` on the implementation branch, not on `master` at the import |
+| Artifact | `chorestrike.tar.gz`, 1772236 bytes, SHA-256 `732979c9e5f65af4b9e418f0ce615638aa0b35e96bc974d28c67fb4f50445f75`; `package-manifest.json` `8a80e89a17eceda4e39ce11db1745baabe5ab00684c17b904a12ed4f99edcb9b`; `identity.json` `ddb1003ca15751b189a17787477c05ce5a9a7f4766bfcdf7ec3fd51d3a62398d`; package smoke `mxvitvp7` (`package-qualified`, NC 35.0.4 on the primary and the AIO row) |
+| Receiver checks | Operator-reported: all sizes and hashes matched; archive validated in memory before extraction; 625 file hashes and 1407 source blob comparisons; exactly three files differ from `605e398`; the receiver's check now requires `<background-jobs>` with exactly the two classes and rejects the file of `0.8.0-alpha.6`; all 625 files verified at the install location, 315 directories, also after the first passes |
+| Installed version | `0.8.0-alpha.6` → `0.8.0-alpha.7` as reported by Nextcloud; app enabled, no pending database upgrade |
+| Runtime | AIO 15.3.2, Nextcloud 35.0.4 (reported as `35.0.4.3`), PHP 8.4.29, PostgreSQL 18.7, Redis 8.12.2 — the inventory's AIO row, unchanged by the update |
+| Upgrade | No enabled app had a pending App Store update, at the pre-check and again inside the window. Installed identity confirmed first: `0.8.0-alpha.6`, the 34 pinned migrations. No overdue sleeper, at the pre-check and inside the window. Files replaced under maintenance mode with writers and cron paused, then `occ upgrade`: only ChoreStrike updated, no repair warnings, app list otherwise unchanged; afterwards the known notice on three indexes of core tables ([step 3](#3-run-migrations)) |
+| Migrations | 34 applied, none executed by the update; identifiers and files identical before and after |
+| Data preservation | Compared before the writers resumed: all 35 app tables identical in row count (1631 rows) and content, columns and indexes unchanged; app config identical except `installed_version`; `occ db:schema:check -v` names no ChoreStrike table |
+| Background jobs | Job list before the update without a ChoreStrike job, after it exactly `DailyNotificationJob` and `TimelineJob`. Successful runs about an hour and a half after the window: 13 and 11; about 43 hours after it: 328 and 326; no other status. They went on after AIO's daily routine had recreated the container |
+| Cleanliness history | `history_rows` 0 before the first pass, 16 after it, 48 after about 43 hours: 16 rooms on each of the three days |
+| Missed rounds | `missed_rounds` 0 before the update, after the first passes and after about 43 hours, which is correct: the household's one recurring task on fixed days is asleep with a future wake day, and work after completion, one-time and bonus work is never missed. No round an undo had left behind. So streaks, weekly goals and medals did not drop, and **the catch-up of missed rounds is not proven on production data**, only by the P4 proof and the operator's rehearsal |
+| Digest | The first one was delivered on time. The one of the next day was skipped inside its window with the preference still on; by the code that means there was nothing to report. The report does not say why |
+| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and a package smoke with a real cron run. No separate review of the change yet; the plan's closing review covers it |
+| Smoke | Operator-reported as passed on phone and desktop, as a whole; it also closes the open smoke of `0.8.0-alpha.6` ([post-deployment verification](#post-deployment-verification)) |
+| Server log | Read-only checks about an hour and a half and about 43 hours after the window, with almost no household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500 |
+| Recovery | Current, completed whole-instance backup of the installed `0.8.0-alpha.6` taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |
+
+Still open: a log check under everyday use; the weekly receipts after
+2026-12-21, when a week closed for the first time with the jobs running (the report
+gives them only for the first passes, unchanged at 0); and the
+real-device checklist ([release-test-plan §14.1](../testing/release-test-plan.md#real-device-record-template)).
+
 #### Update to 0.8.0-alpha.6 (2026-12-19)
 
-Imported 2026-12-20 from the operator's report, which is preliminary: the
-production smoke and the second log check are not reported yet. It adopts no new
-baseline: the three steps join the applied list below the 31 above.
+Imported 2026-12-20 from the operator's preliminary report; the production smoke
+and the second log check, open at that time, came with the report on
+`0.8.0-alpha.7` (imported 2026-12-22). It adopts no new baseline: the three steps
+join the applied list below the 31 above.
 
 | Item | Record |
 |------|--------|
@@ -506,8 +542,8 @@ baseline: the three steps join the applied list below the 31 above.
 | Queries | `commands`: 137 rows before and after, keyed and forgotten 0 before and 137 after; the second query 0, 0, 0 and 0; no round an undo had left behind |
 | Background jobs | **Not registered**, the one expectation that was not met: `room_days` stayed empty and no digest slot existed although Nextcloud's cron ran ([RF-092-08](#background-jobs-before-the-fix-rf-092-08)). Nothing was worked around on the instance |
 | Technical evidence | Candidate gates in [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and smoke; final Full review `PASS-WITH-FIXES` |
-| Smoke | Not reported yet ([post-deployment verification](#post-deployment-verification)) |
-| Server log | Read-only check from the window until about an hour after it, with little household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500 |
+| Smoke | Closed by the smoke of [`0.8.0-alpha.7`](#update-to-080-alpha7-2026-12-20), one day later; not reported for this version on its own |
+| Server log | Read-only check from the window until about an hour after it, with little household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500. Second check on the morning after the update, again with little use: no warning or error |
 | Recovery | Current, completed whole-instance backup taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |
 
 Steps applied by this update, with the SHA-256 of `lib/Migration/Version<id>.php`:
@@ -828,9 +864,12 @@ sign-off record. **A release tag requires a completed record.**
 
 ## Post-Deployment Verification
 
-The smoke of the installed `0.8.0-alpha.6` (2026-12-19) is not reported yet; the
-ticks below come from the versions before it. Operator-reported smoke of the deployed `0.8.0-alpha.5` (2026-11-24, reported
-2026-12-03), after the `0.8.0-alpha.4` smoke of 2026-11-05, the `0.8.0-alpha.3`
+Operator-reported smoke of the installed `0.8.0-alpha.7` (2026-12-20, reported
+2026-12-22), which also closes the open one of `0.8.0-alpha.6`: passed on phone and
+desktop, reported as a whole. Both themes, *Today* as a child and as an adult and
+Insights were not reported one by one, so apart from the background jobs and the log
+the single ticks below still come from the versions before it: the smoke of
+`0.8.0-alpha.5` (2026-11-24, reported 2026-12-03), after the `0.8.0-alpha.4` smoke of 2026-11-05, the `0.8.0-alpha.3`
 smoke of 2026-10-29, the `0.8.0-alpha.2` smoke of 2026-10-19, the
 `0.8.0-alpha.1` smoke of 2026-10-17 and the initial smoke of 2026-10-11: the
 checks below are manual reports, not independent server verification, reported
@@ -867,9 +906,9 @@ release gate.
 - [x] Task completion works, including completion by a regular member; no failure toast
 - [na] Effort-based Coins, rhythm progress and optional rewards behave as expected
 - [x] User management works (invite, remove)
-- [ ] Nextcloud cron runs regularly (normally every five minutes); timeline and optional digest processing are operational, not dependent on page visits — Nextcloud's cron runs, but up to `0.8.0-alpha.6` ChoreStrike's jobs [are not registered](#background-jobs-before-the-fix-rf-092-08); the earlier tick was wrong. Check on a fixed version: `occ background-job:list` names `DailyNotificationJob` and `TimelineJob`, and `room_days` has rows of the current day
+- [x] Nextcloud cron runs regularly (normally every five minutes); timeline and optional digest processing are operational, not dependent on page visits — since [`0.8.0-alpha.7`](#update-to-080-alpha7-2026-12-20): both jobs registered, 328 and 326 successful runs in about 43 hours, `room_days` with rows of each day, the first digest delivered on time. Up to `0.8.0-alpha.6` they [were not registered](#background-jobs-before-the-fix-rf-092-08), and the tick of that time was wrong. How to check: `occ background-job:list` names `DailyNotificationJob` and `TimelineJob`, and `room_days` has rows of the current day
 - [ ] Test mode remains disabled; no test accounts, seeds or fixture resets were introduced
-- [x] No errors in Nextcloud logs (`tail -f nextcloud/data/nextcloud.log`) — read-only check from the 2026-11-24 update to `0.8.0-alpha.5` until 2026-12-03: no ChoreStrike entry at any level after the update, no HTTP 500, cron running; before the window, on `0.8.0-alpha.4`, two level-2 `Bootstrap denied: house already has members`, the intended security warning when an account without a membership opens the app. Earlier, read-only check of the first seven hours after the 2026-11-05 update to `0.8.0-alpha.4`: no ChoreStrike warning or error and no HTTP 500. Both defects of the earlier check are fixed in this version, which a quiet log over seven hours does not prove. Earlier, read-only check of 2026-10-29 to 2026-11-03 on `0.8.0-alpha.3`: one level-3 `Controller action failed` on a refused due-date change (BUG-UX-011) and two level-2 `Owner role required` entries from *Scheduling* (TECH-LOG-001), both due in the next version; the recurring `ChoreStrikeNotifier::prepare()` deprecation warning of `0.8.0-alpha.1` no longer appears since `0.8.0-alpha.2`. Known and harmless: one level-2 `cron.php` entry a few minutes after any `occ upgrade` on AIO, `Skipping updater backup clean-up - could not find updater backup folder …` — the core repair step `AddCleanupUpdaterBackupsJob` queues `BackgroundCleanupUpdaterBackupsJob` on every upgrade and AIO has no web-updater backup folder (Nextcloud `stable34`); it also shows that background jobs ran after the maintenance window
+- [x] No errors in Nextcloud logs (`tail -f nextcloud/data/nextcloud.log`) — read-only check about 43 hours after the 2026-12-20 update to `0.8.0-alpha.7`: only the entries of `occ upgrade`, no warning or error, no HTTP 500; the household hardly used the app in that time, so a check under everyday use is still due. Earlier, read-only check from the 2026-11-24 update to `0.8.0-alpha.5` until 2026-12-03: no ChoreStrike entry at any level after the update, no HTTP 500, cron running; before the window, on `0.8.0-alpha.4`, two level-2 `Bootstrap denied: house already has members`, the intended security warning when an account without a membership opens the app. Earlier, read-only check of the first seven hours after the 2026-11-05 update to `0.8.0-alpha.4`: no ChoreStrike warning or error and no HTTP 500. Both defects of the earlier check are fixed in this version, which a quiet log over seven hours does not prove. Earlier, read-only check of 2026-10-29 to 2026-11-03 on `0.8.0-alpha.3`: one level-3 `Controller action failed` on a refused due-date change (BUG-UX-011) and two level-2 `Owner role required` entries from *Scheduling* (TECH-LOG-001), both due in the next version; the recurring `ChoreStrikeNotifier::prepare()` deprecation warning of `0.8.0-alpha.1` no longer appears since `0.8.0-alpha.2`. Known and harmless: one level-2 `cron.php` entry a few minutes after any `occ upgrade` on AIO, `Skipping updater backup clean-up - could not find updater backup folder …` — the core repair step `AddCleanupUpdaterBackupsJob` queues `BackgroundCleanupUpdaterBackupsJob` on every upgrade and AIO has no web-updater backup folder (Nextcloud `stable34`); it also shows that background jobs ran after the maintenance window
 
 On AIO an unprivileged host account cannot read the server log, so this check
 needs the operator or an explicitly approved read inside the Nextcloud

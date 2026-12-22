@@ -16,7 +16,8 @@ docs/plans/
 
 Active: [CS-PLAN-092: 0.8.0-alpha.6 — Due Day as the Target, Derived Cleanliness and Everyday Polish](active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
 (Standard A `PASS-WITH-FIXES` 2026-12-08, final Full review `PASS-WITH-FIXES` 2026-12-19, deployed the
-same day; its fix for the background jobs follows as `0.8.0-alpha.7`, not deployed yet): the due day as the target on *Today* and in the suggestion, cleanliness derived from the due
+same day; its fix for the background jobs followed as `0.8.0-alpha.7`, deployed 2026-12-20; the closing
+review is open): the due day as the target on *Today* and in the suggestion, cleanliness derived from the due
 days with its history, catalog content, first statistics, icons and colours for floors and rooms,
 leaving the household, several tasks put to sleep at once, the printable week, the ranking over
 longer periods and the backlog defects of the round; three migration steps.

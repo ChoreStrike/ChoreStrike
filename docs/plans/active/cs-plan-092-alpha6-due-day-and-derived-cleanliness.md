@@ -47,8 +47,9 @@
 > operator) and deployed the same day; the preliminary record is imported 2026-12-20. The report
 > found RF-092-08 (no background job was ever registered); its fix ships on its own as
 > `0.8.0-alpha.7` (operator, D-092-102), whose candidate `3a279418` was prepared (D-092-103 to
-> D-092-105), qualified and exported 2026-12-20 (operator, D-092-106); its deployment and
-> record are open.
+> D-092-105), qualified, exported (operator, D-092-106) and deployed 2026-12-20; the final record
+> is imported and RF-092-08 closed 2026-12-22. The closing review, the merge and the push are
+> open.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1872,7 +1873,7 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       before the export: accept the difference for this candidate (recommended), or take the new
       digest and repeat the qualification.
       *Accepted by the operator 2026-12-19 (D-092-100).*
-- [ ] **RF-092-08 (WP-G, operator's deployment report of 2026-12-19, major):** no ChoreStrike
+- [x] **RF-092-08 (WP-G, operator's deployment report of 2026-12-19, major):** no ChoreStrike
       background job has ever been registered on an installation. `appinfo/info.xml` named them
       under `<backgroundjobs>`, and Nextcloud reads `<background-jobs>` only; the element is
       wrong since `25f49b92` and in every deployed version from `0.8.0-alpha.1` to
@@ -1890,9 +1891,12 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       with these changes, both jobs started and one cleanliness row stored on each, and the new
       check rejects the exported `0.8.0-alpha.6` package; Jest 200 suites / 2902 tests. The full
       backend suites and the browser gate were not repeated; they belong to the next candidate.
-      **Release:** on its own as `0.8.0-alpha.7` (operator, D-092-102). Open until that version
-      is deployed and the operator's report shows both jobs registered and `room_days` filled; the
-      installed `0.8.0-alpha.6` stays without jobs until then.
+      **Release:** on its own as `0.8.0-alpha.7` (operator, D-092-102), open until the operator's
+      report on that version shows both jobs registered and `room_days` filled.
+      **Closed 2026-12-22 (operator):** deployed 2026-12-20; the update registered both jobs, they
+      ran 328 and 326 times in about 43 hours without another status, and `room_days` holds 16
+      rooms on each of the three days
+      ([record](../../engineering/deployment.md#update-to-080-alpha7-2026-12-20)).
 
 ## Review Outcome
 
@@ -2342,5 +2346,31 @@ stays active for the export, the deployment, its record and the closing review.
   `handoff-3a279418b86f-8af103e3-0a64-4902-9ab7-87433483d6c1`; archive and both manifests
   byte-identical with the qualified run, the exchange's rules read before the export. At the
   export the source commit was not yet on `master` or the public remote.
-- **Next:** the operator's deployment and its verified record, then the closing review. Merge and
-  push remain separate steps.
+- **Next (deployment and record done 2026-12-20 and 2026-12-22):** the operator's deployment and
+  its verified record, then the closing review. Merge and push remain separate steps.
+
+**Deployment record, 2026-12-20 (WP-G), imported 2026-12-22 as final.** RF-092-08 is closed; the
+plan stays active for the closing review.
+
+- **Deployment:** `0.8.0-alpha.6` → `0.8.0-alpha.7` on AIO 15.3.2 / Nextcloud 35.0.4, ChoreStrike
+  the only updated app, no step executed, 34 applied steps, the 35 app tables identical. Both
+  jobs registered by the update and running, the cleanliness history filled on each day, the
+  first digest delivered. Full record in
+  [deployment.md](../../engineering/deployment.md#update-to-080-alpha7-2026-12-20).
+- **Verification before import:** the report was read in full and holds no host, account, path or
+  infrastructure detail. Checked independently: archive, manifest and identity hashes equal in the
+  report, the exchange copy and the local run `mxvitvp7`; 625 files, 1407 source blobs and 315
+  directories; the two package manifests differ in exactly the three named files; no change in
+  `lib/` between the two commits. The reading of 0 missed rounds and of the skipped digest agrees
+  with `WindowService::missedCycles()` and `DigestService`.
+- **Not verifiable from here, recorded as operator-reported:** the installation, the comparison, the
+  query results, the runs of the jobs, the digest, the smoke and the log on the instance.
+- **Not taken over literally:** the report calls the two digest slots of the first passes slots "for
+  the same day". The job keeps one slot per member for today and one for tomorrow, and the later
+  figures of the report fit that.
+- **Closed with it:** the production smoke and the second log check of `0.8.0-alpha.6`.
+- **Still open per the report:** a log check under everyday use and the real-device checklist
+  (CS-PLAN-080). Not in the report: the weekly receipts after 2026-12-21, the first week that closed
+  with the jobs running. The log check and the receipts are part of the field use in RELEASE-002.
+- **P4's source stays `0.8.0-alpha.6`:** its fixture checks this very update. Source and fixture move
+  together with the next candidate, as for this one (D-092-104).
