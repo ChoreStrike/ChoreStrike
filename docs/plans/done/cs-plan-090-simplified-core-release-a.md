@@ -4,7 +4,7 @@
 > **Effort:** XL — about 24–30 engineering days, plus the operator's GUI review and the release steps, each with its own approval
 > **Priority:** P1
 > **Depends on:** the confirmed [simplified-core target picture](../../concepts/simplified-core.md) (operator, 2026-11-10); `0.8.0-alpha.4` on the retained baseline; one data-only migration step, the first on that baseline (D-090-16)
-> **Related backlog items:** WP-A FEAT-UX-065 · WP-B FEAT-UX-062 · WP-C FEAT-UX-063 · WP-D FEAT-UX-064, FEAT-UX-054 · WP-E FEAT-UX-066 · WP-F FEAT-UX-067 · WP-G RELEASE-002 (alpha.5 slice) · umbrella CONCEPT-002 · **not in scope:** Releases B and C of the concept (derived windows, postpone, the one form, sleeping and bonus tasks, coin multipliers, the live suggestion); FEAT-UX-040, FEAT-UX-041, FEAT-UX-050, FEAT-UX-051, FEAT-UX-052, FEAT-UX-059; TECH-TEST-005 and CONCEPT-001 (owned by [CS-PLAN-080](../active/cs-plan-080-wp9-cross-db-and-family-evidence.md))
+> **Related backlog items:** WP-A FEAT-UX-065 · WP-B FEAT-UX-062 · WP-C FEAT-UX-063 · WP-D FEAT-UX-064, FEAT-UX-054 · WP-E FEAT-UX-066 · WP-F FEAT-UX-067 · WP-G RELEASE-002 (alpha.5 slice) · umbrella CONCEPT-002 · **not in scope:** Releases B and C of the concept (derived windows, postpone, the one form, sleeping and bonus tasks, coin multipliers, the live suggestion); FEAT-UX-040, FEAT-UX-041, FEAT-UX-050, FEAT-UX-051, FEAT-UX-052, FEAT-UX-059; TECH-TEST-005 and CONCEPT-001 (owned by [CS-PLAN-080](../done/cs-plan-080-wp9-cross-db-and-family-evidence.md))
 
 ## 1. Problem Summary
 

@@ -517,8 +517,8 @@ require review; no new external identity service is implied.
 
 The [clarification plan](../plans/done/cs-plan-070-family-rhythm-and-reward-clarification.md)
 records the approved core/C1-C5 product choices; WP0-WP8 implement them
-(ADR-013..017). The family trial evidence remains open in
-[CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
+(ADR-013..017). The family evidence closed on 2026-12-22 with
+[CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md).
 The [C5 UI contract](ui-use-cases.md#approved-calm-ux-and-evidence-c5-2026-09-17)
 specifies quiet feedback, prospective consent-based weekly plan-fulfillment
 rankings and the future family trial. The selected order is reliable core first, then the

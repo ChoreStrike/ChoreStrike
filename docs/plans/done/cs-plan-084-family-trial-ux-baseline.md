@@ -324,7 +324,7 @@ the same round.
 - [x] Subtle completion feedback always on (reduced-motion respected); haptics on supporting devices; dead streak-milestone branch removed; failure toasts show the API code (round 5)
 - [x] Successor ownership after takeover, handover and reassignment proven by integration tests and the mobile E2E set (`SuccessorOwnershipTest`, round 1; `mobile-core.spec.ts`, round 8)
 - [x] Mobile Chromium + WebKit projects run the `@mobile` core set without skips
-- [x] ~~Operator real-device checklist recorded (Android + iPhone)~~ — **user-rescoped 2026-10-17** to [CS-PLAN-080](../active/cs-plan-080-wp9-cross-db-and-family-evidence.md): it needs the deployed instance and runs at the start of the family trial; TECH-TEST-005 keeps that remainder (checklist written: release-test-plan §14.1)
+- [x] ~~Operator real-device checklist recorded (Android + iPhone)~~ — **user-rescoped 2026-10-17** to [CS-PLAN-080](../done/cs-plan-080-wp9-cross-db-and-family-evidence.md): it needs the deployed instance and runs at the start of the family trial; TECH-TEST-005 keeps that remainder (checklist written: release-test-plan §14.1)
 - [x] Build gate green (`npm test` + lint + backend tests on both rows) (round 12)
 - [x] Required tests ran without new or unapproved skips (round 12: `--fail-on-skipped` backend suites, gate runner fails on any skip)
 - [x] All implementation decisions and review questions resolved and recorded (D-084-01..11, round-12 operator decisions)

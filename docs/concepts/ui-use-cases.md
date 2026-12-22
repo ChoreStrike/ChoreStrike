@@ -31,8 +31,8 @@ Contracts: [API](../api/README.md), [task/undo model](task-model-and-sync.md),
 
 Implemented by WP4-WP8 (ADR-015/016, [calm core UX](calm-core-ux.md)). The
 [clarification plan](../plans/done/cs-plan-070-family-rhythm-and-reward-clarification.md)
-records the thirteen explicit C5 answers. The family evidence (C5j) remains open in
-[CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
+records the thirteen explicit C5 answers. The family evidence (C5j) closed on 2026-12-22 with
+[CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md).
 
 | Surface | Approved target |
 |---|---|
@@ -520,7 +520,7 @@ store: [`architecture.md → useRewardsStore`](../engineering/architecture.md).
 | 13 | profile edit route pruned (CS-PLAN-055; re-needs expose); leave house ✅ since CS-PLAN-092 WP-H (FEAT-UX-015); role guards backend-side ✅ since CS-PLAN-045; per-member history ✅ since CS-PLAN-040 (UC-16) |
 | 14 | reminder-settings concept → FEAT-UX-024; task-sync surface → ⛔ pruned (CS-PLAN-055, FEAT-UX-021 closed) |
 | 15 | complete/assign from a calendar day (W6) |
-| 17 | — (essential slice ✅ since CS-PLAN-079/WP8; wider guided tour/help → FEAT-UX-023 remainder; cross-DB/family evidence → CONCEPT-001/WP9) |
+| 17 | — (essential slice ✅ since CS-PLAN-079/WP8; wider guided tour/help → FEAT-UX-023 remainder; cross-DB/family evidence ✅ since CS-PLAN-080/WP9) |
 | all | documented-but-unbuilt ideas → *Whitespace* below (FEAT-UX-016…031) |
 
 ---
@@ -564,7 +564,7 @@ decisions update intent below, not the current implementation/route inventory.
 | ~~Print view (weekly plan / calendar)~~ ✅ the calendar's week prints (`0.8.0-alpha.6`) | Delivered (CS-PLAN-092 WP-H, D-092-79) | Review whitespace 2026-08-21 | FEAT-UX-027 |
 | ~~Global search across tasks~~ | Covered by the text search of the task list; no further surface (operator, 2026-12-18) | Endpoint audit 2026-08-21 | FEAT-UX-028 (closed 2026-12-18) |
 | ~~Bulk maintenance ops (reschedule overdue, seasonal deactivate)~~ ✅ several tasks asleep until a date or woken (`0.8.0-alpha.6`) | Delivered (CS-PLAN-092 WP-H, D-092-78); bulk rescheduling of overdue work declined | Review whitespace 2026-08-21 | FEAT-UX-029 |
-| A11y & child My Day baseline implemented; planning-first quiet defaults and opt-in ranking selected | Baseline delivered in CS-PLAN-066; CS-PLAN-070 D10 delivered by WP4/WP6 | [Product vision](product-vision.md) | FEAT-UX-030 (historical); family evidence owned by CONCEPT-001 |
+| A11y & child My Day baseline implemented; planning-first quiet defaults and opt-in ranking selected | Baseline delivered in CS-PLAN-066; CS-PLAN-070 D10 delivered by WP4/WP6 | [Product vision](product-vision.md) | FEAT-UX-030 (historical); family evidence closed with CONCEPT-001 |
 | Error/empty/offline-state conventions | `build-new` | Review whitespace 2026-08-21 | FEAT-UX-031 |
 
 ---

@@ -25,9 +25,9 @@ not a feature-parity commitment.
   This is not a promise of free Nextcloud hosting or a standalone mobile app.
 
 The agreed planning, rhythm, reminder and reward contracts are implemented
-through WP0-WP8. WP9 technical gates have passed; family comprehension and
-everyday-use evidence remain open in
-[CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
+through WP0-WP8. WP9 verified them; its technical gates passed, and the family
+evidence closed on 2026-12-22 on the operator's summary
+([CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md)).
 See the current-state distinction below and the
 [program plan](../plans/done/cs-plan-070-family-rhythm-and-reward-clarification.md).
 

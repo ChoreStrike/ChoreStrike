@@ -4,7 +4,7 @@
 - **Reviewer**: Kilo
 - **Mode**: Full (4 parallel read-only reviewer tracks: correctness, architecture, security/privacy, performance/quality)
 - **Scope**: Uncommitted working tree at `8e484bb` — WP9 operator core-use feedback: TaskManager scope/person/floor/room filters, assignment names via new `useHouseMemberNames` composable, action contrast, My Day room links, participation-dialog validation, unit/e2e regressions, l10n, gate/plan/durable docs
-- **Owning plan**: [CS-PLAN-080](../../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md) (interim review; plan stays `active/`)
+- **Owning plan**: [CS-PLAN-080](../../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md) (interim review; plan stays `active/`)
 - **Base Commit**: `8e484bbad408d3202996ec3ee36a1b45ff8747d9` (branch `master`, index empty)
 
 ## Executive Summary

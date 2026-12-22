@@ -4,7 +4,7 @@
 > **Effort:** M — about 8–10 engineering days, plus the operator's GUI review and the release steps, each with its own approval
 > **Priority:** P2
 > **Depends on:** `0.8.0-alpha.3` deployed on the retained baseline (done 2026-10-29); the operator's sanitized trial report of 2026-11-03; no schema change intended
-> **Related backlog items:** WP-0 TECH-RUNTIME-003 · WP-A BUG-UX-008, BUG-UX-009, BUG-UX-010, BUG-UX-011, BUG-UX-013, TECH-LOG-001 · WP-B FEAT-UX-046 · WP-C FEAT-UX-047 · WP-D FEAT-UX-048 · WP-E FEAT-UX-049, BUG-UX-012 · WP-F RELEASE-002 (alpha.4 slice) · **not in scope:** Round 2, Round 3 and later items of the [register](#feedback-register-sanitized); TECH-TEST-005 and CONCEPT-001 (owned by [CS-PLAN-080](../active/cs-plan-080-wp9-cross-db-and-family-evidence.md))
+> **Related backlog items:** WP-0 TECH-RUNTIME-003 · WP-A BUG-UX-008, BUG-UX-009, BUG-UX-010, BUG-UX-011, BUG-UX-013, TECH-LOG-001 · WP-B FEAT-UX-046 · WP-C FEAT-UX-047 · WP-D FEAT-UX-048 · WP-E FEAT-UX-049, BUG-UX-012 · WP-F RELEASE-002 (alpha.4 slice) · **not in scope:** Round 2, Round 3 and later items of the [register](#feedback-register-sanitized); TECH-TEST-005 and CONCEPT-001 (owned by [CS-PLAN-080](../done/cs-plan-080-wp9-cross-db-and-family-evidence.md))
 
 ## 1. Problem Summary
 
@@ -107,7 +107,7 @@ plans from the backlog.
   progress is reset.
 - **D-089-06 Family trial:** it closes before Round 2 starts, because Round 2 changes
   the flows it evaluates. Round 1 may ship while it runs (recorded in
-  [CS-PLAN-080](../active/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-080-alpha3-2026-10-29)).
+  [CS-PLAN-080](../done/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-080-alpha3-2026-10-29)).
 
 - **D-089-10 Sixth defect (operator 2026-11-04):** D-6 joins Round 1 and comes first. The
   child limit caps only what My Day offers: own tasks always stay visible, and unassigned

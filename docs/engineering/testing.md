@@ -465,11 +465,11 @@ No native PostgreSQL/SQLite client is required: probes use the actual PDO driver
 paths; `SupportedDatabaseSchemaTest` verifies the real migrated schema, applied
 migration identities, provider, family reset/bindings and quiet defaults.
 
-A healthy install or green schema subset is **not** a full matrix pass. WP9 still
-requires the complete no-skips integration suite and the separately owned
-browser/human evidence. Preserve failed attempts and do not replace full gates
-with filtered reruns. The current portability findings/evidence live in
-[CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
+A healthy install or green schema subset is **not** a full matrix pass. A pass
+needs the complete no-skips integration suite on every provider. Preserve failed
+attempts and do not replace full gates with filtered reruns. The portability
+findings and their evidence are recorded in
+[CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md).
 
 Workflow query budgets retain their MariaDB ceilings. The provider checks pin
 PostgreSQL's exact `SELECT lastval()` count (7/3/1/2 for completion, undo,
@@ -2445,8 +2445,8 @@ SQLite write-serialization races execute against independently installed
 Nextcloud databases. The standalone SQLite lock helper remains supplemental,
 not a replacement for service-level proofs. Run both full configurations with
 `--fail-on-skipped`; see the [isolated matrix](#isolated-supported-database-matrix)
-for commands and [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md)
-for dated results and remaining acceptance limits.
+for commands and [CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md)
+for the dated results.
 
 Closed by CS-PLAN-068 (WP9): the eight unconditional
 `FamilyIntegrationTest` skips (rewritten as real-DB `CompletionService`

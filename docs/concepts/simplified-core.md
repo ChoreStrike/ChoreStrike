@@ -265,7 +265,7 @@ installation has to carry the model change
 ## Decision record (operator, 2026-11-09)
 
 - The family trial closes, with this list as its product result. The evidence gates of
-  [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md) are a separate
+  [CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md) are a separate
   matter.
 - Fixed days stay next to the rolling rhythm: a weekday whose centre does not move, and a day of
   the month.

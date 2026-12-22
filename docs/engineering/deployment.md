@@ -217,7 +217,7 @@ Instance details, table prefix and backup scope are recorded privately.
 
 | Item | Record |
 |------|--------|
-| Decision | Operator decision 2026-10-17 ([CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md#pre-deployment-candidate-080-alpha1-2026-10-17)), effective with the deployment the same day |
+| Decision | Operator decision 2026-10-17 ([CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#pre-deployment-candidate-080-alpha1-2026-10-17)), effective with the deployment the same day |
 | Source | `master` `0d27d38e2164ca4c86a7f07ca487fa9581d3d5da` |
 | Artifact | `chorestrike.tar.gz`, 1669791 bytes, SHA-256 `6128bf600f2cfc47a0e4bccd8fe8b37f904e3f13e95e5737b419af7365c16c05`; `package-manifest.json` `8c34e121705ef2ad49f024a3d1763de0e13e3c185b5905b530e0801899a816d9`; `identity.json` `e858c84a3e2d3ff4bd4ed0e9b014b14d0b139793de6a0402f0746f95081bdbd8`; package smoke `mvcfy3ro` (`package-qualified`, NC 35.0.2 and AIO NC 34.0.4) |
 | Receiver checks | Operator-reported: all sizes and hashes matched; full in-memory archive validation before extraction (no links, traversal or duplicates; 525 file hashes and 1006 source blob comparisons) |
@@ -518,10 +518,11 @@ purpose is the fix of [RF-092-08](#background-jobs-before-the-fix-rf-092-08).
 | Server log | Read-only checks about an hour and a half and about 43 hours after the window, with almost no household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500 |
 | Recovery | Current, completed whole-instance backup of the installed `0.8.0-alpha.6` taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |
 
-Still open: a log check under everyday use; the weekly receipts after
+Still open: a log check under everyday use, and the weekly receipts after
 2026-12-21, when a week closed for the first time with the jobs running (the report
-gives them only for the first passes, unchanged at 0); and the
-real-device checklist ([release-test-plan §14.1](../testing/release-test-plan.md#real-device-record-template)).
+gives them only for the first passes, unchanged at 0). The real-device checklist
+passed on this version, reported 2026-12-22, except the screen reader check
+([record](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#real-device-checklist-release-test-plan-141)).
 
 #### Update to 0.8.0-alpha.6 (2026-12-19)
 
@@ -630,7 +631,7 @@ Steps applied by this update, with the SHA-256 of `lib/Migration/Version<id>.php
 
 | Item | Record |
 |------|--------|
-| Decision | Operator decision 2026-10-19 ([CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-080-alpha2-2026-10-19)): the family trial starts on this version |
+| Decision | Operator decision 2026-10-19 ([CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-080-alpha2-2026-10-19)): the family trial starts on this version |
 | Source | `master` `fcb65cfb8414cb5955d7082e8810e88282fc4b71` |
 | Artifact | `chorestrike.tar.gz`, 1796118 bytes, SHA-256 `a7af6fc8ee2055f2634b0dd1a63d388a1a7352aac4b327426860a69e65f6a9ac`; `package-manifest.json` `b3f1ebc6de1799d89126e23253cd54c69357d349378110e4d0ba702d4a848be9`; `identity.json` `67dc5c3ebf810a8f02d8268846705d57fbfd5d5cc1565722d38f9f11d978ccd8`; package smoke `mvfk6u1m` (`package-qualified`, NC 35.0.2 and AIO NC 34.0.4) |
 | Receiver checks | Operator-reported: all sizes and hashes matched; full in-memory archive validation before extraction (no links, traversal or duplicates; 545 file hashes and 1100 source blob comparisons); all 545 files re-verified at the install location after the upgrade |
@@ -639,7 +640,7 @@ Steps applied by this update, with the SHA-256 of `lib/Migration/Version<id>.php
 | Upgrade | No enabled app had a pending App Store update; files replaced under maintenance mode (about 35 seconds) with writers paused, then `occ upgrade`: only ChoreStrike updated, no repair warnings; enabled/disabled app list otherwise unchanged |
 | Migrations | The 26 applied migrations above, unchanged and none executed; the package carries the same 26 files byte-identically (reconciled with Git, the package manifest and the pinned inventory) |
 | Data preservation | All 30 app tables (row counts and content digests) and the app config except `installed_version` identical before and after |
-| Technical evidence | Candidate gates in [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md#pre-deployment-candidate-080-alpha2-2026-10-19): full gate on both runtime rows plus the MariaDB/SQLite provider suites, final Full review `PASS-WITH-FIXES` |
+| Technical evidence | Candidate gates in [CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#pre-deployment-candidate-080-alpha2-2026-10-19): full gate on both runtime rows plus the MariaDB/SQLite provider suites, final Full review `PASS-WITH-FIXES` |
 | Smoke | Operator production browser smoke passed 2026-10-19 ([post-deployment verification](#post-deployment-verification)); the notifier deprecation warning of the first deployment is gone |
 | Recovery | Current whole-instance backup taken before the update; existing recovery procedure confirmed, no new restore test. Recovery from here is a whole-instance restore, never an app downgrade |
 

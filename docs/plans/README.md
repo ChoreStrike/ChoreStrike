@@ -14,6 +14,13 @@ docs/plans/
 
 ## Lifecycle
 
+No plan is active.
+
+Delivered: [CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](done/cs-plan-080-wp9-cross-db-and-family-evidence.md)
+(final Standard B `PASS-WITH-FIXES` 2026-12-22): the isolated matrix on MariaDB, PostgreSQL and
+SQLite, the consecutive browser gates and the family evidence, which closes the CS-PLAN-070 program.
+The human evidence is the operator's summary; the check with a real screen reader is not done.
+
 Delivered: [CS-PLAN-092: 0.8.0-alpha.6 — Due Day as the Target, Derived Cleanliness and Everyday Polish](done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
 (final Full review `PASS-WITH-FIXES` 2026-12-19, deployed the same day; its fix for the background
 jobs followed as `0.8.0-alpha.7`, deployed 2026-12-20; closing Standard B `PASS-WITH-FIXES`
@@ -45,7 +52,7 @@ register that routes all 36 entries into three rounds.
 Delivered: [CS-PLAN-088: 0.8.0-alpha.3 — Trial Feedback and Backlog Round](done/cs-plan-088-alpha3-feedback-round.md)
 (final Standard B `PASS-WITH-FIXES`, 2026-11-04): the first feedback round of the family trial,
 the toolchain majors and the small hardening items, deployed on 2026-10-29 without a migration.
-The tag step moved to CS-PLAN-080.
+The tag step moved to CS-PLAN-080 and was dropped there (D-080-04).
 
 Delivered: [CS-PLAN-083: Release Qualification Gates](done/cs-plan-083-release-qualification-gates.md)
 (final Full `PASS-WITH-FIXES`, 2026-10-10). RELEASE-002's bounded WP1-WP3 slice
@@ -57,10 +64,8 @@ Delivered: [CS-PLAN-082: Current-Stable Test Baseline and Data Preservation](don
 (final Full `PASS-WITH-FIXES` 2026-10-06; NC35/PHP8.4 primary plus named NC34 AIO
 row, all-provider backend and preservation/recovery proofs, canonical/CI promotion,
 post-repair browser pair and durable guidance complete; TECH-RUNTIME-001 archived).
-[CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](active/cs-plan-080-wp9-cross-db-and-family-evidence.md)
-has passed its NC31 technical gates and receives the qualified target-runtime
-evidence; authorized human evidence and its final review remain open. Since
-2026-10-18 it is the single open plan of the CS-PLAN-070 program.
+[CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](done/cs-plan-080-wp9-cross-db-and-family-evidence.md)
+received the qualified target-runtime evidence and closed on 2026-12-22.
 [CS-PLAN-081: Pre-WP9 Hardening and Retained-Data Readiness](done/cs-plan-081-pre-wp9-hardening-and-retained-data-readiness.md)
 is delivered (final Full `PASS-WITH-FIXES` 2026-10-05): H1-H6 complete, H6-05
 explicit evidence-bound disposition accepted; H7/H-T11 user-rescoped for
@@ -80,8 +85,8 @@ Delivered: [CS-PLAN-086: Household Arcade](done/cs-plan-086-household-arcade-and
 highscores, permanent chore-milestone unlocks and the owner switch; merged into the local
 `master` without waiting for the CS-PLAN-080 family evidence window (D-086-10), not deployed.
 
-Current active plan of the family-rhythm program: [CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](active/cs-plan-080-wp9-cross-db-and-family-evidence.md)
-(activated 2026-10-03, Standard A `PASS`). Its parent
+Last plan of the family-rhythm program: [CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](done/cs-plan-080-wp9-cross-db-and-family-evidence.md)
+(activated 2026-10-03, closed 2026-12-22). Its parent
 [CS-PLAN-070: Family Rhythm and Reward Clarification](done/cs-plan-070-family-rhythm-and-reward-clarification.md)
 closed on 2026-10-18 (final Standard B `PASS-WITH-FIXES`) and consolidated its G3
 family evidence and the CONCEPT-001 closure into CS-PLAN-080. Independent
@@ -137,12 +142,12 @@ live in [CODE_REVIEW_2026-09-27](../backlog/archive/CODE_REVIEW_2026-09-27.md).
 Delivered: [CS-PLAN-070: Family Rhythm and Reward Clarification](done/cs-plan-070-family-rhythm-and-reward-clarification.md)
 (parent plan; WP0-WP8 delivered; closed 2026-10-18 by final Standard B
 `PASS-WITH-FIXES`, its remaining G3 consolidated into CS-PLAN-080). Its WP9 child,
-[CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](active/cs-plan-080-wp9-cross-db-and-family-evidence.md),
-is **active** (drafted 2026-10-02, activated 2026-10-03 via Standard A `PASS`,
-zero findings): isolated MariaDB/PostgreSQL/SQLite verification and two
-consecutive combined browser gates passed on NC31 on 2026-10-05. Voluntary
-adult/child comprehension plus 14-day everyday-use evidence remains uncollected;
-CS-PLAN-082 owns qualification for the newer deployment runtime.
+[CS-PLAN-080: WP9 - Cross-Database Verification and Family Evidence](done/cs-plan-080-wp9-cross-db-and-family-evidence.md),
+is **delivered** (drafted 2026-10-02, activated 2026-10-03 via Standard A `PASS`,
+closed 2026-12-22): isolated MariaDB/PostgreSQL/SQLite verification and two
+consecutive combined browser gates passed on NC31 on 2026-10-05, the family
+evidence closed on the operator's summary. CS-PLAN-082 qualified the newer
+deployment runtime.
 WP8 reward UI and onboarding,
 [CS-PLAN-079: WP8 - Reward UI and Onboarding](done/cs-plan-079-wp8-reward-ui-and-onboarding.md),
 passed final Standard B `PASS-WITH-FIXES` on 2026-10-02 (two independent
@@ -150,7 +155,7 @@ catalog gates, persistent own/owner request surfaces with all C4
 attestation forms, exact `parseCoinMinor` prices, uncertain-command
 same-key replay, 409 conflict-safe drafts, shared-device reset, essential
 onboarding/help; RF-079-01..04 resolved in-round; FEAT-UX-026 closed).
-The parent's remaining WP9 family evidence gate is owned by the active CS-PLAN-080.
+The parent's remaining WP9 family evidence gate closed with CS-PLAN-080.
 
 Latest completed: [CS-PLAN-079: WP8 - Reward UI and Onboarding](done/cs-plan-079-wp8-reward-ui-and-onboarding.md)
 (final Standard B `PASS-WITH-FIXES` 2026-10-02): the reward Pinia client

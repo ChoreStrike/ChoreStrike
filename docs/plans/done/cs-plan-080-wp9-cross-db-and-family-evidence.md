@@ -1,10 +1,10 @@
 # CS-PLAN-080: WP9 Cross-Database Verification and Family Evidence
 
-> **Status:** Active — since 2026-10-18 the single open plan of the CS-PLAN-070 program: the parent closed with a final Standard B `PASS-WITH-FIXES` and its remaining G3 family evidence, the final CONCEPT-001 closure and RF-080-17 are consolidated here (user decision; see [Consolidation](#consolidation-of-cs-plan-070-2026-10-18); RF-080-17 resolved 2026-10-19 in the `0.8.0-alpha.2` candidate; `0.8.0-alpha.2` deployed to the family instance 2026-10-19 and the trial starts on it — [record](#deployment-080-alpha2-2026-10-19)). Earlier: (technical gates passed; `0.8.0-alpha.1` deployed and adopted as the first retained baseline 2026-10-17; human coordination, guardian consent and voluntary participation confirmed 2026-10-07, execution/results pending; final review pending); drafted 2026-10-02; Standard A `PASS` 2026-10-03
+> **Status:** Done - final Standard B `PASS-WITH-FIXES` 2026-12-22 ([Review Outcome](#final-standard-b--2026-12-22--pass-with-fixes)), with G3 and the closure of CONCEPT-001 it had taken over from CS-PLAN-070 on 2026-10-18 ([Consolidation](#consolidation-of-cs-plan-070-2026-10-18)). The technical gates passed on 2026-10-05 and again for every deployed version. The human evidence is the operator's summary of 2026-12-22; the operator accepted the parts that were not checked one by one ([Human Evidence](#human-evidence-and-operator-decisions-2026-12-22)). Drafted 2026-10-02; Standard A `PASS` 2026-10-03
 > **Effort:** M, 4-6 engineering days plus 14 calendar days of voluntary everyday use; revise after the portability inventory if repairs exceed this allowance
 > **Priority:** P1
 > **Depends on:** WP0-WP8 delivered; Standard A before implementation; separately authorized, available consenting family testers before human evidence
-> **Related backlog items:** CONCEPT-001 (owned here since 2026-10-18, remains In Progress); TECH-TEST-005 (real-device run)
+> **Related backlog items:** CONCEPT-001 (owned here since 2026-10-18) and TECH-TEST-005 (real-device run), both archived 2026-12-22
 > **Parent:** [CS-PLAN-070](../done/cs-plan-070-family-rhythm-and-reward-clarification.md) (closed 2026-10-18), WP9 / T12 / G3 — G3 is owned here since the parent's closure
 > **Delivered prerequisites:** [WP0](../done/cs-plan-071-wp0-write-identity-foundation.md), [WP1](../done/cs-plan-072-wp1-occurrence-timeline.md), [WP2](../done/cs-plan-073-wp2-agreements-capacity-pauses.md), [WP3](../done/cs-plan-074-wp3-work-accounting-and-replay.md), [WP4](../done/cs-plan-075-wp4-rhythm-goals-and-ranking.md), [WP5](../done/cs-plan-076-wp5-preferences-and-digest-delivery.md), [WP6](../done/cs-plan-077-wp6-calm-core-ui.md), [WP7](../done/cs-plan-078-wp7-catalog-and-request-backend.md), [WP8](../done/cs-plan-079-wp8-reward-ui-and-onboarding.md)
 > **Execution sequencing update (2026-10-05):** user-requested [CS-PLAN-081](../done/cs-plan-081-pre-wp9-hardening-and-retained-data-readiness.md) is delivered (final Full `PASS-WITH-FIXES`, accepted H6-05 evidence-bound disposition; H7/H-T11 user-rescoped, not passed). Refresh this plan's runtime baseline/coverage mapping before technical execution. WP9 remains active and retains the DB matrix, consecutive browser pair and human evidence; no WP9 lifecycle move, implementation or adoption is claimed by preparation completion.
@@ -358,31 +358,32 @@ explicit estimate/scope decision, not a weaker test gate or fictional deadline.
   disabled optional-feature core usage are explicitly demonstrated.
 - [x] Two consecutive complete three-pool browser gates pass on the same final
   runtime/fixture/discovery candidate, zero retries/skips/failures/flakes.
-- [ ] The operator's real-device checklist ([release-test-plan §14.1](../../testing/release-test-plan.md#141-real-device-checklist-cs-plan-084-operator):
+- [x] The operator's real-device checklist ([release-test-plan §14.1](../../testing/release-test-plan.md#141-real-device-checklist-cs-plan-084-operator):
   Android + iPhone, child and owner, light and dark) is recorded on the deployed
-  candidate before family use (user-rescoped from CS-PLAN-084 on 2026-10-17;
-  backlog TECH-TEST-005).
-- [ ] Consent-confirmed minimum adult/child comprehension evidence is complete,
-  including unaided essential operation and optional-feature opt-out.
-- [ ] Fourteen days voluntary everyday use and anonymous pressure/organizing
-  feedback are recorded; comprehension/pressure findings are resolved, not assumed away.
+  version: D1 to D9 passed on both phones, D10 (screen reader) skipped and accepted
+  by the operator (D-080-01, [record](#real-device-checklist-release-test-plan-141)).
+  It ran on `0.8.0-alpha.7`, not before family use as first planned.
+- [x] Adult/child comprehension: both use the app in everyday life without operating
+  help. Operator summary accepted in place of the itemized scenarios (D-080-02).
+- [x] Everyday use far beyond fourteen days, no pressure and no extra organizing effort
+  reported. Operator summary accepted in place of a daily record (D-080-03).
 - [x] Public evidence contains no identifying/sensitive human data or raw traces;
   artifact locations and final-build applicability are recorded honestly.
-- [ ] All plan-owned findings (RF-080-17 resolved 2026-10-19) are resolved or explicitly
+- [x] All plan-owned findings (RF-080-01 to RF-080-19) are resolved or explicitly
   user-rescoped; required deferred evidence still blocks completion. The parent's
   whole-item verdicts were recorded at its closure (2026-10-18).
 - [x] Durable matrix/protocol/contract outcomes are integrated into permanent docs.
-- [ ] Tags `v0.8.0-alpha.2` at `fcb65cf` and `v0.8.0-alpha.3` at `0142a38` with their GitHub
-  pre-releases, each only after its complete stage-mapped manual sign-off and with its own
-  authorization (Q-088-03, moved here by D-088-27).
-- [ ] Final Standard B or Full review passes for complete WP9 and the consolidated
-  parent G3; plans/tracking and CONCEPT-001 archive reflect actual completion.
-  Technical green alone does not authorize closure.
+- [x] ~~Tags `v0.8.0-alpha.2` at `fcb65cf` and `v0.8.0-alpha.3` at `0142a38` with their GitHub
+  pre-releases~~ - dropped by the operator (D-080-04): both versions are superseded. The
+  first tag comes with a future release.
+- [x] Final Standard B or Full review passes for complete WP9 and the consolidated
+  parent G3; plans/tracking and CONCEPT-001 archive reflect actual completion
+  (2026-12-22).
 
 ## 9. Review Findings (Plan-Owned)
 
 - [x] **RF-080-14 major (operator feedback, 2026-10-11; closed 2026-10-17 by user decision):** member completion shows the generic failure toast; actual failed request status/code and installed candidate remain unconfirmed. Local investigation passed 35 focused backend cases without reproducing a role-only failure. Fixed a demonstrated dialog validation gap: missing actor identity or excluding the actor from a 100% split now blocks submission with an explanation, preserving correction-mode exemption and backend authorization. This is not proof of the reported incident's root cause. Further completion-path inspection flagged claim confirmation opening the participation dialog and occurrence replacement retaining the prior proposal; validate/fix those paths with dedicated regressions rather than infer incident causality. Obtain sanitized failed POST status/error code (or local STALE_TARGET/no POST) before declaring the production fault fixed. Update 2026-10-13 ([CS-PLAN-084](../done/cs-plan-084-family-trial-ux-baseline.md) round 1): the claim-confirmation path now completes directly with the reviewed sole-participant allocation (Jest + UI E2E regressions), and an agreed handover is no longer recorded as an overdue takeover; failure toasts with the API error code follow in CS-PLAN-084 WP-F. The production incident's cause remains unconfirmed. **Closure 2026-10-17:** not reproduced on the deployed `0.8.0-alpha.1` — the operator's production smoke completed tasks as a regular member on phone and desktop without a failure toast ([Deployment](#deployment-and-retained-baseline-adoption-080-alpha1-2026-10-17)). The root cause stays unconfirmed; the claim-confirmation repair is the closest demonstrated defect. Closed as not reproduced by user decision; a recurrence now names its API error code in the toast and is a new finding.
-- [ ] **RF-080-15 major (operator feedback, 2026-10-11):** task management default/filters, assignment names, action clarity and My Day room links implemented with unit regressions and a desktop/mobile keyboard browser scenario. Optional member-name loading now has a non-blocking error/retry, and visible/accessibility completion labels agree. Focused family browser rerun passed all 11 executions including setup. Full gate `run-t4pJYd` exposed two old takeover tests assuming everyone-by-default (updated to click Everyone and expect the loaded display name), plus two fixture-seed connection closures before family-rhythm assertions. Full-gate requalification and production core-use retest remain open. Optional reward testing stays deferred, not passed. **Update 2026-10-17 (operator decision):** the full gate of the CS-PLAN-084 deployment candidate `0.8.0-alpha.1` counts as this item's full-gate requalification — see [Pre-Deployment Candidate](#pre-deployment-candidate-080-alpha1-2026-10-17); the production core-use retest (together with the real-device checklist) remains open until it runs on the deployed candidate. **Update 2026-10-17 (deployment):** the operator's production smoke on the deployed candidate covered core use on phone and desktop — cold login, My Day, dashboard, settings, the remaining views and member completion — reported as a whole, not itemized ([Deployment](#deployment-and-retained-baseline-adoption-080-alpha1-2026-10-17)). The formal real-device checklist (release-test-plan §14.1) remains open and closes this item.
+- [x] **RF-080-15 major (operator feedback, 2026-10-11; resolved 2026-12-22):** task management default/filters, assignment names, action clarity and My Day room links implemented with unit regressions and a desktop/mobile keyboard browser scenario. Optional member-name loading now has a non-blocking error/retry, and visible/accessibility completion labels agree. Focused family browser rerun passed all 11 executions including setup. Full gate `run-t4pJYd` exposed two old takeover tests assuming everyone-by-default (updated to click Everyone and expect the loaded display name), plus two fixture-seed connection closures before family-rhythm assertions. Full-gate requalification and production core-use retest remain open. Optional reward testing stays deferred, not passed. **Update 2026-10-17 (operator decision):** the full gate of the CS-PLAN-084 deployment candidate `0.8.0-alpha.1` counts as this item's full-gate requalification — see [Pre-Deployment Candidate](#pre-deployment-candidate-080-alpha1-2026-10-17); the production core-use retest (together with the real-device checklist) remains open until it runs on the deployed candidate. **Update 2026-10-17 (deployment):** the operator's production smoke on the deployed candidate covered core use on phone and desktop — cold login, My Day, dashboard, settings, the remaining views and member completion — reported as a whole, not itemized ([Deployment](#deployment-and-retained-baseline-adoption-080-alpha1-2026-10-17)). The formal real-device checklist (release-test-plan §14.1) remains open and closes this item. **Resolution 2026-12-22:** the checklist passed on Android and iPhone with `0.8.0-alpha.7`, except D10, which the operator accepted as skipped ([record](#real-device-checklist-release-test-plan-141)). The full gate ran again for every later version, last twice for `0.8.0-alpha.7`.
 - [x] **RF-080-16 minor (architecture, interim review 2026-10-12; resolved 2026-10-14 by CS-PLAN-084 WP-D round 7):** `TaskManager.vue` grew to ~818 lines with the WP9 scope/person/floor/room filter surface (guidance ~300 lines/file). The review round extracted `matchesScopeFilter` and the duplicated TodayView assignee-label expressions, but the self-contained presentational filter bar (scope buttons, person/floor/room selects and their styles) remains inline. Extract it (e.g. `components/Tasks/TaskFilterBar.vue`) in the next WP9 UI round together with renewed focused browser evidence. Deferred to keep the review round's diff minimal; no behavior defect — `TodayView.vue`/`RoomDetail.vue` already exceed the guidance, so this is debt reduction, not a shipping blocker. Execution scheduled in [CS-PLAN-084](../done/cs-plan-084-family-trial-ux-baseline.md) WP-D (activated 2026-10-13); close here when delivered. Sequencing: family evidence collection follows CS-PLAN-084. **Resolution:** `components/Tasks/TaskFilterBar.vue` owns the scope buttons, the collapsible person/floor/room/status/priority/difficulty/visibility/search panel and their styles as a stateless v-model; `TaskManager.vue` 831 → 693 lines. Focused browser evidence: chromium 47/47 and serial 17/17 (CS-PLAN-084 Implementation Evidence round 7).
 
 Standard A passed on 2026-10-03. Cross-DB provisioning and human evidence
@@ -392,13 +393,14 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
 
 - [x] **RF-080-17 minor (parent final review 2026-10-18; user-rescoped from CS-PLAN-070 RF-070-09; resolved 2026-10-19 in the `0.8.0-alpha.2` candidate):** `lib/Db/CompletedTaskMapper.php` `findRecentByUserId` — the former combo-window read — has no production caller since the WP3 combo retirement; only its unit pin in `tests/unit/Db/Mapper/CompletedTaskMapperTest.php` calls it. Remove the method and that test case, and mark the matching bullet in `docs/adr/ADR-011-transactional-completion-and-undo.md` as retired. No behavior effect. Fix in the next code round with the Docker PHPUnit unit gate; it is not part of the human evidence. **Resolution:** method, unit pin and ADR-011 bullet (marked retired) removed on branch `fix/alpha2-trial-candidate`; Docker PHPUnit unit suite green (1461).
 
-- [ ] **RF-080-18 minor (CS-PLAN-091 WP-B1 interim Full review, 2026-11-18; routed from that review):** the required all-provider matrix (T1 to T3, the provider repairs and T9) names suites that CS-PLAN-091 WP-B1 retired with the occurrence timeline, the agreements and the planner (`OccurrenceServiceTest`, `OccurrenceTimelineTest`, `AgreementServiceTest`, `PauseAgreementTest`, `PauseAgreementConcurrencyTest`, `SchedulePlanAggregateTest`, `SchedulePlanServiceTest`, `SchedulePlanConcurrencyTest`, `WorkShareMapperEnergyTest`, `SchedulePlanner.spec.js`). Their successors on that branch are `WindowServiceTest`, `CycleTimelineTest`, `CycleCutoverStepTest`, `RecognitionSourcesTest`, `PauseAbsenceTest` and `PauseConcurrencyTest`. Repoint the rows to the successors or rescope them once `feat/simplified-core-bc` reaches `master`; the evidence already recorded here stays as dated history.
+- [x] **RF-080-18 minor (CS-PLAN-091 WP-B1 interim Full review, 2026-11-18; routed from that review; resolved 2026-12-22):** the required all-provider matrix (T1 to T3, the provider repairs and T9) names suites that CS-PLAN-091 WP-B1 retired with the occurrence timeline, the agreements and the planner (`OccurrenceServiceTest`, `OccurrenceTimelineTest`, `AgreementServiceTest`, `PauseAgreementTest`, `PauseAgreementConcurrencyTest`, `SchedulePlanAggregateTest`, `SchedulePlanServiceTest`, `SchedulePlanConcurrencyTest`, `WorkShareMapperEnergyTest`, `SchedulePlanner.spec.js`). Their successors on that branch are `WindowServiceTest`, `CycleTimelineTest`, `CycleCutoverStepTest`, `RecognitionSourcesTest`, `PauseAbsenceTest` and `PauseConcurrencyTest`. Repoint the rows to the successors or rescope them once `feat/simplified-core-bc` reaches `master`; the evidence already recorded here stays as dated history. **Resolution:** the [successor map](#successor-suites-of-the-coverage-inventory-2026-12-22) names the present owner of every retired suite, also of three frontend specs this finding did not list.
 
 - [x] **RF-080-01 major:** DB-selectable, isolated provisioning and fail-closed readiness implemented. Owned empty-volume MariaDB/PostgreSQL/SQLite installs in `cs-wp9-20261005b` reached healthy after required family seeds. `TestEnvironmentProvisioningTest` passes 18 cases (245 assertions), including selector/profile refusal and install/provider/app/HTTP/seed failure refusal; this is provisioning evidence, not DB-02..05 acceptance.
 - [x] **RF-080-02 major:** all remaining 19 guards / 21 skipped cases in the seven worker files are ported. The original scenarios execute through independent installed Nextcloud connections, production mapper locks (SQLite first-write serialization), typed timestamps/Booleans and bounded query-attempt barriers with normal worker-exit checks. Two real-service pairs additionally hold before their actual outer commit to prevent sequential false positives; the focused independent recheck found no remaining issue in that delta. Final full integration: 593 tests on each provider, zero skips/errors/failures. This closes race portability, not RF-080-10 fixture isolation or whole WP9 acceptance.
 - [x] **RF-080-03 major:** `AssigneeRepresentationTest`, `FamilyRhythmSchemaTest` and `SupportedDatabaseSchemaTest` pass on all three installed providers. Nextcloud schema abstractions verify all 30 migrated tables, applied versions, columns/defaults/indexes, provider/on-disk SQLite identity, repeated family seeding and wallet/quiet defaults. PostgreSQL Boolean metadata is accepted in its actual typed representation, not cast to a MySQL string.
 - [x] **RF-080-04 major:** all six remaining browser proofs now join the earlier catch-up/handover and DE/EN evidence: neutral empty day; actual fixed/relative explanations and different successors after late work; fresh same-context logout/login with live prior undo and isolated wallet/preferences; opted-in free/paused reminder suppression with a working-member control; Tab/Enter/Space checklist and completion execution; reduced-motion suppression with a live opted-in animation control. Five new scenarios and the strengthened existing child-checklist scenario pass the complete affected specs (34 scenarios plus three setup tests) and full gate `run-7H4sub`. Discovery pins every identity without removing scenarios or lowering minimums. Independent focused checking identified two weak evidence setups, both fixed and rechecked; no remaining finding in that delta. This closes automated T12 gaps, never HUMAN-01/02 or whole WP9.
-- [ ] **RF-080-05 block:** HUMAN-01/HUMAN-02: coordination, guardian consent and minimum adult/child voluntary participation confirmed on 2026-10-07; only anonymous results may enter the repository. Release test plan section 12.1 records the decision, start checklist and unfilled execution record. Actual candidate/environment, comprehension results and 14-day evidence remain unconfirmed. Leave WP9/G3/CONCEPT-001 open until actual evidence or explicit user rescoping; authorization alone is not a test pass or retained-baseline adoption.
+- [x] **RF-080-05 block (resolved 2026-12-22):** HUMAN-01/HUMAN-02: coordination, guardian consent and minimum adult/child voluntary participation confirmed on 2026-10-07; only anonymous results may enter the repository. Release test plan section 12.1 records the decision, start checklist and unfilled execution record. Actual candidate/environment, comprehension results and 14-day evidence remain unconfirmed. Leave WP9/G3/CONCEPT-001 open until actual evidence or explicit user rescoping; authorization alone is not a test pass or retained-baseline adoption. **Resolution 2026-12-22:** the operator reports everyday use by an adult and a child without operating help, without pressure or extra effort, and every problem reported; the operator accepts this summary in place of the itemized scenarios and the daily record (D-080-02, D-080-03).
+- [x] **RF-080-19 minor (final Standard B, 2026-12-22):** passages in README, roadmap, documentation map, plans index, three concepts, testing and deployment guide still called the family evidence or this plan open. Corrected with the closure.
 - [x] **RF-080-06 major:** `RoomTaskChecklistProgressMapper` now protects the speculative insert with a savepoint and re-locks the winner before flipping. The reproduced PostgreSQL SQLSTATE 25P02 is fixed; real two-process/outer commit/outer rollback regressions pass on all three providers. Unit cases preserve the original non-unique DB exception and unexpected non-DB exception without further SQL. The focused independent read-only check's test-gap finding was fixed in-round; no production finding remained in its inspected scope.
 - [x] **RF-080-07 major:** `TaskMapper`, `DigestSlotMapper`, `CompletedTaskMapper` now use typed Boolean EXISTS comparisons, nullable timestamp checks and deterministic list-only activity ordering. All affected real-DB authorization, digest, activity and erasure tests pass on every provider; no predicate or visibility rule was weakened.
 - [x] **RF-080-08 major:** the optional closed-week seed places the still-uncompleted/unpaused overdue example before the synthetic completed week on every weekday. `TestDataSeedTest` pins this separation. `CompletedTask::occurrenceDue` declares the schema's date type, and raw timeline/rhythm fixture queries use half-open day boundaries because Nextcloud 31 binds mutable dates as datetime parameters on SQLite. The 48-test seed/timeline/rhythm/digest subset passes on every provider; entity metadata is pinned by unit regression.
@@ -412,6 +414,53 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
 - [x] **RF-080-13 major:** full interim browser gate `run-KYwj6N` exposed premature task creation and six owner-scheduling readiness failures. The bounded `TaskManager.vue` initialization guard and loaded-content scheduling assertions retain their regression tests and unchanged timeouts; the discarded store-wide journal remains absent. Complete rerun `run-L6t9N6` passes all three pools with zero skips/failures/flakes, closing the previously incomplete `run-bCrhwS` handoff. The later full `run-7H4sub` also passes with the expanded T12 inventory. Earlier failed/incomplete attempts remain historical evidence, not qualifying passes.
 
 ## Implementation Evidence
+
+### Human Evidence and Operator Decisions (2026-12-22)
+
+The operator reported on 2026-12-22 that the real-device checklist is green, that the
+household has used the app actively since `0.8.0-alpha.1` or `0.8.0-alpha.2` (from memory;
+deployed on 2026-10-17 and 2026-10-19), and that every problem found was reported. Those
+reports are the feedback rounds CS-PLAN-089 to CS-PLAN-092. Asked about the parts the
+statement left open, the operator decided:
+
+| ID | Question | Decision |
+|---|---|---|
+| D-080-01 | What does the green checklist cover? | D1 to D9 on Android and iPhone, on `0.8.0-alpha.7`. The screen reader check D10 was not done; it is recorded as skipped and does not block the closure |
+| D-080-02 | Do an adult and a child manage without operating help (HUMAN-01)? | Yes, both in everyday use. Recorded as the operator's summary; the five scenarios of the protocol were not run one by one |
+| D-080-03 | Pressure and organizing effort in everyday use (HUMAN-02)? | Neither was an issue. Recorded as the operator's summary; no daily record was kept |
+| D-080-04 | Tags and GitHub pre-releases for `0.8.0-alpha.2` and `0.8.0-alpha.3` (Q-088-03, D-088-27)? | Dropped, both versions are superseded. The next tag belongs to a future release |
+| D-080-05 | Close the plan now? | Yes, with the final Standard B and its one review commit on a task branch; merge and push stay with the operator |
+
+What this evidence does not show: how the app behaves with a real screen reader, whether each
+scenario of the protocol is understood on its own, and anything about households other than this one.
+
+### Real-device checklist (release-test-plan §14.1)
+
+- **Date:** reported 2026-12-22; the day of the run was not given
+- **Candidate:** ChoreStrike 0.8.0-alpha.7 on the production AIO 15.3.2 (Nextcloud 35.0.4)
+- **Accounts:** one child and one owner account; no names or account IDs recorded
+
+| Device | Model | OS | Browser |
+|---|---|---|---|
+| Android | not reported | not reported | Chrome, version not reported |
+| iPhone | not reported | not reported | Safari, version not reported |
+
+| # | Check | Android | iPhone | Note |
+|---|---|---|---|---|
+| D1 | Child: Today, short tap on Done opens the picker | pass | pass | |
+| D2 | Child: press and hold Done (~0.6 s) | pass | pass | |
+| D3 | Child: start a hold, then scroll | pass | pass | |
+| D4 | Child: Undo in the undo bar | pass | pass | |
+| D5 | Owner: take over another person's overdue task in the picker | pass | pass | |
+| D6 | Owner: edit room and people of a task in the form | pass | pass | |
+| D7 | Owner: All tasks | pass | pass | |
+| D8 | Owner: Today's status line and overdue block | pass | pass | |
+| D9 | Light Nextcloud theme: text, badges and buttons readable | pass | pass | |
+| D9 | Dark Nextcloud theme: text, badges and buttons readable | pass | pass | |
+| D10 | Screen reader (TalkBack / VoiceOver) on Done | skipped | skipped | Not done; accepted by the operator (D-080-01). It stays in the checklist for the next release |
+
+**Summary:** Android 10/11 assessed, 0 deviations · iPhone 10/11 assessed, 0 deviations.
+**Findings:** none.
 
 ### Deployment 0.8.0-alpha.7 (2026-12-20)
 
@@ -1242,6 +1291,29 @@ unrelated containers/volumes were modified or removed in this continuation.
 No commit, plan move, deployment, recruitment or retained-baseline adoption
 was performed.
 
+### Successor Suites of the Coverage Inventory (2026-12-22)
+
+The [inventory](#pre-execution-coverage-inventory-2026-10-05) above is dated 2026-10-05. The
+simplified core (CS-PLAN-090, CS-PLAN-091) and the arcade (CS-PLAN-086) retired some of its suites
+together with their subject. This map names the present owner of each requirement (RF-080-18);
+suites not listed here still exist under their name.
+
+| Retired suite | Group | Present owner |
+|---|---|---|
+| `OccurrenceServiceTest`, `OccurrenceTimelineTest` | T1 | `WindowServiceTest`, `CycleTimelineTest`; the switch of the stored data in `CycleCutoverStepTest` and `RecognitionSourcesTest` |
+| `AgreementServiceTest`, `PauseAgreementTest` | T2 | `PauseAbsenceTest`; agreements no longer exist, reassignment is an edit of the task (`TaskFormTest`) |
+| `PauseAgreementConcurrencyTest` | T2 | `PauseConcurrencyTest` for the stale revision, the replayed receipt and the rollback; the races of a plan against a pause and of two restarts have no subject any more |
+| `SchedulePlanAggregateTest`, `SchedulePlanServiceTest`, `SchedulePlanConcurrencyTest` | T2, T3 | `SuggestionPlannerTest`, `SuggestionServiceTest`, `SuggestionDayStepTest` and `LiveSuggestionTest`, the last one also for two first reads at once; a plan is no longer applied |
+| `WorkShareMapperEnergyTest` | T3 | `LiveSuggestionTest` (done and overdue work takes the energy of the day), `WorkShareCountTest` (undone work and replaced shares do not count) |
+| `PauseSettings.spec.js` | T9 | `AbsenceView.spec.js`, `pauses.spec.js` |
+| `SchedulePlanner.spec.js` | T9 | `CalendarView.spec.js`, `CalendarAgenda.spec.js`, `TodayView.spec.js`, `scheduling.spec.js` |
+| `RecurrencePresetSelector.spec.js` | T9 | `TaskRhythmField.spec.js`, `TaskForm.spec.js` |
+| `SnakeLeaderboard.spec.js` | T10 | `GameLeaderboard.spec.js` |
+
+Every PHPUnit suite of the inventory that still exists and every PHPUnit successor above passed in
+the matrix `cs092h` of the installed `0.8.0-alpha.7` on MariaDB, PostgreSQL, SQLite and the AIO
+row, without a failure, an error or a skip.
+
 ## Draft Validation
 
 2026-10-02: `npm run backlog:check`, `npm run docs:encoding` and
@@ -1357,3 +1429,19 @@ evidence. Unrelated pre-existing `.gitkeep` deletions were left untouched.
   open RF-080-15 requirement and renews it.
 - **Boundary:** RF-080-05/14/15/16 keep the plan `active/`; no human-evidence,
   deployment, adoption or production claim.
+
+### Final Standard B — 2026-12-22 — `PASS-WITH-FIXES`
+
+- **Scope:** the whole plan with the parent's G3: manifest, coverage matrix, acceptance criteria,
+  findings, human evidence, owning backlog items and durable docs. Record:
+  [CODE_REVIEW_2026-12-22](../../backlog/archive/CODE_REVIEW_2026-12-22.md#standard-b-final---cs-plan-080-wp9-and-family-evidence).
+- **Baseline:** `master` at `80164fda`, clean index and tree, branch `docs/close-cs-plan-080` in
+  its pinned worktree. The review changes documentation only.
+- **Technical evidence that counts for the installed version:** `0.8.0-alpha.7` (`3a279418`),
+  matrix `cs092h` with unit 2047 and integration 812 on all four rows, browser gates `run-ftYnvP`
+  and `run-ZPZXD0` with 373 tests each, none failed, flaky or skipped. The NC31 results of
+  2026-10-05 stay as history.
+- **Findings:** RF-080-05, RF-080-15 and RF-080-18 resolved; RF-080-19 found and fixed. None open.
+- **Decisions:** D-080-01 to D-080-05 (operator, 2026-12-22).
+- **Transition:** `active/` to `done/`; CONCEPT-001 and TECH-TEST-005 archived. RELEASE-002 keeps
+  field use and the beta.

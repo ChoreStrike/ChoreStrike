@@ -170,25 +170,6 @@ AIO can deny l10n JSON, so several languages need per-language chunks.
 > Backlog hygiene, lint/dependency, docs truth, and operational security.
 > Independently schedulable unless a gate depends on it (CS-PLAN-058 §2.2).
 
-### [P1] TECH-TEST-005 — Successor ownership and mobile lifecycle coverage
-**Status**: In Progress (automated scope delivered by CS-PLAN-084; operator real-device run open) · **Effort**: M · **Layer**: tests · **Journey stage**: completion / handover
-**Owning**: CS-PLAN-080 (real-device run; user-rescoped from CS-PLAN-084 WP-G on 2026-10-17) · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: lifecycle test inventory, 2026-10-13
-
-Delivered by [CS-PLAN-084](../plans/done/cs-plan-084-family-trial-ux-baseline.md)
-WP-G: successor-ownership integration proofs after takeover, one-occurrence
-handover and reassignment, the claim-confirm E2E, and the `mobile-chromium` /
-`mobile-webkit` projects with the seven-scenario `mobile-core.spec.ts` in every
-full browser gate. **Open:** the operator's recorded real-device run (Android +
-iPhone, child and owner, light and dark) against the deployed instance before
-the family trial starts
-([release-test-plan §14.1](../testing/release-test-plan.md#141-real-device-checklist-cs-plan-084-operator)),
-owned by [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
-Emulation proves layout and request flow, not a real finger, screen reader or
-vibration motor.
-
----
-
 ### [P3] TECH-TRANSPORT-001 — Attribute intermittent browser API connection termination
 **Status**: Backlog · **Effort**: S · **Layer**: tooling · **Journey stage**: test-runtime reliability
 **Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: 2026-10-11 core-feedback gate fixture-seed connection closures; 2026-10-14 CS-PLAN-084 WP-B/WP-E/WP-F/WP-C focused-run closures; 2026-10-15 CS-PLAN-084 full-gate closures with access-log correlation; 2026-10-18 CS-PLAN-087 interim gates (NC 35 seed `fetch failed` under foreign host load, NC 34 AIO `socket hang up` on `GET /api/v1/users` in `family-rewards`, no Apache error; both passed in isolation); 2026-10-18 CS-PLAN-086 WP-F staged row: one failure of `arcade-games` "a crafted score for a locked game is refused" (a seed and one POST, no WP-F code on its path; the error text was not captured, so it stays unattributed), green in three later runs; 2026-10-20 CS-PLAN-088 WP-B gates: three full primary-row gates and one AIO-row gate each lost one to three required scenarios (`settings`, `mobile-core` handover, `calm-core-ui`, `release-task-lifecycle`) to seed/API `fetch failed` before any assertion, with no Apache error, OOM or restart and a foreign Testcontainers run active on the shared Docker host; every one passes in isolation. Two non-transport scenarios failed once and passed in isolation too (`mobile-core` webkit navigation to Settings, `arcade-mobile` Crumb Snake reaching *over* before the steer), also unattributed; 2026-11-10 CS-PLAN-090 WP-A interim gate `run-YXOhYK` (primary row): `mobile-core` webkit "dashboard tiles lead to their targets" did not see Today within 5 s of the tile tap, while the failure screenshot shows Today rendered; `mobile-chromium` passed the same scenario, no WP-A code is on its path, and the next complete gate `run-G53HP8` passed, so it stays unattributed; 2026-11-11 CS-PLAN-090 WP-C full gate `run-B7GTOA`: seed POST of `validation.spec.ts` closed ("other side closed") before any assertion, eight tests skipped behind it, the other four projects passed (see the review findings of CS-PLAN-090); 2026-11-12 CS-PLAN-090 RF-090-12 runtime requalification, AIO row (Nextcloud 35.0.2, Redis 8.10.3): `run-F2Vfj0` lost one scenario of `workflow-state-reconciliation.spec.ts` and `run-6OZBYh` four of `mobile-core.spec.ts` on `mobile-webkit`; three of the five are seed requests closed ("other side closed") before any assertion that never reached the server's access log, two are timeouts within the same five minutes. A foreign Testcontainers run started during the first failure window and the later part of the second, while the two closures at the start of the second have no such record. The next complete gates passed on both rows (`run-zBcjiF`, `run-RwKd3N`), each started after a quiet host; 2026-11-13 CS-PLAN-090 interim review of WP-H and WP-I, AIO row (`run-cyYpmo`, started after three quiet minutes): the test's own `apiRequestContext` GET `/floors/with-rooms` in `task-completion-full-flow.spec.ts` ended in `socket hang up` before any assertion and is absent from the server's access log, where the page's own GET of the same second and all 325 requests of that window answered 200. The other failure of that run was an application race, fixed as RF-090-37 of CS-PLAN-090. After that fix the AIO row passed (`run-8xxQBQ`), and the primary row (`run-mvRorq`, canonical stack, started after three quiet minutes) lost `arcade-games.spec.ts` "Sock Match saves a round of found pairs to its own board" the same way: the test's own GET `/minigames/spots/personal-best` ended in `socket hang up` after the score POST and is absent from the access log, whose 413 requests of that 20-second window all answered 2xx or 3xx. The same scenario passed on both rows earlier in that session (`run-yV6aya`, `run-8xxQBQ`); the symptom again spans both rows and both containers; 2026-11-15 CS-PLAN-090 interim review of WP-K, AIO row (`run-O6eNGi`): in `task-manager.spec.ts` "User can open add task modal from Task Manager" *Add task* stayed disabled for 14 s, because the page's three room-task reads waited 14.2 s on the server and answered 200 together; in the same window the staged PostgreSQL's checkpoint spent 14.7 s in fsync for 137 buffers, with no error in the logs and no foreign container. A stall of the Docker host's disk, not of the transport or the app; the complete rerun passed (`run-x6gdyU`); 2026-11-22 CS-PLAN-091 interim review of WP-C, canonical stack (`run-DRAuF0`, no foreign container): the test's own GET `/house` in `family-reward-api.spec.ts` and POST `/setup/apply` in `setup-wizard-journey.spec.ts` ended in `socket hang up` before any assertion, one test skipped behind the second; the POST is absent from the access log. No WP-C code is on either path; the complete rerun passed (`run-ULfOXm`); 2026-12-09 CS-PLAN-092 interim review of WP-A, canonical stack (`run-n8euAS`, no foreign container): the test's own GET `/users/current` in `core-household-journey.spec.ts` ended in `socket hang up` before its assertion and is absent from the access log, while the page's requests of the same second answered 200; the complete rerun passed (`run-LK1ecM`); 2026-12-19 CS-PLAN-092 runtime promotion, AIO row (`run-k4XneP`): one `page.goto` ended in `ERR_CONNECTION_FAILED` while the Windows host had no free temporary TCP port (see the paragraph below); the complete rerun passed (`run-xlmGnD`)
@@ -215,8 +196,8 @@ Core-feedback gate `run-t4pJYd` (2026-10-11) records two further seed POST
 `fetch failed` / `SocketError: other side closed` failures before the
 family-rhythm date-amendment and house-pause assertions. This is recurrence of
 the observed symptom, not new root-cause evidence. No backend source changed in
-that round. Raw reports stay local; RF-080-15 retains the required full-gate
-requalification blocker rather than treating these tests as passed or skipped.
+that round. Raw reports stay local; RF-080-15 kept the full-gate
+requalification open until the complete gate of `0.8.0-alpha.1` passed (2026-10-17).
 
 CS-PLAN-084 WP-B focused runs (2026-10-14, canonical NC35, CSS-only round)
 record one seed POST `fetch failed` / `SocketError: other side closed`
@@ -315,122 +296,6 @@ introduced, and raw traces/headers remain private.
 - [ ] Correlate sanitized client, server and Docker lifecycle evidence to identify the terminating layer.
 - [ ] Compare isolated and parallel runtime execution without changing required assertions or mutation retry semantics.
 - [ ] Fix a reproducible cause and add a targeted regression; otherwise record the bounded attribution result and remaining uncertainty.
-
----
-
-### [P1] CONCEPT-001 — Family-first rhythm and reward contracts
-**Status**: In Progress — only the family evidence remains, in CS-PLAN-080 (parent CS-PLAN-070 in `done/` since its final Standard B `PASS-WITH-FIXES` 2026-10-18) · **Effort**: XL implementation (clarification was M) · **Layer**: docs+backend+frontend · **Journey stage**: product definition
-**Owning**: CS-PLAN-080 (since 2026-10-18; before that CS-PLAN-070) · **Depends on**: — · **Blocks**: — · **Folded-in**: —
-**Source**: User-requested family-first concept review (2026-09-16)
-
-[CS-PLAN-070](../plans/done/cs-plan-070-family-rhythm-and-reward-clarification.md)
-is the decision register and owning review-finding record. The user approved
-24 core choices across D1-D11 and 47 C1-C5 answers (6/11/9/8/13) on 2026-09-17;
-the technical draft added on 2026-09-18 maps schema/APIs, transactions/races,
-exact files/tests and ten work packages (48-76 engineering days before contingency,
-plus two weeks of voluntary family use). Q-070-01/02 on structural-deletion history
-and true account erasure were answered in the 2026-09-18 Standard A review
-(tombstoned minimum-history retention; account erasure/anonymization), which
-passed with `PASS-WITH-FIXES` and activated the plan; the earlier dismissed
-question batch was never counted as consent.
-Runtime findings stay in that plan, not parallel backlog entries. Existing
-add-on owners remain; notification/pause work belongs
-to the selected core and the optional catalog follows it. Chore approval/Task Pass,
-external sync, local child profiles, cosmetics and non-Snake games are outside
-this delivery slice. No item is completed by the WP0 delivery alone.
-WP0 (write/identity foundation) was sub-planned and delivered by the child
-[CS-PLAN-071](../plans/done/cs-plan-071-wp0-write-identity-foundation.md)
-(Standard A `PASS-WITH-FIXES` 2026-09-18; **final Standard B
-`PASS-WITH-FIXES` 2026-09-19, plan in `done/`**): house-first lock order,
-Version1030 commands/wallets/wallet_entries, wallet identity at every
-membership path, `CommandService`, tombstone deletion with retained
-evidence, account erasure + `UserDeletedListener`, T0 suites. WP1
-(occurrence timeline) was sub-planned and delivered by the child
-[CS-PLAN-072](../plans/done/cs-plan-072-wp1-occurrence-timeline.md)
-(Standard A `PASS` 2026-09-20; **final Standard B `PASS-WITH-FIXES`
-2026-09-23, plan in `done/`**): immutable rule revisions, stable occurrence
-keys, saved windows/time basis, deterministic target selection, write-free
-projections, `TimelineJob`, completion identity via `CommandService`
-receipts, occurrence-scoped checklist/undo, current-client integration
-and — per Q-072-01 Option A — the minimal common agreement writer with
-`agreements` persistence and the necessary C2
-deadline/authorization/capacity checks; ADR-013 recorded. The WP3+
-behavior packages remain open in the parent; CONCEPT-001 remains open.
-WP2 was sub-planned as [CS-PLAN-073](../plans/done/cs-plan-073-wp2-agreements-capacity-pauses.md)
-(Standard A `PASS-WITH-FIXES` 2026-09-23; final Standard B `PASS-WITH-FIXES`
-2026-09-25 — delivered; Q-073-01/02/03 resolved with the
-recommended options, including the frozen cross-zone capacity/pause comparison):
-agreements, exact planned shares, whole-day capacity, pauses, catch-up/restart
-and midnight-stale 409, with concrete test/file ownership and explicit
-WP3/WP4/WP5/WP6 handoffs. WP2 is delivered; later packages remain open.
-WP3 was sub-planned and delivered by the child
-[CS-PLAN-074](../plans/done/cs-plan-074-wp3-work-accounting-and-replay.md)
-(activated 2026-09-25, Standard A `PASS`; **final Standard B re-review
-`PASS-WITH-FIXES` 2026-09-27, plan in `done/`**): actual shares, exact
-minor-unit wallet accounting (sole ledger authority, ADR-014), targeted
-undo/attribution with departed-wallet conservation, room journal/replay
-(CR-SVC-63 closed), the Q-074-01A rhythm/weekly/retained-recognition
-correction closure, retention/erasure sweeps and the minimal client/no-Coin
-arcade cutover; RF-074-WP3-01..10 resolved. Later packages (WP4+) remain
-open in the parent; CONCEPT-001 remains open.
-WP4 (rhythm/goals/ranking) was sub-planned as
-[CS-PLAN-075](../plans/done/cs-plan-075-wp4-rhythm-goals-and-ranking.md)
-(activated 2026-09-27 via Standard A `PASS-WITH-FIXES`; Q-075-01/02 Option A
-selected) and **delivered** (final Standard B `PASS-WITH-FIXES` 2026-09-29):
-rhythm/goal read contract, consent-filtered ranking with real
-consent persistence in WP4,
-single-series retained recognition and retired-mechanic removal (ADR-015).
-WP5 (preferences/digest delivery) was sub-planned as
-[CS-PLAN-076](../plans/done/cs-plan-076-wp5-preferences-and-digest-delivery.md)
-(final Standard B `PASS-WITH-FIXES` 2026-09-30; delivered with ADR-016,
-self-only preferences, quiet shared digest and complete T7 evidence).
-
-WP6 (calm core UI) was sub-planned as
-[CS-PLAN-077](../plans/done/cs-plan-077-wp6-calm-core-ui.md) and activated
-2026-09-30 via Standard A `PASS-WITH-FIXES` (Q-077-01..05 all Option A);
-**delivered** (final Standard B `PASS-WITH-FIXES` 2026-10-01): all-age My Day
-landing/content, preference-gated calm feedback, full
-`NotificationPreferences.vue` + optional-area consumers, pause UI, occurrence
-agreement entry points, shared-device store reset, no-Coin closure and the
-essential help slice; FEAT-UX-024/025 closed with it.
-WP7 was delivered via [CS-PLAN-078](../plans/done/cs-plan-078-wp7-catalog-and-request-backend.md)
-(final Standard B `PASS-WITH-FIXES` 2026-10-01; catalog/C4 backend, ADR-017).
-WP8 was delivered via [CS-PLAN-079](../plans/done/cs-plan-079-wp8-reward-ui-and-onboarding.md)
-(final Standard B `PASS-WITH-FIXES` 2026-10-02: reward UI/onboarding, two catalog gates,
-persistent request surfaces, exact prices, uncertain-command replay, essential help).
-CONCEPT-001 remains In Progress for WP9 (cross-DB/family evidence) — the closing gate.
-WP9 is planned as [CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md)
-(drafted 2026-10-02, activated 2026-10-03 via Standard A `PASS`, zero findings;
-WP9 owner): isolated MariaDB/PostgreSQL/SQLite verification,
-two consecutive combined browser gates and voluntary adult/child comprehension
-plus 14-day everyday-use evidence. Its NC31 technical matrix and consecutive
-browser pair passed on 2026-10-05; human coordination, guardian consent and
-minimum voluntary participation were confirmed on 2026-10-07, but comprehension
-and 14-day evidence remain uncollected.
-**Consolidation (2026-10-18, user decision):** CS-PLAN-070 closed with a final
-Standard B `PASS-WITH-FIXES` (RF-070-01..17 verdicts, durable docs reconciled);
-its G3 family evidence and this item's closure moved unchanged to CS-PLAN-080,
-now the single owner. Close this item only after the real-device run, HUMAN-01/02
-and CS-PLAN-080's final review pass.
-The separate TECH-RUNTIME-001 qualification is delivered by CS-PLAN-082
-(final Full `PASS-WITH-FIXES` 2026-10-06, archived); the old-runtime passes remain
-historical and do not replace its NC35/NC34 evidence or authorize retained use.
-
-**Pre-WP9 preparation delivered (2026-10-05):**
-[CS-PLAN-081](../plans/done/cs-plan-081-pre-wp9-hardening-and-retained-data-readiness.md)
-passed its final Full review (`PASS-WITH-FIXES`).
-Its bounded H4 reset-copy clarification contributes to this existing parent
-owner; H6 retained-data/deployment preparation belongs to RELEASE-002. It does
-not close parent findings or replace WP9 evidence.
-
-- [x] Core D1-D11 choices recorded through 24 explicit answers (2026-09-17).
-- [x] Six C1 and eleven C2 choices recorded with future acceptance scenarios (2026-09-17).
-- [x] Nine C3 choices recorded with accounting/replay design consequences and future scenarios (2026-09-17).
-- [x] Eight C4 choices recorded with a durable actor/state matrix and future scenarios (2026-09-17).
-- [x] Thirteen C5 choices recorded with delivery/UI/consent contracts, future scenarios and a family-test protocol (2026-09-17).
-- [x] Specify technical cross-contract draft, exact file/test manifest, work-package owners/dependencies and estimates (2026-09-18; not implementation approval).
-- [x] Resolve Q-070-01/02 explicitly and have Standard A accept the integrated design before activation (2026-09-18: tombstone retention + account erasure; Standard A `PASS-WITH-FIXES`).
-- [ ] Resolve the plan's findings or explicitly rescope to named owners before completion.
 
 ---
 
@@ -718,8 +583,8 @@ with CS-PLAN-092 WP-R on 2026-12-08, together with PR #14's six in-range updates
 > App Store submission is explicitly deferred until stable quality is proven.
 
 ### [P2] RELEASE-002 — Beta deployment + real-world alpha usage
-**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; CS-PLAN-092 WP-G in progress since 2026-12-19 with the `0.8.0-alpha.6` candidate `605e398e`, which was qualified, exported and deployed the same day, its preliminary record imported 2026-12-20; the fix of RF-092-08 follows as `0.8.0-alpha.7`, whose candidate `3a279418` was qualified, exported and deployed 2026-12-20, its final record imported 2026-12-22; field use, with a log check under everyday use and the weekly receipts after 2026-12-21, and later beta remain open; the slice finished with the closing review of CS-PLAN-092 on 2026-12-22) · **Effort**: M · **Layer**: — · **Journey stage**: release
-**Owning**: CS-PLAN-080 (family evidence, alpha tags); later beta onboarding unassigned (the `0.8.0-alpha.6` and `0.8.0-alpha.7` slice was CS-PLAN-092 WP-G, done) · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
+**Status**: In Progress (`0.8.0-alpha.4` deployed 2026-11-05 and its CS-PLAN-089 slice finished 2026-11-09; CS-PLAN-090 finished 2026-11-16 with its `0.8.0-alpha.5` candidate qualified 2026-11-15 and not deployed (D-090-81); CS-PLAN-091 active 2026-11-16 for the joint `0.8.0-alpha.5` of A, B and C, whose candidate `2fe6cc11` was qualified and exported 2026-11-23, deployed 2026-11-24, its record imported 2026-12-03 and the slice finished with the plan's closing review the same day; CS-PLAN-092 WP-G in progress since 2026-12-19 with the `0.8.0-alpha.6` candidate `605e398e`, which was qualified, exported and deployed the same day, its preliminary record imported 2026-12-20; the fix of RF-092-08 follows as `0.8.0-alpha.7`, whose candidate `3a279418` was qualified, exported and deployed 2026-12-20, its final record imported 2026-12-22; the slice finished with the closing review of CS-PLAN-092 on 2026-12-22; the family evidence finished the same day with CS-PLAN-080; a log check under everyday use, the weekly receipts after 2026-12-21 and the later beta remain open) · **Effort**: M · **Layer**: — · **Journey stage**: release
+**Owning**: unassigned (the family evidence was CS-PLAN-080, the `0.8.0-alpha.6` and `0.8.0-alpha.7` slice CS-PLAN-092 WP-G, both done) · **Depends on**: — · **Blocks**: RELEASE-003 · **Folded-in**: retained-data trial readiness and safe recovery boundary (2026-10-03 user request); concrete AIO installation handoff/runbook gaps (2026-10-07); bounded remaining build/test dependency disposition (2026-10-08 user decision); alias-free and deterministic package qualification gates (CS-PLAN-083, 2026-10-10)
 **Source**: staged release effort (roadmap); blocking-gate list fixed by CS-PLAN-058 §2.2/§3
 
 Deploy to a personal Nextcloud instance; verify no impact on other apps;
@@ -790,9 +655,9 @@ to the production AIO on 2026-10-17 and adopted as the first retained baseline
 ([adoption record](../engineering/deployment.md#adoption-record-2026-10-17)):
 verified package identity, unchanged 26-migration inventory, all app tables
 preserved, other apps unaffected, production smoke passed
-([CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-and-retained-baseline-adoption-080-alpha1-2026-10-17)).
-Still open here: real-world `v0.8.x` field use (the family trial in CS-PLAN-080)
-and the optional `v0.9.x` tester onboarding.
+([CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#deployment-and-retained-baseline-adoption-080-alpha1-2026-10-17)).
+Real-world `v0.8.x` field use is confirmed since (CS-PLAN-080, 2026-12-22); the
+optional `v0.9.x` tester onboarding stays open here.
 
 **Alpha.3 round (2026-10-19):** [CS-PLAN-088](../plans/done/cs-plan-088-alpha3-feedback-round.md)
 passed Standard A with fixes and owns only the next feedback/release bundle.
@@ -818,6 +683,13 @@ identity, the first five migration steps on the retained baseline executed with 
 data change and nothing else, 31 applied steps pinned, other apps unaffected, production smoke
 reported as a whole after nine days of household use. The plan closed on 2026-12-03 with its
 closing Standard B review, which closes neither this item nor CS-PLAN-080's family evidence.
+
+**Family evidence (2026-12-22):** closed with
+[CS-PLAN-080](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#human-evidence-and-operator-decisions-2026-12-22)
+on the operator's summary: active household use since `0.8.0-alpha.1` or `0.8.0-alpha.2`, an adult
+and a child without operating help, the real-device checklist passed except the screen reader
+check D10. D10 stays in the checklist and belongs to the next release sign-off. The tags for
+`0.8.0-alpha.2` and `0.8.0-alpha.3` are dropped (D-080-04); the first tag comes with a future release.
 
 ---
 

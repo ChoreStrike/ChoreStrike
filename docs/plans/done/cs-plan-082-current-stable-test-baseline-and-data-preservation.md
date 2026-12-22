@@ -6,7 +6,7 @@
 > **Priority:** P1
 > **Depends on:** preserved CS-PLAN-080 technical candidate; Standard A and support-scope decision before implementation
 > **Related backlog items:** TECH-RUNTIME-001 (primary); RELEASE-002 (bounded readiness contribution); CONCEPT-001 (WP9 evidence consumer, not transferred)
-> **Related plans:** [CS-PLAN-080](../active/cs-plan-080-wp9-cross-db-and-family-evidence.md), [CS-PLAN-081](../done/cs-plan-081-pre-wp9-hardening-and-retained-data-readiness.md)
+> **Related plans:** [CS-PLAN-080](../done/cs-plan-080-wp9-cross-db-and-family-evidence.md), [CS-PLAN-081](../done/cs-plan-081-pre-wp9-hardening-and-retained-data-readiness.md)
 
 ## 1. Problem Summary
 

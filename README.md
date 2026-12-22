@@ -191,9 +191,9 @@ releases that answer the trial's feedback was in household use there from
 2026-11-24; `0.8.0-alpha.6` answers the feedback of those weeks and was
 installed on 2026-12-19. This version makes the background jobs run and has been
 installed since 2026-12-20.
-The real-device checklist, voluntary family comprehension,
-the 14-day everyday-use evidence and the final WP9 review remain open.
-Automated passes are not a family-acceptance sign-off. The app is not yet
+The household uses the app actively. The family acceptance closed on 2026-12-22 on
+the maintainer's summary, with the checklist on real phones passed; the check with a
+real screen reader is still to be done. The app is not yet
 published in the Nextcloud App Store; roadmap targets are described in
 [roadmap.md](docs/release/roadmap.md).
 

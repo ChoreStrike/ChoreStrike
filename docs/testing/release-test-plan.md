@@ -349,150 +349,45 @@ suspension, concrete arrangements, virtual twins) are retired.
 
 ### 12.1 Family Acceptance Evidence (C5j / WP9)
 
-**Operator feedback (2026-10-11):** initial manual production checks confirm app
-entry, structure/task creation and membership management. Member completion
-fails with a generic toast; task filters, assignment names, action clarity and
-appointment navigation need repairs (RF-080-14/15 in CS-PLAN-080). Prioritize core
-use, then test optional rewards later; this is not a reward pass or completed
-HUMAN-01/02 evidence. The actual candidate inventory and observation dates remain
-unconfirmed. Preserve existing production facts under the operator's explicit
-request; see the deployment guide. Do not reset the instance to obtain evidence.
-
 The canonical [family acceptance protocol](../concepts/ui-use-cases.md#family-acceptance-protocol)
-defines this gate. The following is its execution record, not a competing
-protocol and not evidence of participation. **Current status (2026-11-09):
-coordination authorized, guardian consent and minimum adult/child voluntary
-participation confirmed (2026-10-07); the trial candidate on the retained family
-instance was `0.8.0-alpha.2` from 2026-10-19, `0.8.0-alpha.3` from 2026-10-29
-and is `0.8.0-alpha.4` since 2026-11-05; no execution results recorded yet.
-HUMAN-01 and HUMAN-02 remain open.**
-Automation cannot replace them; authorization does not start the 14-day clock.
+defines this gate; this section holds its result.
 
-Start only after technical readiness and separately authorized coordination:
-voluntary adult participation, guardian consent for the child and agreed
-collection/retention limits. Present neutral scenarios, not click instructions;
-record requested operating help as assistance, never unaided success. Use
-synthetic cases for pause, catch-up, overload, agreed handover and reward
-decisions. Do not provoke illness, missed chores, spending or notifications.
-Withdrawal is permitted, with no activity target or minimum chore count.
-
-Only anonymous adult/child role results and consent-confirmed status belong in
-the public record. No names, ages, accounts, household details, medical reasons,
-raw quotations, recordings or raw notes. Necessary sensitive material requires
-separate authorization and belongs only in gitignored `/private/`, within the
-agreed retention limits. Do not add telemetry or engagement/pressure scores.
-
-**Start Checklist**
-
-- [x] Coordination authorized and guardian consent confirmed (2026-10-07);
-  record confirmation status only, not personal details or raw statements.
-- [x] Minimum adult/child voluntary participation confirmed (2026-10-07).
-- [ ] Before execution, explain that participants may decline any scenario or
-  stop without a penalty; confirm that they understand the withdrawal option.
-- [x] Record the actual trial candidate/runtime and applicable technical evidence:
-  `0.8.0-alpha.2` (`fcb65cf`, package run `mvfk6u1m`) on the production AIO row
-  (Nextcloud 34.0.4 / PHP 8.4.26 / PostgreSQL 18.6 / Redis 8.10.2) since
-  2026-10-19 — [installed identity](../engineering/deployment.md#update-to-080-alpha2-2026-10-19),
-  [candidate gates](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md#pre-deployment-candidate-080-alpha2-2026-10-19);
-  since 2026-10-29 `0.8.0-alpha.3` (`0142a38`, package run `mvsq7gf7`) on
-  Nextcloud 34.0.5 / PHP 8.4.27 / PostgreSQL 18.6 / Redis 8.10.2 —
-  [installed identity](../engineering/deployment.md#update-to-080-alpha3-2026-10-29),
-  [candidate gates](../plans/done/cs-plan-088-alpha3-feedback-round.md#wp-d-evidence-release-candidate-2026-10-28);
-  since 2026-11-05 `0.8.0-alpha.4` (`1a4988f`, package run `mw2s5ai2`) on the
-  same runtime at AIO 14.4.3 —
-  [installed identity](../engineering/deployment.md#update-to-080-alpha4-2026-11-05),
-  [candidate gates](../plans/done/cs-plan-089-alpha4-trial-defects-and-everyday-fixes.md#review-outcome).
-  CS-PLAN-082 supplies renewed runtime qualification, not proof of what is
-  installed for this trial. Do not run fixture resets against a trial instance.
-- [x] Confirm the trial environment and data boundary: the retained family
-  instance ([baseline adopted](../engineering/deployment.md#first-retained-baseline)
-  2026-10-17, updated 2026-10-19), not the disposable canonical test stack. Use
-  synthetic cases for comprehension.
-- [ ] Confirm the participants understand that only sanitized role-level results
-  are retained in public Git history. This round collects no sensitive raw notes,
-  screenshots, recordings or telemetry; any later private collection needs
-  separately agreed scope and retention limits.
-
-The operator presents the scenarios below without demonstrating controls or
-giving navigation hints, records the actual outcome for each role, and supplies
-only sanitized results. Check each participant independently; where several
-participants share a role, retain separate anonymous outcomes within that role
-without names, accounts or persistent participant identifiers. Requested help
-is valid evidence, not a failure to hide.
-After comprehension checks, record the actual everyday-use start date; do not
-backdate it to the authorization date or prefill a successful end date.
-
-**Session Record (Authorization Recorded; Execution Pending)**
+**Result (2026-12-22): closed on the operator's summary.** The operator accepted the summary in
+place of itemized records ([decisions D-080-01 to D-080-03](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#human-evidence-and-operator-decisions-2026-12-22)).
 
 | Field | Recorded evidence |
 |---|---|
-| Candidate | Not selected for the trial; record revision plus uncommitted runtime/fixture identity and actual image/runtime versions |
-| Technical readiness | Historical WP9/CS-PLAN-082 evidence plus the separate [2026-10-08 app/package qualification](install-preparation-2026-10-08.md), including actual NC34/NC35 browser pairs and stated limitations; selection/applicability to the actual trial candidate remains pending |
-| Authorization / guardian consent | Confirmed 2026-10-07; repository results must be anonymous |
-| Voluntary participation | Adult / child minimum confirmed 2026-10-07; no operating success inferred |
-| Roles | Adult / child, anonymous; no participant identifiers |
-| Comprehension date | Not performed |
-| Voluntary observation period | Not started; actual start/end dates and 14 observed calendar days |
-| Final applicability | Not evaluated; identify any build changes and affected retests |
+| Installation | The retained family instance ([installed versions](../engineering/deployment.md#first-retained-baseline)), not the disposable test stack |
+| Versions | In use since `0.8.0-alpha.1` or `0.8.0-alpha.2` (operator, from memory; deployed 2026-10-17 and 2026-10-19), at the end `0.8.0-alpha.7` |
+| Consent | Coordination, guardian consent and voluntary participation confirmed 2026-10-07 |
+| Roles | Adult and child, anonymous |
+| Comprehension (HUMAN-01) | Both manage in everyday use without operating help |
+| Everyday use (HUMAN-02) | Well beyond 14 days; pressure and extra organizing effort were not an issue |
+| Problems | All reported by the operator and handled in the feedback rounds CS-PLAN-089 to CS-PLAN-092 |
+| Real devices | [Checklist of §14.1](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#real-device-checklist-release-test-plan-141): D1 to D9 passed on Android and iPhone, D10 skipped |
 
-Use `unaided`, `uncertain`, `assisted`, `unable` or `not performed`, plus a short
-sanitized issue reference; never infer success from absence of feedback.
+**Not recorded:** the scenarios below were not run one by one, no daily record was kept, and the
+file holds no separate confirmation that the participants were told about withdrawal and about the
+publication of role-level results. Do not cite this result as an itemized comprehension test.
 
-| Neutral scenario prompt | Adult result | Child result |
-|---|---|---|
-| Find the next agreed chore and explain its planned date/window. | Not performed | Not performed |
-| Explain confirmed/pending rhythm, the weekly milestone and a neutral free/paused day. | Not performed | Not performed |
-| Disable reminders and optional areas; continue basic planning. | Not performed | Not performed |
-| Use synthetic pause/catch-up and an owner-recorded agreed handover; explain overload without extra offers. | Not performed | Not performed |
-| Explain effort-only Coins, fixed request terms, approval/delivery/cancellation and existing requests with browsing hidden. | Not performed | Not performed |
+For a repetition, for example with beta testers:
 
-For each of the 14 days, record only the date, whether voluntary observation
-was available (neutral/no-chore days are valid), the candidate identity if it
-changed, and sanitized comprehension/pressure/organizing findings or `none
-reported`. Do not publish a household activity diary or task counts. Conclude
-with anonymous role-level feedback on organizing effort, perceived pressure,
-optional-feature choices and comprehension; no numeric engagement target.
-
-**Observation Record (Unstarted)**
-
-`Pending` is not `none reported` and does not count as an observed day. Fill
-actual dates and availability honestly, including gaps or withdrawal; elapsed
-time alone does not establish 14 days of evidence. Reference the session
-candidate unless it changes. Do not copy task histories into this table.
-
-| Day | Actual date | Voluntary observation available | Candidate change | Sanitized findings |
-|---|---|---|---|---|
-| 1 | Pending | Pending | Pending | Pending |
-| 2 | Pending | Pending | Pending | Pending |
-| 3 | Pending | Pending | Pending | Pending |
-| 4 | Pending | Pending | Pending | Pending |
-| 5 | Pending | Pending | Pending | Pending |
-| 6 | Pending | Pending | Pending | Pending |
-| 7 | Pending | Pending | Pending | Pending |
-| 8 | Pending | Pending | Pending | Pending |
-| 9 | Pending | Pending | Pending | Pending |
-| 10 | Pending | Pending | Pending | Pending |
-| 11 | Pending | Pending | Pending | Pending |
-| 12 | Pending | Pending | Pending | Pending |
-| 13 | Pending | Pending | Pending | Pending |
-| 14 | Pending | Pending | Pending | Pending |
-
-**Final Evaluation (Pending)**
-
-| Anonymous role | Organizing effort feedback | Perceived pressure feedback | Optional-feature choices / comprehension |
-|---|---|---|---|
-| Adult | Not collected | Not collected | Not collected |
-| Child | Not collected | Not collected | Not collected |
-
-Final candidate applicability, finding resolution/retests and HUMAN-01/HUMAN-02
-verdicts remain pending. Do not turn missing feedback into a passing result.
-
-Comprehension failures or pressure problems become plan-owned findings in
-[CS-PLAN-080](../plans/active/cs-plan-080-wp9-cross-db-and-family-evidence.md).
-Resolve their causes and repeat affected checks; behavior changes require
-reassessing observation representativeness and renewing affected technical
-gates. Missing testers/consent, incomplete duration or unresolved findings keep
-WP9/G3/CONCEPT-001 open. This template does not authorize baseline adoption.
+- Voluntary participation, guardian consent for a child, and agreed collection and retention
+  limits come first. Tell participants that they may decline or stop at any time and that only
+  anonymous role-level results are published.
+- Present neutral scenarios, not click instructions, and record requested help as assistance.
+  Use `unaided`, `uncertain`, `assisted`, `unable` or `not performed` for each role:
+  1. Find the next task and explain its due day and window.
+  2. Explain the rhythm, the weekly milestone and a neutral free or absent day.
+  3. Disable reminders and optional areas; continue basic planning.
+  4. With synthetic cases: enter an absence, deal with overdue work, change who a task belongs to.
+  5. Explain effort-only Coins, fixed request terms, approval, delivery and cancellation, and
+     existing requests with browsing hidden.
+- Never provoke illness, missed chores, spending or notifications for evidence, and set no
+  activity target.
+- No names, ages, accounts, household details, medical reasons, raw quotations or recordings in
+  the public record. Necessary sensitive notes need their own authorization and stay in `/private/`.
+- Comprehension failures and pressure problems become findings of the plan that owns the run.
 
 ### 12.2 Automated Family Evidence Boundaries
 
@@ -579,8 +474,10 @@ name the screens since `0.8.0-alpha.5` (Today instead of My Day and the
 Dashboard, CS-PLAN-090); a run on an earlier version uses that version's
 screens and says so in its candidate line. Explain every
 `deviation` and `skipped` cell in its note. A deviation becomes a finding in the
-plan that owns the run (currently CS-PLAN-080). Record roles and devices only,
-never names, account IDs or household details.
+plan that owns the run. Record roles and devices only, never names, account IDs
+or household details. Last run:
+[`0.8.0-alpha.7`, reported 2026-12-22](../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#real-device-checklist-release-test-plan-141),
+with D10 still to be done.
 
 ```markdown
 ### Real-device checklist (release-test-plan §14.1)

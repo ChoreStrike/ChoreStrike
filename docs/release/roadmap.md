@@ -37,8 +37,8 @@ maintainer's family instance since 2026-12-20):
   and the family trial ran on them until its close on 2026-11-09.
   `0.8.0-alpha.5` (2026-11-24) brought the simplified core with the first five
   migration steps on the baseline, `0.8.0-alpha.6` (2026-12-19) three more;
-  `0.8.0-alpha.7` (2026-12-20) followed without one. The real-device checklist, family comprehension/14-day evidence and the final WP9
-  review remain open.
+  `0.8.0-alpha.7` (2026-12-20) followed without one. WP9 closed on 2026-12-22 with the real-device checklist and the
+  operator's summary of the everyday use; the screen reader check is still to be done.
 - **Not implemented** (do not assume otherwise): task approval workflows,
   external-calendar sync, Home-Assistant/webhook integrations, mobile apps,
   AI task suggestions, App Store publication.
@@ -421,7 +421,7 @@ maintainer's family instance since 2026-12-20):
   - [ ] Test DB exploration (manual testing)
   - [x] Alpha deployment on the personal Nextcloud server (`0.8.0-alpha.1` 2026-10-17, `0.8.0-alpha.2` 2026-10-19, `0.8.0-alpha.3` 2026-10-29, `0.8.0-alpha.4` 2026-11-05, `0.8.0-alpha.5` 2026-11-24 with the first migration steps on the baseline, `0.8.0-alpha.6` 2026-12-19, `0.8.0-alpha.7` 2026-12-20; [deployment guide](../engineering/deployment.md#first-retained-baseline))
   - [x] Backup strategy verification (operator-confirmed whole-instance recovery procedure, 2026-10-11)
-  - [ ] Family trial (14-day everyday use, ran from 2026-10-19 until its close by operator decision on 2026-11-09, last on `0.8.0-alpha.4`; the 14-day evidence stays open in CS-PLAN-080)
+  - [x] Family trial (ran from 2026-10-19 until its close by operator decision on 2026-11-09, last on `0.8.0-alpha.4`; everyday use went on, and its evidence closed on the operator's summary with CS-PLAN-080 on 2026-12-22)
 - [ ] Final testing
   - [x] Integration tests with Docker (canonical stack, every release gate)
   - [x] E2E test stabilization (Playwright gate passes on both runtime rows without retries)

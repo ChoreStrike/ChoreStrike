@@ -100,3 +100,73 @@ TECH-DEPS-001 the majors and RELEASE-002 its later stages with CS-PLAN-080. The 
 metadata ships with the next planned release; the installed `0.8.0-alpha.7` works with the old
 file. The worktree stays while it holds the qualified runs and the proof evidence and serves the
 canonical stack. One scoped review commit; no merge, push or tag.
+
+## Standard B (final) - CS-PLAN-080 WP9 and family evidence
+
+**Outcome:** `PASS-WITH-FIXES`. Final review; the plan moves to `done/`.
+
+### Scope and capture
+
+- Tier: Standard B, with the whole plan as its scope: manifest, coverage matrix, criteria, findings,
+  evidence, owning backlog items (CONCEPT-001, TECH-TEST-005) and durable docs, together with the
+  gate G3 of CS-PLAN-070. The code of WP9 had its reviews on 2026-10-06 and 2026-10-12, and every
+  later version a final Full review of its own plan.
+- Base `80164fda` (`master`), clean index and tree, branch `docs/close-cs-plan-080` in its pinned
+  worktree. The change is documentation only.
+- No production access. The human evidence is what the operator reported on 2026-12-22.
+
+### Findings
+
+| ID | Severity | Area | Issue | Resolution |
+|---|---|---|---|---|
+| RF-080-05 | block | Human evidence | Comprehension and 14 days of everyday use without a result | Closed on the operator's summary (D-080-02, D-080-03) |
+| RF-080-15 | major | Core use | Real-device checklist open | Passed on Android and iPhone except D10 (D-080-01) |
+| RF-080-18 | minor | Documentation | The coverage inventory names retired suites | Fixed: successor map in the plan, with three frontend specs the finding had not listed |
+| RF-080-19 | minor | Documentation | Passages in nine documents outside the plan still called the evidence or the plan open | Fixed |
+
+### Verification
+
+- Manifest: every path of section 5 exists. No `markTestSkipped` in the PHPUnit suites, no public
+  page, no raw `console.*` and no `HACK` in `lib/` or `src/`.
+- Coverage: the suites named in the inventory were compared with the tree by script. Every missing
+  one is in the successor map or was already marked as a stale pointer.
+- Stored evidence of the installed `0.8.0-alpha.7` (`3a279418`), read again: matrix `cs092h` with
+  unit 2047 and integration 812 on MariaDB, PostgreSQL, SQLite and the AIO row, no failure, error or
+  skip; 59 suites, among them every one the inventory and the map name, each present and green on
+  all four rows. Browser
+  gates `run-ftYnvP` and `run-ZPZXD0`: 373 expected each, none unexpected, flaky or skipped.
+- Since `3a279418` nothing changed in `lib/`, `src/`, `templates/` or `l10n/`. The app metadata,
+  two integration tests and the runtime check did; the closing review of CS-PLAN-092 and the
+  runtime check in CI cover them.
+
+### Limits of the evidence
+
+- D10, the check with a real screen reader, was not done.
+- Comprehension and everyday use are one summary by the operator. The five scenarios were not run
+  one by one, no daily record exists, and phone models, versions and the day of the run were not given.
+- The record holds no separate confirmation that participants were told about withdrawal and about
+  publication; voluntary participation and guardian consent were confirmed on 2026-10-07.
+
+The operator accepted the closure with the first two limits. The third is noted here and in the
+release test plan for a repetition.
+
+### Decisions
+
+D-080-01 to D-080-05, operator, 2026-12-22, recorded in the
+[plan](../../plans/done/cs-plan-080-wp9-cross-db-and-family-evidence.md#human-evidence-and-operator-decisions-2026-12-22).
+
+### Gates
+
+Jest 200 suites / 2904 tests, `npm run lint`, `stylelint`, `l10n:check-keys` (1494 keys),
+`backlog:check`, `docs:encoding`, `agents:check`, `test:runtime:validate`, `git diff --check`.
+A script compared all relative links and anchors in the documentation with `master`: the change
+breaks none.
+
+Not repeated: the PHPUnit suites, the browser gates and the proofs. The change touches no code, and
+the stored runs above belong to the installed version.
+
+### Transition
+
+`active/` to `done/`; CONCEPT-001 and TECH-TEST-005 archived. No plan is active. RELEASE-002 keeps
+the log check under everyday use, the weekly receipts and the beta. One scoped review commit; no
+merge, push or tag.
