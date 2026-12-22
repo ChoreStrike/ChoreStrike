@@ -1,7 +1,7 @@
 # ADR-025: Cleanliness History
 
 - **Status:** Accepted (2026-12-17)
-- **Deciders:** Operator decision of 2026-12-17 on the scope of the schema part ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) D-092-51) and the decisions of its amendment (D-092-53 to D-092-55, D-092-58)
+- **Deciders:** Operator decision of 2026-12-17 on the scope of the schema part ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) D-092-51) and the decisions of its amendment (D-092-53 to D-092-55, D-092-58)
 - **Amends:** [ADR-024](ADR-024-derived-cleanliness.md) decision 7 (history) — the current value is still never stored; the value a day ended with is
 - **Builds on:** [ADR-024](ADR-024-derived-cleanliness.md) (the value), [ADR-021](ADR-021-derived-due-windows.md) (the timeline pass), [ADR-009](ADR-009-per-house-timezone.md) (house-local days)
 
@@ -149,7 +149,7 @@ explicit decision.
 
 ## Related
 
-- Plan: [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-S, FEAT-UX-058)
+- Plan: [CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-S, FEAT-UX-058)
 - Concept: [household statistics](../concepts/household-statistics.md)
 - Value: [ADR-024](ADR-024-derived-cleanliness.md) · timeline: [ADR-021](ADR-021-derived-due-windows.md)
 - API: [`docs/api/README.md`](../api/README.md) (House)

@@ -7,7 +7,7 @@
 ### Scope and capture
 
 The amendment of
-[CS-PLAN-092](../../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
+[CS-PLAN-092](../../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
 for the fold-ins of `0.8.0-alpha.6` (WP-H): the operator's scope and product decisions of
 2026-12-18 (D-092-74 to D-092-77, Q-092-13, Q-092-14), D-092-78 to D-092-82, the parts H0 to
 H7, the tests row, the manifest, the order, risks and acceptance criteria, with the backlog

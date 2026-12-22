@@ -122,10 +122,12 @@ composer install --no-dev
 occ app:enable chorestrike
 ```
 
-### 5. Localization (German default)
+### 5. Localization
 
-ChoreStrike declares `<default_language>de</default_language>` in `info.xml`, so
-users who have not chosen a Nextcloud language default to German. The frontend
+ChoreStrike follows the language Nextcloud picks: the member's own setting, then
+the browser's language, then the server's default, then English. An app cannot
+bring a default of its own; the `default_language` element that `info.xml` held
+up to `0.8.0-alpha.7` was never read (corrected 2026-12-22, RF-092-10). The frontend
 registers its bundled German catalog via `@nextcloud/l10n` at startup
 (`src/i18n.js`), selected by the user's language, including regional German
 codes. It needs neither a static `l10n/*.json` HTTP response nor a webserver
@@ -133,14 +135,14 @@ JSON allowlist change. English and unsupported languages use English source
 strings; selecting German must be verified by actual translated UI text.
 
 For a server-wide German default (e.g. a family instance with German children),
-also set in Nextcloud's `config/config.php`:
+set in Nextcloud's `config/config.php`:
 
 ```php
 'default_language' => 'de',
 ```
 
-Per-user language selection in Nextcloud's personal settings still overrides
-both defaults — individual users can switch to any available language.
+The language in a member's personal settings overrides this default, and so does
+the browser's language as long as a member has not chosen one.
 
 ## Pre-Deployment Checklist
 
@@ -498,7 +500,7 @@ purpose is the fix of [RF-092-08](#background-jobs-before-the-fix-rf-092-08).
 
 | Item | Record |
 |------|--------|
-| Decision | Operator decisions D-092-102 and D-092-106 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-second-candidate-wp-g-2026-12-20)): the fix ships on its own, export of the qualified run before the merge. The operator deployed the same day |
+| Decision | Operator decisions D-092-102 and D-092-106 ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-second-candidate-wp-g-2026-12-20)): the fix ships on its own, export of the qualified run before the merge. The operator deployed the same day |
 | Source | `3a279418b86f3fdd0c163e7b8f91ef12a9d80690` on the implementation branch, not on `master` at the import |
 | Artifact | `chorestrike.tar.gz`, 1772236 bytes, SHA-256 `732979c9e5f65af4b9e418f0ce615638aa0b35e96bc974d28c67fb4f50445f75`; `package-manifest.json` `8a80e89a17eceda4e39ce11db1745baabe5ab00684c17b904a12ed4f99edcb9b`; `identity.json` `ddb1003ca15751b189a17787477c05ce5a9a7f4766bfcdf7ec3fd51d3a62398d`; package smoke `mxvitvp7` (`package-qualified`, NC 35.0.4 on the primary and the AIO row) |
 | Receiver checks | Operator-reported: all sizes and hashes matched; archive validated in memory before extraction; 625 file hashes and 1407 source blob comparisons; exactly three files differ from `605e398`; the receiver's check now requires `<background-jobs>` with exactly the two classes and rejects the file of `0.8.0-alpha.6`; all 625 files verified at the install location, 315 directories, also after the first passes |
@@ -511,7 +513,7 @@ purpose is the fix of [RF-092-08](#background-jobs-before-the-fix-rf-092-08).
 | Cleanliness history | `history_rows` 0 before the first pass, 16 after it, 48 after about 43 hours: 16 rooms on each of the three days |
 | Missed rounds | `missed_rounds` 0 before the update, after the first passes and after about 43 hours, which is correct: the household's one recurring task on fixed days is asleep with a future wake day, and work after completion, one-time and bonus work is never missed. No round an undo had left behind. So streaks, weekly goals and medals did not drop, and **the catch-up of missed rounds is not proven on production data**, only by the P4 proof and the operator's rehearsal |
 | Digest | The first one was delivered on time. The one of the next day was skipped inside its window with the preference still on; by the code that means there was nothing to report. The report does not say why |
-| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and a package smoke with a real cron run. No separate review of the change yet; the plan's closing review covers it |
+| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and a package smoke with a real cron run. No separate review of the change yet; the plan's closing review covers it |
 | Smoke | Operator-reported as passed on phone and desktop, as a whole; it also closes the open smoke of `0.8.0-alpha.6` ([post-deployment verification](#post-deployment-verification)) |
 | Server log | Read-only checks about an hour and a half and about 43 hours after the window, with almost no household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500 |
 | Recovery | Current, completed whole-instance backup of the installed `0.8.0-alpha.6` taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |
@@ -530,7 +532,7 @@ join the applied list below the 31 above.
 
 | Item | Record |
 |------|--------|
-| Decision | Operator decisions D-092-100 and D-092-101 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-candidate-wp-g-2026-12-19)): export of the qualified run before the merge. The operator deployed the same day |
+| Decision | Operator decisions D-092-100 and D-092-101 ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#decisions-for-the-candidate-wp-g-2026-12-19)): export of the qualified run before the merge. The operator deployed the same day |
 | Source | `605e398e1c90aaf0342606c11a388bcdc9633b3a` on the implementation branch, not on `master` at the import |
 | Artifact | `chorestrike.tar.gz`, 1772162 bytes, SHA-256 `c6668fb7e8a91ef1ca41e0b576893d2802b0778734c8c797bb3e534eba4f1f38`; `package-manifest.json` `d836f61d19960938f039162c82930f4d2f706adcb0fd3daef1b4482505a17e3a`; `identity.json` `30f6416fc8d38838c99c97dd87360a59fafc0b762ff74d5c9f00674233a10a04`; package smoke `mxu89zci` (`package-qualified`, NC 35.0.4 on the primary and the AIO row) |
 | Receiver checks | Operator-reported: all sizes and hashes matched; archive validated in memory before extraction; 625 file hashes and 1406 source blob comparisons; all 625 files verified at the install location after the upgrade, 315 directories |
@@ -541,7 +543,7 @@ join the applied list below the 31 above.
 | Data preservation | Read-only snapshots before and after `occ upgrade`, both inside the window: 1584 rows in the 34 existing tables, the same count in each and identical content over the earlier columns, except `commands.payload_hash`. Exactly the four new columns, all empty; `room_days` new and empty (35 app tables); the two new indexes; app config identical except `installed_version`; `occ db:schema:check -v` names no ChoreStrike table |
 | Queries | `commands`: 137 rows before and after, keyed and forgotten 0 before and 137 after; the second query 0, 0, 0 and 0; no round an undo had left behind |
 | Background jobs | **Not registered**, the one expectation that was not met: `room_days` stayed empty and no digest slot existed although Nextcloud's cron ran ([RF-092-08](#background-jobs-before-the-fix-rf-092-08)). Nothing was worked around on the instance |
-| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and smoke; final Full review `PASS-WITH-FIXES` |
+| Technical evidence | Candidate gates in [CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome): PHPUnit on PostgreSQL, MariaDB, SQLite and the AIO row, proofs P1 to P4, both complete browser gates, reproducible package and smoke; final Full review `PASS-WITH-FIXES` |
 | Smoke | Closed by the smoke of [`0.8.0-alpha.7`](#update-to-080-alpha7-2026-12-20), one day later; not reported for this version on its own |
 | Server log | Read-only check from the window until about an hour after it, with little household use: 252 entries, all of `occ upgrade`, no warning or error, no HTTP 500. Second check on the morning after the update, again with little use: no warning or error |
 | Recovery | Current, completed whole-instance backup taken before the window. Recovery from here is a whole-instance restore, never an app downgrade |

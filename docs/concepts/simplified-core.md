@@ -10,7 +10,7 @@
 > named in [what this replaces](#what-this-replaces). The operator's feedback on
 > `0.8.0-alpha.5` added [ADR-023](../adr/ADR-023-due-day-as-the-target.md) (the due day is the
 > target) and [ADR-024](../adr/ADR-024-derived-cleanliness.md) (derived cleanliness), accepted
-> 2026-12-08 for `0.8.0-alpha.6` ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)).
+> 2026-12-08 for `0.8.0-alpha.6` ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)).
 > Owning item: [CONCEPT-002](../backlog/archive/2026-12.md#delivered-simplified-core-releases-b-and-c-cs-plan-091-closed-12-03),
 > archived 2026-12-03 with CS-PLAN-091; the `0.8.0-alpha.6` additions belong to FEAT-UX-071 and
 > FEAT-UX-072, and those of its fold-ins (leaving, several tasks asleep at once, the printable

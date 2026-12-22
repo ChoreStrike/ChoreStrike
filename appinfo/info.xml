@@ -21,7 +21,6 @@ Complete your tasks, build a steady rhythm and keep your home tidy together. Per
 
     <version>0.8.0-alpha.7</version>
     <licence>MIT</licence>
-    <default_language>de</default_language>
     
     <author>ChoreStrike Contributors</author>
     
@@ -35,27 +34,14 @@ Complete your tasks, build a steady rhythm and keep your home tidy together. Per
     <repository type="git">https://github.com/ChoreStrike/ChoreStrike.git</repository>
     
     <dependencies>
+        <php min-version="8.4" max-version="8.4"/>
         <!-- Nextcloud 35 only since 0.8.0-alpha.5 (CS-PLAN-090 D-090-58): the
              primary row and the AIO row of docker/test-runtime.json both run
              Nextcloud 35, and no row tests Nextcloud 34 any more. AIO
              deployment and retained baseline adoption remain separate,
              explicitly authorized steps. -->
         <nextcloud min-version="35" max-version="35"/>
-        <php min-version="8.4" max-version="8.4"/>
     </dependencies>
-    
-    <navigations>
-        <navigation>
-            <name>ChoreStrike</name>
-            <route>chorestrike.page.index</route>
-            <icon>app.svg</icon>
-        </navigation>
-    </navigations>
-    
-    <commands>
-        <command>OCA\ChoreStrike\Command\TestDataSeed</command>
-        <command>OCA\ChoreStrike\Command\TriggerJobs</command>
-    </commands>
 
     <!--
         Background jobs. Nextcloud reads the element `background-jobs` only
@@ -86,6 +72,19 @@ Complete your tasks, build a steady rhythm and keep your home tidy together. Per
         <job>OCA\ChoreStrike\BackgroundJob\DailyNotificationJob</job>
         <job>OCA\ChoreStrike\BackgroundJob\TimelineJob</job>
     </background-jobs>
+
+    <commands>
+        <command>OCA\ChoreStrike\Command\TestDataSeed</command>
+        <command>OCA\ChoreStrike\Command\TriggerJobs</command>
+    </commands>
+
+    <navigations>
+        <navigation>
+            <name>ChoreStrike</name>
+            <route>chorestrike.page.index</route>
+            <icon>app.svg</icon>
+        </navigation>
+    </navigations>
 
     <!--
         The notifier is registered programmatically in

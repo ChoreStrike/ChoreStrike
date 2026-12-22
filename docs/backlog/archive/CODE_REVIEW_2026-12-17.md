@@ -112,7 +112,7 @@ push.
 ### Scope and capture
 
 The amendment of
-[CS-PLAN-092](../../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
+[CS-PLAN-092](../../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md)
 for the schema part of `0.8.0-alpha.6` (WP-S): the operator's scope (D-092-51: the daily
 cleanliness history with its chart, and FEAT-UX-055 complete), D-092-52 to D-092-58, the
 parts S0 to S4, the tests row, the manifest, the order, risks and acceptance criteria, with

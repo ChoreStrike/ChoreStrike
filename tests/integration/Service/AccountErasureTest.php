@@ -1271,8 +1271,13 @@ class AccountErasureTest extends IntegrationTestCase {
 		self::assertSame(0, $this->countBy('chorestrike_request_events', 'request_id', (string)$f['ownerRequestId']), 'the erased owner\'s audit events are purged');
 		// ...their created wishes are purged (both items)...
 		self::assertSame(0, $this->countBy('chorestrike_reward_items', 'id', (string)$f['ownerItemId']), 'the erased person\'s own wish is purged');
-		// ...and every queued reference to the purged request is gone for ALL recipients.
-		self::assertSame(0, $this->countBy('chorestrike_digest_changes', 'object_id', (string)$f['ownerRequestId']), 'queued references to the purged request die everywhere');
+		// ...and every queued reference to the purged request is gone for ALL
+		// recipients, while a pause with the same number keeps its own.
+		$references = $this->db->executeQuery(
+			'SELECT object_type FROM *PREFIX*chorestrike_digest_changes WHERE house_id = ? AND object_id = ?',
+			[$f['houseId'], (string)$f['ownerRequestId']]
+		)->fetchAll();
+		self::assertSame([['object_type' => 'pause']], $references, 'queued references to the purged request die everywhere, and only those');
 		// The CHILD's cancelled request survives (third party) with the
 		// erased owner's actor reference detached.
 		$childRequest = $this->fetchRewardRequest((int)$f['requestId']);
@@ -1327,7 +1332,8 @@ class AccountErasureTest extends IntegrationTestCase {
 		$requests->cancel($houseId, 'ae_rw_owner', $requestId, ['commandId' => $this->uuidAe(), 'expectedVersion' => 0]);
 
 		// The owner's own adult request (approved at creation) plus a
-		// queued digest reference to it for the CHILD.
+		// queued digest reference to it for the CHILD, beside one to a
+		// pause that happens to carry the same number.
 		$this->actingAs('ae_rw_owner');
 		$owner = \OC::$server->get(\OCA\ChoreStrike\Db\HouseUserMapper::class)->findByNextcloudUserId($houseId, 'ae_rw_owner');
 		$this->creditTestWallet($houseId, (int)$owner->getWalletId(), 5000, null);
@@ -1335,19 +1341,21 @@ class AccountErasureTest extends IntegrationTestCase {
 			'itemId' => (int)$ownerItem['id'], 'itemVersion' => 0, 'priceMinor' => 500, 'commandId' => $this->uuidAe(),
 		]);
 		$changeMapper = \OC::$server->get(\OCA\ChoreStrike\Db\DigestChangeMapper::class);
-		$change = new \OCA\ChoreStrike\Db\DigestChange();
-		$change->setHouseId($houseId);
-		$change->setHouseUserId((int)$target->getId());
-		$change->setObjectType('reward_request');
-		$change->setObjectId((string)(int)$ownerRequest['id']);
-		$change->setObjectRevision(0);
-		$change->setCategory(\OCA\ChoreStrike\Db\DigestChange::CATEGORY_ORG);
-		$change->setChangeTime(new \DateTime());
-		$change->setTargetSlot('2099-01-01');
-		$change->setDisposition(\OCA\ChoreStrike\Db\DigestChange::DISPOSITION_QUEUED);
-		$change->setCreatedAt(new \DateTime());
-		$change->setUpdatedAt(new \DateTime());
-		$changeMapper->queueOrCoalesce($change);
+		foreach (['reward_request', 'pause'] as $objectType) {
+			$change = new \OCA\ChoreStrike\Db\DigestChange();
+			$change->setHouseId($houseId);
+			$change->setHouseUserId((int)$target->getId());
+			$change->setObjectType($objectType);
+			$change->setObjectId((string)(int)$ownerRequest['id']);
+			$change->setObjectRevision(0);
+			$change->setCategory(\OCA\ChoreStrike\Db\DigestChange::CATEGORY_ORG);
+			$change->setChangeTime(new \DateTime());
+			$change->setTargetSlot('2099-01-01');
+			$change->setDisposition(\OCA\ChoreStrike\Db\DigestChange::DISPOSITION_QUEUED);
+			$change->setCreatedAt(new \DateTime());
+			$change->setUpdatedAt(new \DateTime());
+			$changeMapper->queueOrCoalesce($change);
+		}
 
 		return [
 			'houseId' => $houseId,

@@ -419,7 +419,7 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
   the production AIO at AIO 15.3.2 / Nextcloud 35.0.4, without a migration step; the background
   jobs run for the first time. Production smoke reported as a whole. No trial candidate. Record:
   [deployment.md](../../engineering/deployment.md#update-to-080-alpha7-2026-12-20); candidate and
-  verification: [CS-PLAN-092](cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome).
+  verification: [CS-PLAN-092](../done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome).
   The report lists the real-device checklist as still open.
 
 ### Deployment 0.8.0-alpha.6 (2026-12-19)
@@ -428,7 +428,7 @@ parent RF-070 entries in the parent without creating duplicate backlog owners.
   the production AIO at AIO 15.3.2 / Nextcloud 35.0.4, three migration steps with exactly the
   expected data change. No trial candidate; a real-device run now meets its screens. Record:
   [deployment.md](../../engineering/deployment.md#update-to-080-alpha6-2026-12-19); candidate and
-  verification: [CS-PLAN-092](cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome).
+  verification: [CS-PLAN-092](../done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md#review-outcome).
   The report lists the real-device checklist as still open.
 
 ### Deployment 0.8.0-alpha.5 (2026-11-24)

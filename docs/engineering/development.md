@@ -15,7 +15,8 @@ If you are acting as an AI agent, start with [`../../AGENTS.md`](../../AGENTS.md
   older Node; 24.15.0 bundles npm 11.12.1)
 - **Nextcloud 35** — the only declared major since `0.8.0-alpha.5` (`appinfo/info.xml`;
   CS-PLAN-090 D-090-58). The primary row and the AIO row of `docker/test-runtime.json`
-  both run it
+  both run it. Nextcloud ignores an element of `info.xml` it does not know, so
+  `AppInfoSchemaTest` checks the file against the schema of the Nextcloud under test
 - **Composer** for PHP dependencies
 - **Git** for version control
 

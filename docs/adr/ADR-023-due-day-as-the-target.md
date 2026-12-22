@@ -1,7 +1,7 @@
 # ADR-023: The Due Day Is the Target
 
 - **Status:** Accepted (2026-12-08); refined while implementing and in the operator's GUI review of 2026-12-09 (CS-PLAN-092 WP-A, D-092-12 to D-092-18): the wording of the labels, the buffer as a due class of the task list, the calendar's marks, the earliest day inside the buffer, the order of the rows of *Today*
-- **Deciders:** Operator decisions of 2026-12-08 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) Q-092-01, Q-092-02 and P-092-07)
+- **Deciders:** Operator decisions of 2026-12-08 ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) Q-092-01, Q-092-02 and P-092-07)
 - **Amends:** [ADR-021](ADR-021-derived-due-windows.md) (how a window is presented; its classification stays) and [ADR-022](ADR-022-live-suggestion.md) decision 2 (which member and which day a cycle is placed on)
 
 ## Context
@@ -132,6 +132,6 @@ shows, in the suggestion and in the derived cleanliness
 
 ## Related
 
-- Plan: [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-A, FEAT-UX-072)
+- Plan: [CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-A, FEAT-UX-072)
 - Concept: [simplified core](../concepts/simplified-core.md#due-windows)
 - Windows: [ADR-021](ADR-021-derived-due-windows.md) · suggestion: [ADR-022](ADR-022-live-suggestion.md) · cleanliness: [ADR-024](ADR-024-derived-cleanliness.md)

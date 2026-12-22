@@ -1,7 +1,7 @@
 # ADR-024: Derived Cleanliness
 
 - **Status:** Accepted (2026-12-08)
-- **Deciders:** Operator proposal of 2026-11-21 (FEAT-UX-071) and decisions of 2026-12-08 ([CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) D-092-03, Q-092-03 to Q-092-09, P-092-02 to P-092-06)
+- **Deciders:** Operator proposal of 2026-11-21 (FEAT-UX-071) and decisions of 2026-12-08 ([CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) D-092-03, Q-092-03 to Q-092-09, P-092-02 to P-092-06)
 - **Amended by:** [ADR-025](ADR-025-cleanliness-history.md) (2026-12-17) — decision 7: the value a day ended with is stored per room; the current value stays derived
 - **Supersedes:** the part of [ADR-014](ADR-014-work-accounting-ledger-and-replay.md) that makes the room journal the source of the cleanliness shown to members; the journal itself stays
 - **Builds on:** [ADR-021](ADR-021-derived-due-windows.md) (cycles and windows), [ADR-023](ADR-023-due-day-as-the-target.md) (the due day), [ADR-010](ADR-010-invite-only-membership-visibility-matrix.md) (visibility)
@@ -203,7 +203,7 @@ that only the journal knows are no longer shown: a retained `last_done` or
 
 ## Related
 
-- Plan: [CS-PLAN-092](../plans/active/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-B, FEAT-UX-071)
+- Plan: [CS-PLAN-092](../plans/done/cs-plan-092-alpha6-due-day-and-derived-cleanliness.md) (WP-B, FEAT-UX-071)
 - Concepts: [simplified core](../concepts/simplified-core.md#cleanliness), [gamification and rewards](../concepts/gamification-and-rewards.md)
 - Journal: [ADR-014](ADR-014-work-accounting-ledger-and-replay.md) · windows: [ADR-021](ADR-021-derived-due-windows.md) · due day: [ADR-023](ADR-023-due-day-as-the-target.md) · history: [ADR-025](ADR-025-cleanliness-history.md)
 - API: [`docs/api/README.md`](../api/README.md) (House, Floors and rooms)

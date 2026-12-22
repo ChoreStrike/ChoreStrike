@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **App metadata matches Nextcloud's schema:** `appinfo/info.xml` loses the element
+  `default_language`, which Nextcloud never read, and lists the others in the order
+  Nextcloud expects. Nothing changes for the household: the language still follows
+  each member's setting, the browser and the server's default.
+
 ## [0.8.0-alpha.7] - 2026-12-20
 
 ### Background Jobs

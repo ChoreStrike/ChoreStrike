@@ -1,6 +1,8 @@
 # CS-PLAN-092: 0.8.0-alpha.6 — Due Day as the Target, Derived Cleanliness and Everyday Polish
 
-> **Status:** Active — Standard A `PASS-WITH-FIXES` 2026-12-08 on `feat/alpha6-round`,
+> **Status:** Done — closing Standard B `PASS-WITH-FIXES` 2026-12-22; `0.8.0-alpha.6`
+> (`605e398e`) deployed 2026-12-19 and `0.8.0-alpha.7` (`3a279418`) 2026-12-20, records
+> [imported](#review-outcome). History: Standard A `PASS-WITH-FIXES` 2026-12-08 on `feat/alpha6-round`,
 > Q-092-01 to Q-092-07 answered by the operator (each the recommended option); WP-0 written
 > 2026-12-08 (ADR-023, ADR-024, concepts, API reference; D-092-05 to D-092-09); WP-R implemented
 > 2026-12-08 (the check reads AIO's floating tags, the read-only token in CI, the in-range dependency
@@ -48,8 +50,8 @@
 > found RF-092-08 (no background job was ever registered); its fix ships on its own as
 > `0.8.0-alpha.7` (operator, D-092-102), whose candidate `3a279418` was prepared (D-092-103 to
 > D-092-105), qualified, exported (operator, D-092-106) and deployed 2026-12-20; the final record
-> is imported and RF-092-08 closed 2026-12-22. The closing review, the merge and the push are
-> open.
+> is imported and RF-092-08 closed 2026-12-22. The closing review of the same day decided
+> D-092-107 and D-092-108; the merge and the push are separate steps.
 > **Effort:** L — about 25–32 engineering days for WP-0 to WP-E and the release, plus about
 > 10–14 for WP-S and about 8–12 for WP-H, plus the operator's GUI reviews and the release
 > steps, each with its own approval
@@ -1092,6 +1094,19 @@ Taken at the amendment:
   commit stays on the implementation branch until its merge into `master`, a separate step; the
   handoff says so, and also that the change since the final Full review has no separate review yet.
 
+### Decisions of the closing review (2026-12-22)
+
+- **D-092-107 The runtime check in CI (operator):** its proof leaves this plan and stays open in
+  TECH-RUNTIME-004. The weekly workflow runs from `master`, so it can turn green only after the
+  merge and the push, which are separate steps. The check itself and the inventory are done. Later
+  the same day the check reported `moved-php-image` again, because the PHP tag's index gained a
+  platform no row runs; the pinned `linux/amd64` image is unchanged. TECH-RUNTIME-004 holds that
+  point too.
+- **D-092-108 The app metadata (operator, against the recommendation to wait):** `info.xml` is
+  corrected now, not with the next release (RF-092-10). The branch therefore differs from the
+  installed `0.8.0-alpha.7` in that file. The change ships with the next planned release, and its
+  candidate qualifies it on every row with the package smoke.
+
 ## 3. Backend / Frontend Changes
 
 ### WP-0 Contracts (docs only)
@@ -1492,7 +1507,7 @@ and deployment.
 | S | the writer of the day: the first pass inserts, a later one changes only the rooms that differ, a lost value removes today's row, a past day is never touched; the means of house and floor from stored values and their rounding; the appearance catalog: server and client lists equal, every key named and translated, every icon of the room types in it, unknown values refused; the chart component with its table view, the picker; `CommandService` without the unkeyed comparison | a step test per step on populated rows of the installed build, rolled back, on all providers (row counts unchanged, new columns null, the table empty, every unkeyed hash forgotten and no keyed one touched); fresh and upgraded schema equal (`SupportedDatabaseSchemaTest`, 35 tables); the pass across a day change with `--as-of`: yesterday's rows stay and today's are written, a second pass writes nothing, a completion changes its room's row only, a correction of yesterday's work leaves yesterday's row, the statement count of a pass; the house's value of a past day after a room was deleted; the history read: membership, the period, statement count; floor and room creation, setup and update: the right of a rename, another house, unknown keys, a field left out, the empty value; P4 from `0.8.0-alpha.5` with the extended fixture | the structure settings choose an icon and a colour for a floor and a room and the task list shows them; the chart after a recorded day, its choices and its table; the palette in `color-contrast.spec.ts` for both themes; the phone projects |
 | H | the leave rule: a member and an owner beside another owner leave, a child and the last owner are refused, another member's id cannot be sent; the shared departure block still serves the removal (`HouseServiceTest`); `UserControllerTest` and `RouteMatrixTest` (95); the ranking's period: weeks before the effective Monday never count, a new consent starts anew, the entry names where its weeks begin, `weeks` without a value answers as today, any other value is refused; the store action of several commands: order, one reread, a refused task stays selected and is counted; the selection bar and its dialog, the Settings action and its confirmation, the panel's switch, the *Print* button; the store test of BUG-UX-016 (a read that started before the creation lands after it); `TaskMapper::findByIds()` over more than one chunk; the pause grouping with a long history; the specs of the split methods unchanged | leaving on all providers: the cleanup equals a removal's, the wallet and the recorded facts stay, two owners leaving at once leave one (`HouseMemberRemovalIntegrationTest` pattern); the ranking over 12 weeks: membership, statement count, a consent that became effective inside the period; BUG-UX-019 with a task created in the second of the day's first read; `CycleCommandQueryBudgetTest` exact on every weekday and `DerivedCleanlinessTest` from one pinned day; the schema check in P1 and P4 on every provider; `FixtureCleanupTest`-style proof that a left membership leaves no row behind | an adult leaves and sees the state without a membership, a child finds no such action; several tasks put to sleep until a date and woken again from the task list, on a phone project too; the calendar week under `emulateMedia({ media: 'print' })` shows the days and hides navigation and buttons; the ranking's switch with a member whose weeks begin inside the period |
 | Final review | one refresh that joins a running one; the figures of Insights after an undo; the scroll that stops for the reader; the ranking's announcement with its period; the week across a change of the clocks; the day recorded after a failing step | `FormerMemberStepTest`, `LostAccessGuardsTest`, an erasure after two departures; P4 with the third step | four specs that could not fail now can: the medals, the superseded read, the error handling, the console errors |
-| G | — | four-row matrix, P1–P4 | complete gates on both rows, package smoke |
+| G | the package scripts and the runtime inventory (`runPackageSmoke`, `exportPackage`, `buildPackage`, `testRuntime`, `appliedMigrations` specs) | four-row matrix, P1–P4; `BackgroundJobRegistrationTest` (RF-092-08), `AppInfoSchemaTest` (RF-092-10) | complete gates on both rows, package smoke |
 
 The light and dark contrast of the buffer accent is checked by `color-contrast.spec.ts`.
 `npm test`, `npm run lint`, `l10n:check-keys`, `backlog:check`, `docs:encoding`, `agents:check`
@@ -1692,10 +1707,31 @@ modified: docs/README.md; docs/adr/ADR-014, ADR-022, README.md; docs/api/README.
           docs/standards/guidelines/security.md; docs/testing/release-test-plan.md
 ```
 
-`CHANGELOG.md` and the version files change with WP-G.
+WP-G: both candidates, their deployment records and the closing review (2026-12-19 to 2026-12-22):
 
-`tests/migrations/applied-migrations.json` gets the three steps with the deployment record in
-WP-G, not before.
+```
+new:      tests/integration/BackgroundJobRegistrationTest.php (RF-092-08),
+          AppInfoSchemaTest.php (RF-092-10); docs/backlog/archive/CODE_REVIEW_2026-12-22.md
+modified: appinfo/info.xml; package.json, package-lock.json; CHANGELOG.md; README.md
+modified: docker/test-runtime.json, Dockerfile.test, README.md, package-license-overrides.json,
+          package-smoke-entrypoint.sh; scripts/build-package.js, export-package.js,
+          package-target.js, run-package-smoke.js, test-runtime-preservation.ps1
+modified: tests/migrations/applied-migrations.json (the three steps, with the deployment record
+          and not before); tests/package/owner-smoke.cjs; tests/recovery/upgrade-cycles.php,
+          upgrade-fixture.php; appliedMigrations.spec.js, buildPackage.spec.js,
+          exportPackage.spec.js, runPackageSmoke.spec.js, testRuntime.spec.js;
+          tests/integration/Service/AccountErasureTest.php (RF-092-11)
+modified: docs/README.md, THIRD_PARTY.md; docs/concepts/household-statistics.md,
+          simplified-core.md; docs/engineering/deployment.md, development.md, testing.md;
+          docs/release/roadmap.md; docs/testing/release-test-plan.md; docs/plans/README.md and
+          CS-PLAN-080; docs/screenshots/guide-my-day-phone.png, guide-undo-phone.png,
+          my-day.png; the links of ADR-023 to ADR-025; the backlog files
+```
+
+Changed in earlier work packages and named only since the closing review (RF-092-09):
+`lib/Service/TodayRows.php` (WP-A), `scripts/run-e2e-gate.js` (WP-A, WP-B, WP-E),
+`tests/integration/Db/RoomMapperOrderTest.php` and `docs/standards/guidelines/logging.md` (WP-B),
+`docs/standards/guidelines/design.md` and `i18n.md` with the skills `i18n` and `vue-frontend` (WP-E).
 
 ## 6. Implementation Order
 
@@ -1755,10 +1791,12 @@ WP-G, not before.
       (FEAT-UX-071).
 - [x] The operator accepted WP-A and WP-B in their GUI reviews. (WP-A 2026-12-09, WP-B
       2026-12-10.)
-- [ ] The runtime check reads AIO's floating pins and reports `current` against live metadata
-      in CI; the inventory names the latest stable AIO release, the one in production, and the
+- [x] The runtime check reads AIO's floating pins and reports `current` against live metadata;
+      the inventory names the latest stable AIO release, the one in production, and the
       latest upstream stable at the promotion (D-092-11, D-092-93); the advisories of WP-R are resolved in range.
-      (Open for CI, which runs the check from `master`.)
+      (The same report in CI, which runs the check from `master`, is rescoped to
+      TECH-RUNTIME-004 by the operator, 2026-12-22, D-092-107. Locally `current` for both
+      candidates and at the start of the closing review.)
 - [x] Catalog content as picked by the operator; the level switch works in the picker
       (FEAT-UX-043).
 - [x] Insights shows the first evaluations; the definitions are written down (FEAT-UX-058,
@@ -1800,8 +1838,8 @@ WP-G, not before.
 - [x] Build gate green (`npm test` + lint + backend tests)
 - [x] Required tests ran without new or unapproved skips
 - [x] All implementation decisions and review questions resolved and recorded
-- [ ] All plan-owned review findings (§9) resolved or user-rescoped to `backlog.md`
-- [ ] Owning backlog items updated or archived according to their actual completion state
+- [x] All plan-owned review findings (§9) resolved or user-rescoped to `backlog.md`
+- [x] Owning backlog items updated or archived according to their actual completion state
 - [x] Durable concepts/decisions integrated into the permanent docs (`docs/concepts/`, `docs/adr/`, `docs/engineering/`, `docs/api/`, `docs/standards/`) — plans are temporary
 - [x] Final Standard B or Full review is `PASS` or `PASS-WITH-FIXES`
 - [x] `docs/backlog/ACTIVE_TASKS.md` updated
@@ -1897,6 +1935,24 @@ go directly to `backlog.md` (or fold into an existing item) instead.
       ran 328 and 326 times in about 43 hours without another status, and `room_days` holds 16
       rooms on each of the three days
       ([record](../../engineering/deployment.md#update-to-080-alpha7-2026-12-20)).
+- [x] **RF-092-09 (WP-G, closing review, minor):** the file manifest named none of the files
+      WP-G changed, and eight files of WP-A, WP-B and WP-E were missing.
+      **Fixed 2026-12-22:** a block for WP-G and a line for the eight.
+- [x] **RF-092-10 (WP-G, closing review, minor):** `appinfo/info.xml` still held an element
+      Nextcloud does not read, the same silent mismatch as RF-092-08: `default_language`, since
+      `eb3333f5` (2026-07-30). The deployment guide promised a German default because of it;
+      in Nextcloud 35.0.4 only the server setting of that name exists. The elements also stood in an
+      order the schema refuses. The jobs, the commands and the navigation were read regardless.
+      **Fixed 2026-12-22 (operator, D-092-108):** the element is gone, the order follows the
+      schema and the guide says how the language is chosen. `AppInfoSchemaTest` checks the
+      file against the schema of the Nextcloud under test and failed on the old file. Nextcloud's
+      parser returns the same result for the old and the new file but for that element.
+- [x] **RF-092-11 (closing review, nit, older than this plan):** `AccountErasureTest` counted
+      the queued digest rows of an erased request by their number alone, over all houses and
+      object types. It failed once on a fresh database, where nine rows of a pause of the seeded
+      house carried the same number. The erasure is right: it deletes by house, type and number.
+      **Fixed 2026-12-22:** the test reads the rows of its own house and adds a pause with the
+      same number, which has to stay.
 
 ## Review Outcome
 
@@ -2374,3 +2430,36 @@ plan stays active for the closing review.
   with the jobs running. The log check and the receipts are part of the field use in RELEASE-002.
 - **P4's source stays `0.8.0-alpha.6`:** its fixture checks this very update. Source and fixture move
   together with the next candidate, as for this one (D-092-104).
+
+**Closing Standard B, 2026-12-22: `PASS-WITH-FIXES`.** Closing review; the plan moves to `done/`.
+
+- **Scope:** the whole plan on `feat/alpha6-round`, base HEAD
+  `122a93ad4310ea64cb4a1095642745c6fc5e991c`, clean index and worktree, in its pinned worktree.
+  The implementation had its final Full review on 2026-12-19 (four reviewers,
+  `PASS-WITH-FIXES`), the Full review the criteria ask for. Delta since that review's commit
+  `3fd1c17a`: nine commits, 41 files, none under `lib/`, `src/`, `templates/` or `l10n/`; its
+  code (the metadata, the package and proof tooling, one new test) was read in full. Record:
+  [CODE_REVIEW_2026-12-22](../../backlog/archive/CODE_REVIEW_2026-12-22.md#standard-b-closing---cs-plan-092-due-day-and-derived-cleanliness).
+- **Verified:** the 303 paths the manifest names, against `HEAD` (only the two removed or renamed
+  components are gone); every test named in section 4; D-092-01 to D-092-108 and Q-092-01 to
+  Q-092-14 recorded; RF-092-01 to RF-092-11 resolved; 95 routes; ADR-023 to ADR-025 accepted and
+  indexed; the 34 applied steps pinned; the stored evidence of `3a279418` (matrix `cs092h`, the
+  browser reports, the first passes of P4, the package qualification).
+- **Findings:** RF-092-09 to RF-092-11, all fixed. Outside the plan and routed to the backlog:
+  `run-tests.js` without arguments can pass without loading a test (TECH-TEST-018).
+- **Decisions (operator):** D-092-107 and D-092-108.
+- **Backlog:** 23 owning items archived. Open remain TECH-RUNTIME-004 (the check in CI),
+  TECH-DEPS-001 (the majors) and RELEASE-002 (later stages, with CS-PLAN-080).
+- **Gates:** Jest 200 suites / 2903 tests, `npm run lint`, `stylelint`, `l10n:check-keys` (1494
+  keys), `backlog:check`, `docs:encoding`, `agents:check`, `test:runtime:validate`, php-cs-fixer.
+  `test:runtime:check` was `current` at the start and reports `moved-php-image` since the index of
+  the PHP tag gained a platform no row runs (TECH-RUNTIME-004). PHPUnit on Nextcloud 35.0.4 with PostgreSQL: unit 2047, integration 813, the
+  latter in four parts on separate databases; the first run had the one failure of RF-092-11,
+  and that part passed on a fresh database after the fix. The three affected test classes also
+  passed on MariaDB, SQLite and the AIO row.
+- **Not repeated:** the browser gates, the proofs, the package smoke and the complete suites on
+  the other rows. Only the metadata and two tests changed since `3a279418`; the next candidate
+  runs them all.
+- **Transition:** `active/` to `done/`. The worktree stays while it holds the qualified runs and
+  the proof evidence and serves the canonical stack. One scoped review commit; no merge, push or
+  tag.
