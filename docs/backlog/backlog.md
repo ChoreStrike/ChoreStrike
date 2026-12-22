@@ -189,47 +189,6 @@ vibration motor.
 
 ---
 
-### [P1] TECH-RUNTIME-004 — The runtime check fails on AIO 15.2.0 and on unauthenticated metadata reads
-**Status**: In Progress (the check, the token and the inventory came with CS-PLAN-092; the green weekly check in CI is still missing and was moved here by the operator on 2026-12-22, D-092-107: it runs from `master`, so it needs the push) · **Effort**: S · **Layer**: tooling · **Journey stage**: —
-**Owning**: unassigned (the check, the token and the inventory were CS-PLAN-092 WP-R, done) · **Depends on**: — · **Blocks**: RELEASE-002 · **Folded-in**: —
-**Source**: Release check of 2026-12-08 (`npm run test:runtime:check`, the `runtime-check` workflow)
-
-AIO v15.2.0 (2026-11-25) pins its base images by floating tags: `php:8.4-fpm-alpine3.24`,
-`redis:8.12-alpine` and `postgres:18-alpine`. `scripts/test-runtime.js` expects exact versions
-in those `FROM` lines and fails closed (`Invalid runtime inventory: AIO php metadata`), so the
-check cannot report drift at all. The weekly `runtime-check` workflow is red since 2026-10-26:
-drift until CS-PLAN-091 promoted AIO 15.1.1, `moved-php-image` on 2026-11-30, and
-`Official runtime metadata unavailable` on 2026-12-07, because its GitHub API reads are
-unauthenticated from a shared runner. Production runs AIO 15.2.0 since 2026-12-07 (operator,
-2026-12-08); Nextcloud 35.0.4 is at rc3. The project rules allow no deployment to a runtime the
-inventory does not name.
-
-- [x] The check reads AIO's floating tags at the precision the release pins them and fails
-      closed on anything coarser or unparsable; the exact form keeps working; Jest cases for both.
-      (CS-PLAN-092 WP-R, 2026-12-08. AIO's containers carry no release tags, so the exact patch
-      versions come from the images of its stable channel at the promotion, D-092-10, D-092-93.)
-- [x] The workflow authenticates its GitHub API reads with the read-only workflow token, which
-      goes only to `api.github.com` and is never logged. (2026-12-08; the scheduled run uses it
-      once the change is on `master`.)
-- [x] The inventory names the latest stable AIO release, which is always the one in production
-      (D-092-93), and the latest upstream stable of the promotion day; both rows requalify.
-      (2026-12-19: AIO 15.3.2, Nextcloud 35.0.4, D-092-94; `test:runtime:check` reported
-      `current`. Later that day the tag of the pinned PHP image got a new digest, which WP-G took
-      with its candidate, RF-092-06, D-092-98.)
-- [ ] The weekly check in CI is green (after the push of `master`).
-- [x] A tag whose index moves without the image of the platform the rows run is no drift; a moved
-      platform image still is, for every pinned image; Jest cases for both. (Operator, 2026-12-22;
-      the inventory keeps its digests.)
-
-**The index moved without the image (2026-12-22):** `test:runtime:check` reported
-`moved-php-image` again. The tag `php:8.4.29-apache` got the index `1811802e…`, which adds an image
-for `linux/riscv64`; the seven others, the pinned `linux/amd64` image `bacabc3a…` among them, are
-the same. It is the second move within four days that touches only platforms no row runs (the
-first: RF-092-07 of CS-PLAN-092), and each one turned the check red and asked for a decision
-before a deployment. Since that day the check compares the platform image only.
-
----
-
 ### [P3] TECH-TRANSPORT-001 — Attribute intermittent browser API connection termination
 **Status**: Backlog · **Effort**: S · **Layer**: tooling · **Journey stage**: test-runtime reliability
 **Owning**: unassigned · **Depends on**: — · **Blocks**: — · **Folded-in**: 2026-10-11 core-feedback gate fixture-seed connection closures; 2026-10-14 CS-PLAN-084 WP-B/WP-E/WP-F/WP-C focused-run closures; 2026-10-15 CS-PLAN-084 full-gate closures with access-log correlation; 2026-10-18 CS-PLAN-087 interim gates (NC 35 seed `fetch failed` under foreign host load, NC 34 AIO `socket hang up` on `GET /api/v1/users` in `family-rewards`, no Apache error; both passed in isolation); 2026-10-18 CS-PLAN-086 WP-F staged row: one failure of `arcade-games` "a crafted score for a locked game is refused" (a seed and one POST, no WP-F code on its path; the error text was not captured, so it stays unattributed), green in three later runs; 2026-10-20 CS-PLAN-088 WP-B gates: three full primary-row gates and one AIO-row gate each lost one to three required scenarios (`settings`, `mobile-core` handover, `calm-core-ui`, `release-task-lifecycle`) to seed/API `fetch failed` before any assertion, with no Apache error, OOM or restart and a foreign Testcontainers run active on the shared Docker host; every one passes in isolation. Two non-transport scenarios failed once and passed in isolation too (`mobile-core` webkit navigation to Settings, `arcade-mobile` Crumb Snake reaching *over* before the steer), also unattributed; 2026-11-10 CS-PLAN-090 WP-A interim gate `run-YXOhYK` (primary row): `mobile-core` webkit "dashboard tiles lead to their targets" did not see Today within 5 s of the tile tap, while the failure screenshot shows Today rendered; `mobile-chromium` passed the same scenario, no WP-A code is on its path, and the next complete gate `run-G53HP8` passed, so it stays unattributed; 2026-11-11 CS-PLAN-090 WP-C full gate `run-B7GTOA`: seed POST of `validation.spec.ts` closed ("other side closed") before any assertion, eight tests skipped behind it, the other four projects passed (see the review findings of CS-PLAN-090); 2026-11-12 CS-PLAN-090 RF-090-12 runtime requalification, AIO row (Nextcloud 35.0.2, Redis 8.10.3): `run-F2Vfj0` lost one scenario of `workflow-state-reconciliation.spec.ts` and `run-6OZBYh` four of `mobile-core.spec.ts` on `mobile-webkit`; three of the five are seed requests closed ("other side closed") before any assertion that never reached the server's access log, two are timeouts within the same five minutes. A foreign Testcontainers run started during the first failure window and the later part of the second, while the two closures at the start of the second have no such record. The next complete gates passed on both rows (`run-zBcjiF`, `run-RwKd3N`), each started after a quiet host; 2026-11-13 CS-PLAN-090 interim review of WP-H and WP-I, AIO row (`run-cyYpmo`, started after three quiet minutes): the test's own `apiRequestContext` GET `/floors/with-rooms` in `task-completion-full-flow.spec.ts` ended in `socket hang up` before any assertion and is absent from the server's access log, where the page's own GET of the same second and all 325 requests of that window answered 200. The other failure of that run was an application race, fixed as RF-090-37 of CS-PLAN-090. After that fix the AIO row passed (`run-8xxQBQ`), and the primary row (`run-mvRorq`, canonical stack, started after three quiet minutes) lost `arcade-games.spec.ts` "Sock Match saves a round of found pairs to its own board" the same way: the test's own GET `/minigames/spots/personal-best` ended in `socket hang up` after the score POST and is absent from the access log, whose 413 requests of that 20-second window all answered 2xx or 3xx. The same scenario passed on both rows earlier in that session (`run-yV6aya`, `run-8xxQBQ`); the symptom again spans both rows and both containers; 2026-11-15 CS-PLAN-090 interim review of WP-K, AIO row (`run-O6eNGi`): in `task-manager.spec.ts` "User can open add task modal from Task Manager" *Add task* stayed disabled for 14 s, because the page's three room-task reads waited 14.2 s on the server and answered 200 together; in the same window the staged PostgreSQL's checkpoint spent 14.7 s in fsync for 137 buffers, with no error in the logs and no foreign container. A stall of the Docker host's disk, not of the transport or the app; the complete rerun passed (`run-x6gdyU`); 2026-11-22 CS-PLAN-091 interim review of WP-C, canonical stack (`run-DRAuF0`, no foreign container): the test's own GET `/house` in `family-reward-api.spec.ts` and POST `/setup/apply` in `setup-wizard-journey.spec.ts` ended in `socket hang up` before any assertion, one test skipped behind the second; the POST is absent from the access log. No WP-C code is on either path; the complete rerun passed (`run-ULfOXm`); 2026-12-09 CS-PLAN-092 interim review of WP-A, canonical stack (`run-n8euAS`, no foreign container): the test's own GET `/users/current` in `core-household-journey.spec.ts` ended in `socket hang up` before its assertion and is absent from the access log, while the page's requests of the same second answered 200; the complete rerun passed (`run-LK1ecM`); 2026-12-19 CS-PLAN-092 runtime promotion, AIO row (`run-k4XneP`): one `page.goto` ended in `ERR_CONNECTION_FAILED` while the Windows host had no free temporary TCP port (see the paragraph below); the complete rerun passed (`run-xlmGnD`)
